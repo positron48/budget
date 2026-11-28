@@ -2090,6 +2090,242 @@ func (x *ListAccountHistoryResponse) GetPage() *PageResponse {
 	return nil
 }
 
+type TransactionAccountOption struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AccountId     string                 `protobuf:"bytes,1,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	CurrencyCode  string                 `protobuf:"bytes,3,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	IsDefault     bool                   `protobuf:"varint,4,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"` // for the authenticated member of the active tenant
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *TransactionAccountOption) Reset() {
+	*x = TransactionAccountOption{}
+	mi := &file_budget_v1_asset_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TransactionAccountOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TransactionAccountOption) ProtoMessage() {}
+
+func (x *TransactionAccountOption) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_asset_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TransactionAccountOption.ProtoReflect.Descriptor instead.
+func (*TransactionAccountOption) Descriptor() ([]byte, []int) {
+	return file_budget_v1_asset_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *TransactionAccountOption) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+func (x *TransactionAccountOption) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *TransactionAccountOption) GetCurrencyCode() string {
+	if x != nil {
+		return x.CurrencyCode
+	}
+	return ""
+}
+
+func (x *TransactionAccountOption) GetIsDefault() bool {
+	if x != nil {
+		return x.IsDefault
+	}
+	return false
+}
+
+type ListTransactionAccountsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTransactionAccountsRequest) Reset() {
+	*x = ListTransactionAccountsRequest{}
+	mi := &file_budget_v1_asset_proto_msgTypes[36]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTransactionAccountsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTransactionAccountsRequest) ProtoMessage() {}
+
+func (x *ListTransactionAccountsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_asset_proto_msgTypes[36]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTransactionAccountsRequest.ProtoReflect.Descriptor instead.
+func (*ListTransactionAccountsRequest) Descriptor() ([]byte, []int) {
+	return file_budget_v1_asset_proto_rawDescGZIP(), []int{36}
+}
+
+type ListTransactionAccountsResponse struct {
+	state         protoimpl.MessageState      `protogen:"open.v1"`
+	Accounts      []*TransactionAccountOption `protobuf:"bytes,1,rep,name=accounts,proto3" json:"accounts,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListTransactionAccountsResponse) Reset() {
+	*x = ListTransactionAccountsResponse{}
+	mi := &file_budget_v1_asset_proto_msgTypes[37]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListTransactionAccountsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListTransactionAccountsResponse) ProtoMessage() {}
+
+func (x *ListTransactionAccountsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_asset_proto_msgTypes[37]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListTransactionAccountsResponse.ProtoReflect.Descriptor instead.
+func (*ListTransactionAccountsResponse) Descriptor() ([]byte, []int) {
+	return file_budget_v1_asset_proto_rawDescGZIP(), []int{37}
+}
+
+func (x *ListTransactionAccountsResponse) GetAccounts() []*TransactionAccountOption {
+	if x != nil {
+		return x.Accounts
+	}
+	return nil
+}
+
+type SetDefaultTransactionAccountRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	CurrencyCode  string                 `protobuf:"bytes,1,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"`
+	AccountId     string                 `protobuf:"bytes,2,opt,name=account_id,json=accountId,proto3" json:"account_id,omitempty"` // empty clears this currency's default
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDefaultTransactionAccountRequest) Reset() {
+	*x = SetDefaultTransactionAccountRequest{}
+	mi := &file_budget_v1_asset_proto_msgTypes[38]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDefaultTransactionAccountRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDefaultTransactionAccountRequest) ProtoMessage() {}
+
+func (x *SetDefaultTransactionAccountRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_asset_proto_msgTypes[38]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDefaultTransactionAccountRequest.ProtoReflect.Descriptor instead.
+func (*SetDefaultTransactionAccountRequest) Descriptor() ([]byte, []int) {
+	return file_budget_v1_asset_proto_rawDescGZIP(), []int{38}
+}
+
+func (x *SetDefaultTransactionAccountRequest) GetCurrencyCode() string {
+	if x != nil {
+		return x.CurrencyCode
+	}
+	return ""
+}
+
+func (x *SetDefaultTransactionAccountRequest) GetAccountId() string {
+	if x != nil {
+		return x.AccountId
+	}
+	return ""
+}
+
+type SetDefaultTransactionAccountResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *SetDefaultTransactionAccountResponse) Reset() {
+	*x = SetDefaultTransactionAccountResponse{}
+	mi := &file_budget_v1_asset_proto_msgTypes[39]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetDefaultTransactionAccountResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetDefaultTransactionAccountResponse) ProtoMessage() {}
+
+func (x *SetDefaultTransactionAccountResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_asset_proto_msgTypes[39]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use SetDefaultTransactionAccountResponse.ProtoReflect.Descriptor instead.
+func (*SetDefaultTransactionAccountResponse) Descriptor() ([]byte, []int) {
+	return file_budget_v1_asset_proto_rawDescGZIP(), []int{39}
+}
+
 var File_budget_v1_asset_proto protoreflect.FileDescriptor
 
 const file_budget_v1_asset_proto_rawDesc = "" +
@@ -2246,9 +2482,25 @@ const file_budget_v1_asset_proto_rawDesc = "" +
 	"\x04page\x18\x02 \x01(\v2\x16.budget.v1.PageRequestR\x04page\"|\n" +
 	"\x1aListAccountHistoryResponse\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.budget.v1.AssetHistoryItemR\x05items\x12+\n" +
-	"\x04page\x18\x02 \x01(\v2\x17.budget.v1.PageResponseR\x04page2\x9e\n" +
+	"\x04page\x18\x02 \x01(\v2\x17.budget.v1.PageResponseR\x04page\"\x91\x01\n" +
+	"\x18TransactionAccountOption\x12\x1d\n" +
 	"\n" +
-	"\fAssetService\x12R\n" +
+	"account_id\x18\x01 \x01(\tR\taccountId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12#\n" +
+	"\rcurrency_code\x18\x03 \x01(\tR\fcurrencyCode\x12\x1d\n" +
+	"\n" +
+	"is_default\x18\x04 \x01(\bR\tisDefault\" \n" +
+	"\x1eListTransactionAccountsRequest\"b\n" +
+	"\x1fListTransactionAccountsResponse\x12?\n" +
+	"\baccounts\x18\x01 \x03(\v2#.budget.v1.TransactionAccountOptionR\baccounts\"i\n" +
+	"#SetDefaultTransactionAccountRequest\x12#\n" +
+	"\rcurrency_code\x18\x01 \x01(\tR\fcurrencyCode\x12\x1d\n" +
+	"\n" +
+	"account_id\x18\x02 \x01(\tR\taccountId\"&\n" +
+	"$SetDefaultTransactionAccountResponse2\x91\f\n" +
+	"\fAssetService\x12p\n" +
+	"\x17ListTransactionAccounts\x12).budget.v1.ListTransactionAccountsRequest\x1a*.budget.v1.ListTransactionAccountsResponse\x12\x7f\n" +
+	"\x1cSetDefaultTransactionAccount\x12..budget.v1.SetDefaultTransactionAccountRequest\x1a/.budget.v1.SetDefaultTransactionAccountResponse\x12R\n" +
 	"\rCreateAccount\x12\x1f.budget.v1.CreateAccountRequest\x1a .budget.v1.CreateAccountResponse\x12R\n" +
 	"\rUpdateAccount\x12\x1f.budget.v1.UpdateAccountRequest\x1a .budget.v1.UpdateAccountResponse\x12I\n" +
 	"\n" +
@@ -2278,70 +2530,75 @@ func file_budget_v1_asset_proto_rawDescGZIP() []byte {
 	return file_budget_v1_asset_proto_rawDescData
 }
 
-var file_budget_v1_asset_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_budget_v1_asset_proto_msgTypes = make([]protoimpl.MessageInfo, 40)
 var file_budget_v1_asset_proto_goTypes = []any{
-	(*AssetBalance)(nil),               // 0: budget.v1.AssetBalance
-	(*AssetAccount)(nil),               // 1: budget.v1.AssetAccount
-	(*AssetSnapshot)(nil),              // 2: budget.v1.AssetSnapshot
-	(*AssetTransfer)(nil),              // 3: budget.v1.AssetTransfer
-	(*AssetHistoryItem)(nil),           // 4: budget.v1.AssetHistoryItem
-	(*CreateAccountRequest)(nil),       // 5: budget.v1.CreateAccountRequest
-	(*CreateAccountResponse)(nil),      // 6: budget.v1.CreateAccountResponse
-	(*UpdateAccountRequest)(nil),       // 7: budget.v1.UpdateAccountRequest
-	(*UpdateAccountResponse)(nil),      // 8: budget.v1.UpdateAccountResponse
-	(*GetAccountRequest)(nil),          // 9: budget.v1.GetAccountRequest
-	(*GetAccountResponse)(nil),         // 10: budget.v1.GetAccountResponse
-	(*ListAccountsRequest)(nil),        // 11: budget.v1.ListAccountsRequest
-	(*ListAccountsResponse)(nil),       // 12: budget.v1.ListAccountsResponse
-	(*ArchiveAccountRequest)(nil),      // 13: budget.v1.ArchiveAccountRequest
-	(*ArchiveAccountResponse)(nil),     // 14: budget.v1.ArchiveAccountResponse
-	(*RestoreAccountRequest)(nil),      // 15: budget.v1.RestoreAccountRequest
-	(*RestoreAccountResponse)(nil),     // 16: budget.v1.RestoreAccountResponse
-	(*DeleteEmptyAccountRequest)(nil),  // 17: budget.v1.DeleteEmptyAccountRequest
-	(*DeleteEmptyAccountResponse)(nil), // 18: budget.v1.DeleteEmptyAccountResponse
-	(*CreateSnapshotRequest)(nil),      // 19: budget.v1.CreateSnapshotRequest
-	(*CreateSnapshotResponse)(nil),     // 20: budget.v1.CreateSnapshotResponse
-	(*UpdateSnapshotRequest)(nil),      // 21: budget.v1.UpdateSnapshotRequest
-	(*UpdateSnapshotResponse)(nil),     // 22: budget.v1.UpdateSnapshotResponse
-	(*DeleteSnapshotRequest)(nil),      // 23: budget.v1.DeleteSnapshotRequest
-	(*DeleteSnapshotResponse)(nil),     // 24: budget.v1.DeleteSnapshotResponse
-	(*CreateTransferRequest)(nil),      // 25: budget.v1.CreateTransferRequest
-	(*CreateTransferResponse)(nil),     // 26: budget.v1.CreateTransferResponse
-	(*UpdateTransferRequest)(nil),      // 27: budget.v1.UpdateTransferRequest
-	(*UpdateTransferResponse)(nil),     // 28: budget.v1.UpdateTransferResponse
-	(*DeleteTransferRequest)(nil),      // 29: budget.v1.DeleteTransferRequest
-	(*DeleteTransferResponse)(nil),     // 30: budget.v1.DeleteTransferResponse
-	(*GetOverviewRequest)(nil),         // 31: budget.v1.GetOverviewRequest
-	(*GetOverviewResponse)(nil),        // 32: budget.v1.GetOverviewResponse
-	(*ListAccountHistoryRequest)(nil),  // 33: budget.v1.ListAccountHistoryRequest
-	(*ListAccountHistoryResponse)(nil), // 34: budget.v1.ListAccountHistoryResponse
-	(*Money)(nil),                      // 35: budget.v1.Money
-	(*timestamppb.Timestamp)(nil),      // 36: google.protobuf.Timestamp
-	(*FxRate)(nil),                     // 37: budget.v1.FxRate
-	(*PageRequest)(nil),                // 38: budget.v1.PageRequest
-	(*PageResponse)(nil),               // 39: budget.v1.PageResponse
+	(*AssetBalance)(nil),                         // 0: budget.v1.AssetBalance
+	(*AssetAccount)(nil),                         // 1: budget.v1.AssetAccount
+	(*AssetSnapshot)(nil),                        // 2: budget.v1.AssetSnapshot
+	(*AssetTransfer)(nil),                        // 3: budget.v1.AssetTransfer
+	(*AssetHistoryItem)(nil),                     // 4: budget.v1.AssetHistoryItem
+	(*CreateAccountRequest)(nil),                 // 5: budget.v1.CreateAccountRequest
+	(*CreateAccountResponse)(nil),                // 6: budget.v1.CreateAccountResponse
+	(*UpdateAccountRequest)(nil),                 // 7: budget.v1.UpdateAccountRequest
+	(*UpdateAccountResponse)(nil),                // 8: budget.v1.UpdateAccountResponse
+	(*GetAccountRequest)(nil),                    // 9: budget.v1.GetAccountRequest
+	(*GetAccountResponse)(nil),                   // 10: budget.v1.GetAccountResponse
+	(*ListAccountsRequest)(nil),                  // 11: budget.v1.ListAccountsRequest
+	(*ListAccountsResponse)(nil),                 // 12: budget.v1.ListAccountsResponse
+	(*ArchiveAccountRequest)(nil),                // 13: budget.v1.ArchiveAccountRequest
+	(*ArchiveAccountResponse)(nil),               // 14: budget.v1.ArchiveAccountResponse
+	(*RestoreAccountRequest)(nil),                // 15: budget.v1.RestoreAccountRequest
+	(*RestoreAccountResponse)(nil),               // 16: budget.v1.RestoreAccountResponse
+	(*DeleteEmptyAccountRequest)(nil),            // 17: budget.v1.DeleteEmptyAccountRequest
+	(*DeleteEmptyAccountResponse)(nil),           // 18: budget.v1.DeleteEmptyAccountResponse
+	(*CreateSnapshotRequest)(nil),                // 19: budget.v1.CreateSnapshotRequest
+	(*CreateSnapshotResponse)(nil),               // 20: budget.v1.CreateSnapshotResponse
+	(*UpdateSnapshotRequest)(nil),                // 21: budget.v1.UpdateSnapshotRequest
+	(*UpdateSnapshotResponse)(nil),               // 22: budget.v1.UpdateSnapshotResponse
+	(*DeleteSnapshotRequest)(nil),                // 23: budget.v1.DeleteSnapshotRequest
+	(*DeleteSnapshotResponse)(nil),               // 24: budget.v1.DeleteSnapshotResponse
+	(*CreateTransferRequest)(nil),                // 25: budget.v1.CreateTransferRequest
+	(*CreateTransferResponse)(nil),               // 26: budget.v1.CreateTransferResponse
+	(*UpdateTransferRequest)(nil),                // 27: budget.v1.UpdateTransferRequest
+	(*UpdateTransferResponse)(nil),               // 28: budget.v1.UpdateTransferResponse
+	(*DeleteTransferRequest)(nil),                // 29: budget.v1.DeleteTransferRequest
+	(*DeleteTransferResponse)(nil),               // 30: budget.v1.DeleteTransferResponse
+	(*GetOverviewRequest)(nil),                   // 31: budget.v1.GetOverviewRequest
+	(*GetOverviewResponse)(nil),                  // 32: budget.v1.GetOverviewResponse
+	(*ListAccountHistoryRequest)(nil),            // 33: budget.v1.ListAccountHistoryRequest
+	(*ListAccountHistoryResponse)(nil),           // 34: budget.v1.ListAccountHistoryResponse
+	(*TransactionAccountOption)(nil),             // 35: budget.v1.TransactionAccountOption
+	(*ListTransactionAccountsRequest)(nil),       // 36: budget.v1.ListTransactionAccountsRequest
+	(*ListTransactionAccountsResponse)(nil),      // 37: budget.v1.ListTransactionAccountsResponse
+	(*SetDefaultTransactionAccountRequest)(nil),  // 38: budget.v1.SetDefaultTransactionAccountRequest
+	(*SetDefaultTransactionAccountResponse)(nil), // 39: budget.v1.SetDefaultTransactionAccountResponse
+	(*Money)(nil),                                // 40: budget.v1.Money
+	(*timestamppb.Timestamp)(nil),                // 41: google.protobuf.Timestamp
+	(*FxRate)(nil),                               // 42: budget.v1.FxRate
+	(*PageRequest)(nil),                          // 43: budget.v1.PageRequest
+	(*PageResponse)(nil),                         // 44: budget.v1.PageResponse
 }
 var file_budget_v1_asset_proto_depIdxs = []int32{
-	35, // 0: budget.v1.AssetBalance.amount:type_name -> budget.v1.Money
-	35, // 1: budget.v1.AssetBalance.confirmed_amount:type_name -> budget.v1.Money
-	36, // 2: budget.v1.AssetBalance.confirmed_at:type_name -> google.protobuf.Timestamp
-	36, // 3: budget.v1.AssetAccount.created_at:type_name -> google.protobuf.Timestamp
+	40, // 0: budget.v1.AssetBalance.amount:type_name -> budget.v1.Money
+	40, // 1: budget.v1.AssetBalance.confirmed_amount:type_name -> budget.v1.Money
+	41, // 2: budget.v1.AssetBalance.confirmed_at:type_name -> google.protobuf.Timestamp
+	41, // 3: budget.v1.AssetAccount.created_at:type_name -> google.protobuf.Timestamp
 	0,  // 4: budget.v1.AssetAccount.balances:type_name -> budget.v1.AssetBalance
-	36, // 5: budget.v1.AssetAccount.ledger_started_at:type_name -> google.protobuf.Timestamp
-	36, // 6: budget.v1.AssetAccount.ledger_valuation_from:type_name -> google.protobuf.Timestamp
-	36, // 7: budget.v1.AssetAccount.valuation_as_of:type_name -> google.protobuf.Timestamp
-	35, // 8: budget.v1.AssetSnapshot.amount:type_name -> budget.v1.Money
-	36, // 9: budget.v1.AssetSnapshot.as_of:type_name -> google.protobuf.Timestamp
-	36, // 10: budget.v1.AssetSnapshot.created_at:type_name -> google.protobuf.Timestamp
-	35, // 11: budget.v1.AssetTransfer.from_amount:type_name -> budget.v1.Money
-	35, // 12: budget.v1.AssetTransfer.to_amount:type_name -> budget.v1.Money
-	36, // 13: budget.v1.AssetTransfer.occurred_at:type_name -> google.protobuf.Timestamp
-	36, // 14: budget.v1.AssetTransfer.created_at:type_name -> google.protobuf.Timestamp
-	35, // 15: budget.v1.AssetHistoryItem.amount:type_name -> budget.v1.Money
-	36, // 16: budget.v1.AssetHistoryItem.occurred_at:type_name -> google.protobuf.Timestamp
+	41, // 5: budget.v1.AssetAccount.ledger_started_at:type_name -> google.protobuf.Timestamp
+	41, // 6: budget.v1.AssetAccount.ledger_valuation_from:type_name -> google.protobuf.Timestamp
+	41, // 7: budget.v1.AssetAccount.valuation_as_of:type_name -> google.protobuf.Timestamp
+	40, // 8: budget.v1.AssetSnapshot.amount:type_name -> budget.v1.Money
+	41, // 9: budget.v1.AssetSnapshot.as_of:type_name -> google.protobuf.Timestamp
+	41, // 10: budget.v1.AssetSnapshot.created_at:type_name -> google.protobuf.Timestamp
+	40, // 11: budget.v1.AssetTransfer.from_amount:type_name -> budget.v1.Money
+	40, // 12: budget.v1.AssetTransfer.to_amount:type_name -> budget.v1.Money
+	41, // 13: budget.v1.AssetTransfer.occurred_at:type_name -> google.protobuf.Timestamp
+	41, // 14: budget.v1.AssetTransfer.created_at:type_name -> google.protobuf.Timestamp
+	40, // 15: budget.v1.AssetHistoryItem.amount:type_name -> budget.v1.Money
+	41, // 16: budget.v1.AssetHistoryItem.occurred_at:type_name -> google.protobuf.Timestamp
 	2,  // 17: budget.v1.AssetHistoryItem.snapshot:type_name -> budget.v1.AssetSnapshot
 	3,  // 18: budget.v1.AssetHistoryItem.transfer:type_name -> budget.v1.AssetTransfer
-	35, // 19: budget.v1.AssetHistoryItem.calculated_amount:type_name -> budget.v1.Money
+	40, // 19: budget.v1.AssetHistoryItem.calculated_amount:type_name -> budget.v1.Money
 	1,  // 20: budget.v1.CreateAccountRequest.account:type_name -> budget.v1.AssetAccount
 	2,  // 21: budget.v1.CreateAccountRequest.opening_balances:type_name -> budget.v1.AssetSnapshot
 	1,  // 22: budget.v1.CreateAccountResponse.account:type_name -> budget.v1.AssetAccount
@@ -2359,49 +2616,54 @@ var file_budget_v1_asset_proto_depIdxs = []int32{
 	3,  // 34: budget.v1.CreateTransferResponse.transfer:type_name -> budget.v1.AssetTransfer
 	3,  // 35: budget.v1.UpdateTransferRequest.transfer:type_name -> budget.v1.AssetTransfer
 	3,  // 36: budget.v1.UpdateTransferResponse.transfer:type_name -> budget.v1.AssetTransfer
-	36, // 37: budget.v1.GetOverviewRequest.as_of:type_name -> google.protobuf.Timestamp
+	41, // 37: budget.v1.GetOverviewRequest.as_of:type_name -> google.protobuf.Timestamp
 	1,  // 38: budget.v1.GetOverviewResponse.accounts:type_name -> budget.v1.AssetAccount
-	35, // 39: budget.v1.GetOverviewResponse.total:type_name -> budget.v1.Money
-	37, // 40: budget.v1.GetOverviewResponse.rates:type_name -> budget.v1.FxRate
-	36, // 41: budget.v1.GetOverviewResponse.as_of:type_name -> google.protobuf.Timestamp
-	38, // 42: budget.v1.ListAccountHistoryRequest.page:type_name -> budget.v1.PageRequest
+	40, // 39: budget.v1.GetOverviewResponse.total:type_name -> budget.v1.Money
+	42, // 40: budget.v1.GetOverviewResponse.rates:type_name -> budget.v1.FxRate
+	41, // 41: budget.v1.GetOverviewResponse.as_of:type_name -> google.protobuf.Timestamp
+	43, // 42: budget.v1.ListAccountHistoryRequest.page:type_name -> budget.v1.PageRequest
 	4,  // 43: budget.v1.ListAccountHistoryResponse.items:type_name -> budget.v1.AssetHistoryItem
-	39, // 44: budget.v1.ListAccountHistoryResponse.page:type_name -> budget.v1.PageResponse
-	5,  // 45: budget.v1.AssetService.CreateAccount:input_type -> budget.v1.CreateAccountRequest
-	7,  // 46: budget.v1.AssetService.UpdateAccount:input_type -> budget.v1.UpdateAccountRequest
-	9,  // 47: budget.v1.AssetService.GetAccount:input_type -> budget.v1.GetAccountRequest
-	11, // 48: budget.v1.AssetService.ListAccounts:input_type -> budget.v1.ListAccountsRequest
-	13, // 49: budget.v1.AssetService.ArchiveAccount:input_type -> budget.v1.ArchiveAccountRequest
-	15, // 50: budget.v1.AssetService.RestoreAccount:input_type -> budget.v1.RestoreAccountRequest
-	17, // 51: budget.v1.AssetService.DeleteEmptyAccount:input_type -> budget.v1.DeleteEmptyAccountRequest
-	19, // 52: budget.v1.AssetService.CreateSnapshot:input_type -> budget.v1.CreateSnapshotRequest
-	21, // 53: budget.v1.AssetService.UpdateSnapshot:input_type -> budget.v1.UpdateSnapshotRequest
-	23, // 54: budget.v1.AssetService.DeleteSnapshot:input_type -> budget.v1.DeleteSnapshotRequest
-	25, // 55: budget.v1.AssetService.CreateTransfer:input_type -> budget.v1.CreateTransferRequest
-	27, // 56: budget.v1.AssetService.UpdateTransfer:input_type -> budget.v1.UpdateTransferRequest
-	29, // 57: budget.v1.AssetService.DeleteTransfer:input_type -> budget.v1.DeleteTransferRequest
-	31, // 58: budget.v1.AssetService.GetOverview:input_type -> budget.v1.GetOverviewRequest
-	33, // 59: budget.v1.AssetService.ListAccountHistory:input_type -> budget.v1.ListAccountHistoryRequest
-	6,  // 60: budget.v1.AssetService.CreateAccount:output_type -> budget.v1.CreateAccountResponse
-	8,  // 61: budget.v1.AssetService.UpdateAccount:output_type -> budget.v1.UpdateAccountResponse
-	10, // 62: budget.v1.AssetService.GetAccount:output_type -> budget.v1.GetAccountResponse
-	12, // 63: budget.v1.AssetService.ListAccounts:output_type -> budget.v1.ListAccountsResponse
-	14, // 64: budget.v1.AssetService.ArchiveAccount:output_type -> budget.v1.ArchiveAccountResponse
-	16, // 65: budget.v1.AssetService.RestoreAccount:output_type -> budget.v1.RestoreAccountResponse
-	18, // 66: budget.v1.AssetService.DeleteEmptyAccount:output_type -> budget.v1.DeleteEmptyAccountResponse
-	20, // 67: budget.v1.AssetService.CreateSnapshot:output_type -> budget.v1.CreateSnapshotResponse
-	22, // 68: budget.v1.AssetService.UpdateSnapshot:output_type -> budget.v1.UpdateSnapshotResponse
-	24, // 69: budget.v1.AssetService.DeleteSnapshot:output_type -> budget.v1.DeleteSnapshotResponse
-	26, // 70: budget.v1.AssetService.CreateTransfer:output_type -> budget.v1.CreateTransferResponse
-	28, // 71: budget.v1.AssetService.UpdateTransfer:output_type -> budget.v1.UpdateTransferResponse
-	30, // 72: budget.v1.AssetService.DeleteTransfer:output_type -> budget.v1.DeleteTransferResponse
-	32, // 73: budget.v1.AssetService.GetOverview:output_type -> budget.v1.GetOverviewResponse
-	34, // 74: budget.v1.AssetService.ListAccountHistory:output_type -> budget.v1.ListAccountHistoryResponse
-	60, // [60:75] is the sub-list for method output_type
-	45, // [45:60] is the sub-list for method input_type
-	45, // [45:45] is the sub-list for extension type_name
-	45, // [45:45] is the sub-list for extension extendee
-	0,  // [0:45] is the sub-list for field type_name
+	44, // 44: budget.v1.ListAccountHistoryResponse.page:type_name -> budget.v1.PageResponse
+	35, // 45: budget.v1.ListTransactionAccountsResponse.accounts:type_name -> budget.v1.TransactionAccountOption
+	36, // 46: budget.v1.AssetService.ListTransactionAccounts:input_type -> budget.v1.ListTransactionAccountsRequest
+	38, // 47: budget.v1.AssetService.SetDefaultTransactionAccount:input_type -> budget.v1.SetDefaultTransactionAccountRequest
+	5,  // 48: budget.v1.AssetService.CreateAccount:input_type -> budget.v1.CreateAccountRequest
+	7,  // 49: budget.v1.AssetService.UpdateAccount:input_type -> budget.v1.UpdateAccountRequest
+	9,  // 50: budget.v1.AssetService.GetAccount:input_type -> budget.v1.GetAccountRequest
+	11, // 51: budget.v1.AssetService.ListAccounts:input_type -> budget.v1.ListAccountsRequest
+	13, // 52: budget.v1.AssetService.ArchiveAccount:input_type -> budget.v1.ArchiveAccountRequest
+	15, // 53: budget.v1.AssetService.RestoreAccount:input_type -> budget.v1.RestoreAccountRequest
+	17, // 54: budget.v1.AssetService.DeleteEmptyAccount:input_type -> budget.v1.DeleteEmptyAccountRequest
+	19, // 55: budget.v1.AssetService.CreateSnapshot:input_type -> budget.v1.CreateSnapshotRequest
+	21, // 56: budget.v1.AssetService.UpdateSnapshot:input_type -> budget.v1.UpdateSnapshotRequest
+	23, // 57: budget.v1.AssetService.DeleteSnapshot:input_type -> budget.v1.DeleteSnapshotRequest
+	25, // 58: budget.v1.AssetService.CreateTransfer:input_type -> budget.v1.CreateTransferRequest
+	27, // 59: budget.v1.AssetService.UpdateTransfer:input_type -> budget.v1.UpdateTransferRequest
+	29, // 60: budget.v1.AssetService.DeleteTransfer:input_type -> budget.v1.DeleteTransferRequest
+	31, // 61: budget.v1.AssetService.GetOverview:input_type -> budget.v1.GetOverviewRequest
+	33, // 62: budget.v1.AssetService.ListAccountHistory:input_type -> budget.v1.ListAccountHistoryRequest
+	37, // 63: budget.v1.AssetService.ListTransactionAccounts:output_type -> budget.v1.ListTransactionAccountsResponse
+	39, // 64: budget.v1.AssetService.SetDefaultTransactionAccount:output_type -> budget.v1.SetDefaultTransactionAccountResponse
+	6,  // 65: budget.v1.AssetService.CreateAccount:output_type -> budget.v1.CreateAccountResponse
+	8,  // 66: budget.v1.AssetService.UpdateAccount:output_type -> budget.v1.UpdateAccountResponse
+	10, // 67: budget.v1.AssetService.GetAccount:output_type -> budget.v1.GetAccountResponse
+	12, // 68: budget.v1.AssetService.ListAccounts:output_type -> budget.v1.ListAccountsResponse
+	14, // 69: budget.v1.AssetService.ArchiveAccount:output_type -> budget.v1.ArchiveAccountResponse
+	16, // 70: budget.v1.AssetService.RestoreAccount:output_type -> budget.v1.RestoreAccountResponse
+	18, // 71: budget.v1.AssetService.DeleteEmptyAccount:output_type -> budget.v1.DeleteEmptyAccountResponse
+	20, // 72: budget.v1.AssetService.CreateSnapshot:output_type -> budget.v1.CreateSnapshotResponse
+	22, // 73: budget.v1.AssetService.UpdateSnapshot:output_type -> budget.v1.UpdateSnapshotResponse
+	24, // 74: budget.v1.AssetService.DeleteSnapshot:output_type -> budget.v1.DeleteSnapshotResponse
+	26, // 75: budget.v1.AssetService.CreateTransfer:output_type -> budget.v1.CreateTransferResponse
+	28, // 76: budget.v1.AssetService.UpdateTransfer:output_type -> budget.v1.UpdateTransferResponse
+	30, // 77: budget.v1.AssetService.DeleteTransfer:output_type -> budget.v1.DeleteTransferResponse
+	32, // 78: budget.v1.AssetService.GetOverview:output_type -> budget.v1.GetOverviewResponse
+	34, // 79: budget.v1.AssetService.ListAccountHistory:output_type -> budget.v1.ListAccountHistoryResponse
+	63, // [63:80] is the sub-list for method output_type
+	46, // [46:63] is the sub-list for method input_type
+	46, // [46:46] is the sub-list for extension type_name
+	46, // [46:46] is the sub-list for extension extendee
+	0,  // [0:46] is the sub-list for field type_name
 }
 
 func init() { file_budget_v1_asset_proto_init() }
@@ -2417,7 +2679,7 @@ func file_budget_v1_asset_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_budget_v1_asset_proto_rawDesc), len(file_budget_v1_asset_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   35,
+			NumMessages:   40,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -17,34 +17,28 @@ import (
 
 type TransactionServer struct {
 	budgetv1.UnimplementedTransactionServiceServer
-	svc interface {
-		ComputeBaseAmount(ctx context.Context, tenantID string, amount domain.Money, occurredAt time.Time) (domain.Money, *domain.FxInfo, error)
-		Create(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
-		Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
-		Delete(ctx context.Context, id string) error
-		Get(ctx context.Context, id string) (domain.Transaction, error)
-		List(ctx context.Context, tenantID string, filter txusecase.ListFilter) ([]domain.Transaction, int64, error)
-		Totals(ctx context.Context, tenantID string, filter txusecase.ListFilter) (domain.Money, domain.Money, error)
-		CreateForUser(ctx context.Context, tenantID, userID string, txType domain.TransactionType, categoryID string, amount domain.Money, occurredAt time.Time, comment string, isExtraordinary bool) (domain.Transaction, error)
-	}
+	svc transactionService
 }
 
-func NewTransactionServer(svc interface {
-	ComputeBaseAmount(context.Context, string, domain.Money, time.Time) (domain.Money, *domain.FxInfo, error)
-	Create(context.Context, domain.Transaction) (domain.Transaction, error)
-	Update(context.Context, domain.Transaction) (domain.Transaction, error)
-	Delete(context.Context, string) error
-	Get(context.Context, string) (domain.Transaction, error)
-	List(context.Context, string, txusecase.ListFilter) ([]domain.Transaction, int64, error)
-	Totals(context.Context, string, txusecase.ListFilter) (domain.Money, domain.Money, error)
-	CreateForUser(context.Context, string, string, domain.TransactionType, string, domain.Money, time.Time, string, bool) (domain.Transaction, error)
-},
-) *TransactionServer {
+type transactionService interface {
+	Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error)
+
+	Delete(ctx context.Context, id string) error
+	Get(ctx context.Context, id string) (domain.Transaction, error)
+	List(ctx context.Context, tenantID string, filter txusecase.ListFilter) ([]domain.Transaction, int64, error)
+	Totals(ctx context.Context, tenantID string, filter txusecase.ListFilter) (domain.Money, domain.Money, error)
+	CreateForUser(ctx context.Context, tenantID, userID string, txType domain.TransactionType, categoryID string, amount domain.Money, occurredAt time.Time, comment string, isExtraordinary bool) (domain.Transaction, error)
+}
+
+func NewTransactionServer(svc transactionService) *TransactionServer {
 	return &TransactionServer{svc: svc}
 }
 
 func (s *TransactionServer) CreateTransaction(ctx context.Context, req *budgetv1.CreateTransactionRequest) (*budgetv1.CreateTransactionResponse, error) {
 	ctx = ctxutil.WithAssetAccount(ctx, req.GetAssetAccountId())
+	if req.GetUseDefaultAssetAccount() {
+		ctx = ctxutil.WithDefaultAssetAccount(ctx)
+	}
 	ctx = ctxutil.WithFinancialRequest(ctx, req.GetRequestKey(), req)
 	tenantID, _ := ctxutil.TenantIDFromContext(ctx)
 	userID, _ := ctxutil.UserIDFromContext(ctx)
@@ -67,22 +61,10 @@ func (s *TransactionServer) CreateTransaction(ctx context.Context, req *budgetv1
 }
 
 func (s *TransactionServer) UpdateTransaction(ctx context.Context, req *budgetv1.UpdateTransactionRequest) (*budgetv1.UpdateTransactionResponse, error) {
-	current, err := s.svc.Get(ctx, req.GetId())
-	if err != nil {
-		return nil, mapError(err)
-	}
-	patch := req.GetTransaction()
 	mask := req.GetUpdateMask()
-	applyFieldMask(&current, patch, mask)
-	if maskAffectsBase(mask) {
-		base, fx, err := s.svc.ComputeBaseAmount(ctx, current.TenantID, current.Amount, current.OccurredAt)
-		if err != nil {
-			return nil, err
-		}
-		current.BaseAmount = base
-		current.Fx = fx
-	}
-	updated, err := s.svc.Update(ctx, current)
+	updated, err := s.svc.Edit(ctx, req.GetId(), func(tx *domain.Transaction) {
+		applyFieldMask(tx, req.GetTransaction(), mask)
+	}, maskAffectsBase(mask))
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -236,6 +218,7 @@ func toProtoTx(t domain.Transaction) *budgetv1.Transaction {
 		Comment:             t.Comment,
 		CreatedAt:           timestamppb.New(t.CreatedAt),
 		IsExtraordinary:     t.IsExtraordinary,
+		AssetAccountName:    t.AssetAccountName,
 		AssetAccountId:      t.AssetAccountID,
 		DisplayAmount:       display,
 		PaymentOccurrenceId: t.PaymentOccurrenceID,

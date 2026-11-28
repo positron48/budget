@@ -196,6 +196,9 @@ func (r *AssetRepo) SetArchived(ctx context.Context, tenant, id string, version 
 			if future {
 				return a, domain.ErrAssetPrecondition
 			}
+			if _, err = r.pool.query(ctx).Exec(ctx, `DELETE FROM default_transaction_accounts WHERE tenant_id=$1 AND account_id=$2`, tenant, id); err != nil {
+				return a, err
+			}
 		}
 		_, err = r.pool.query(ctx).Exec(ctx, `UPDATE asset_accounts SET archived=$3,version=version+1 WHERE tenant_id=$1 AND id=$2`, tenant, id, value)
 		if err != nil {

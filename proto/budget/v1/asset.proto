@@ -115,7 +115,23 @@ message GetOverviewResponse {
 message ListAccountHistoryRequest { string account_id = 1; PageRequest page = 2; }
 message ListAccountHistoryResponse { repeated AssetHistoryItem items = 1; PageResponse page = 2; }
 
+message TransactionAccountOption {
+  string account_id = 1;
+  string name = 2;
+  string currency_code = 3;
+  bool is_default = 4; // for the authenticated member of the active tenant
+}
+message ListTransactionAccountsRequest {}
+message ListTransactionAccountsResponse { repeated TransactionAccountOption accounts = 1; }
+message SetDefaultTransactionAccountRequest {
+  string currency_code = 1;
+  string account_id = 2; // empty clears this currency's default
+}
+message SetDefaultTransactionAccountResponse {}
+
 service AssetService {
+  rpc ListTransactionAccounts(ListTransactionAccountsRequest) returns (ListTransactionAccountsResponse);
+  rpc SetDefaultTransactionAccount(SetDefaultTransactionAccountRequest) returns (SetDefaultTransactionAccountResponse);
   rpc CreateAccount(CreateAccountRequest) returns (CreateAccountResponse);
   rpc UpdateAccount(UpdateAccountRequest) returns (UpdateAccountResponse);
   rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);

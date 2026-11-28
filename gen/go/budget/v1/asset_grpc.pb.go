@@ -19,27 +19,31 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	AssetService_CreateAccount_FullMethodName      = "/budget.v1.AssetService/CreateAccount"
-	AssetService_UpdateAccount_FullMethodName      = "/budget.v1.AssetService/UpdateAccount"
-	AssetService_GetAccount_FullMethodName         = "/budget.v1.AssetService/GetAccount"
-	AssetService_ListAccounts_FullMethodName       = "/budget.v1.AssetService/ListAccounts"
-	AssetService_ArchiveAccount_FullMethodName     = "/budget.v1.AssetService/ArchiveAccount"
-	AssetService_RestoreAccount_FullMethodName     = "/budget.v1.AssetService/RestoreAccount"
-	AssetService_DeleteEmptyAccount_FullMethodName = "/budget.v1.AssetService/DeleteEmptyAccount"
-	AssetService_CreateSnapshot_FullMethodName     = "/budget.v1.AssetService/CreateSnapshot"
-	AssetService_UpdateSnapshot_FullMethodName     = "/budget.v1.AssetService/UpdateSnapshot"
-	AssetService_DeleteSnapshot_FullMethodName     = "/budget.v1.AssetService/DeleteSnapshot"
-	AssetService_CreateTransfer_FullMethodName     = "/budget.v1.AssetService/CreateTransfer"
-	AssetService_UpdateTransfer_FullMethodName     = "/budget.v1.AssetService/UpdateTransfer"
-	AssetService_DeleteTransfer_FullMethodName     = "/budget.v1.AssetService/DeleteTransfer"
-	AssetService_GetOverview_FullMethodName        = "/budget.v1.AssetService/GetOverview"
-	AssetService_ListAccountHistory_FullMethodName = "/budget.v1.AssetService/ListAccountHistory"
+	AssetService_ListTransactionAccounts_FullMethodName      = "/budget.v1.AssetService/ListTransactionAccounts"
+	AssetService_SetDefaultTransactionAccount_FullMethodName = "/budget.v1.AssetService/SetDefaultTransactionAccount"
+	AssetService_CreateAccount_FullMethodName                = "/budget.v1.AssetService/CreateAccount"
+	AssetService_UpdateAccount_FullMethodName                = "/budget.v1.AssetService/UpdateAccount"
+	AssetService_GetAccount_FullMethodName                   = "/budget.v1.AssetService/GetAccount"
+	AssetService_ListAccounts_FullMethodName                 = "/budget.v1.AssetService/ListAccounts"
+	AssetService_ArchiveAccount_FullMethodName               = "/budget.v1.AssetService/ArchiveAccount"
+	AssetService_RestoreAccount_FullMethodName               = "/budget.v1.AssetService/RestoreAccount"
+	AssetService_DeleteEmptyAccount_FullMethodName           = "/budget.v1.AssetService/DeleteEmptyAccount"
+	AssetService_CreateSnapshot_FullMethodName               = "/budget.v1.AssetService/CreateSnapshot"
+	AssetService_UpdateSnapshot_FullMethodName               = "/budget.v1.AssetService/UpdateSnapshot"
+	AssetService_DeleteSnapshot_FullMethodName               = "/budget.v1.AssetService/DeleteSnapshot"
+	AssetService_CreateTransfer_FullMethodName               = "/budget.v1.AssetService/CreateTransfer"
+	AssetService_UpdateTransfer_FullMethodName               = "/budget.v1.AssetService/UpdateTransfer"
+	AssetService_DeleteTransfer_FullMethodName               = "/budget.v1.AssetService/DeleteTransfer"
+	AssetService_GetOverview_FullMethodName                  = "/budget.v1.AssetService/GetOverview"
+	AssetService_ListAccountHistory_FullMethodName           = "/budget.v1.AssetService/ListAccountHistory"
 )
 
 // AssetServiceClient is the client API for AssetService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type AssetServiceClient interface {
+	ListTransactionAccounts(ctx context.Context, in *ListTransactionAccountsRequest, opts ...grpc.CallOption) (*ListTransactionAccountsResponse, error)
+	SetDefaultTransactionAccount(ctx context.Context, in *SetDefaultTransactionAccountRequest, opts ...grpc.CallOption) (*SetDefaultTransactionAccountResponse, error)
 	CreateAccount(ctx context.Context, in *CreateAccountRequest, opts ...grpc.CallOption) (*CreateAccountResponse, error)
 	UpdateAccount(ctx context.Context, in *UpdateAccountRequest, opts ...grpc.CallOption) (*UpdateAccountResponse, error)
 	GetAccount(ctx context.Context, in *GetAccountRequest, opts ...grpc.CallOption) (*GetAccountResponse, error)
@@ -63,6 +67,26 @@ type assetServiceClient struct {
 
 func NewAssetServiceClient(cc grpc.ClientConnInterface) AssetServiceClient {
 	return &assetServiceClient{cc}
+}
+
+func (c *assetServiceClient) ListTransactionAccounts(ctx context.Context, in *ListTransactionAccountsRequest, opts ...grpc.CallOption) (*ListTransactionAccountsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListTransactionAccountsResponse)
+	err := c.cc.Invoke(ctx, AssetService_ListTransactionAccounts_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *assetServiceClient) SetDefaultTransactionAccount(ctx context.Context, in *SetDefaultTransactionAccountRequest, opts ...grpc.CallOption) (*SetDefaultTransactionAccountResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(SetDefaultTransactionAccountResponse)
+	err := c.cc.Invoke(ctx, AssetService_SetDefaultTransactionAccount_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
 }
 
 func (c *assetServiceClient) CreateAccount(ctx context.Context, in *CreateAccountRequest, opts ...grpc.CallOption) (*CreateAccountResponse, error) {
@@ -219,6 +243,8 @@ func (c *assetServiceClient) ListAccountHistory(ctx context.Context, in *ListAcc
 // All implementations must embed UnimplementedAssetServiceServer
 // for forward compatibility.
 type AssetServiceServer interface {
+	ListTransactionAccounts(context.Context, *ListTransactionAccountsRequest) (*ListTransactionAccountsResponse, error)
+	SetDefaultTransactionAccount(context.Context, *SetDefaultTransactionAccountRequest) (*SetDefaultTransactionAccountResponse, error)
 	CreateAccount(context.Context, *CreateAccountRequest) (*CreateAccountResponse, error)
 	UpdateAccount(context.Context, *UpdateAccountRequest) (*UpdateAccountResponse, error)
 	GetAccount(context.Context, *GetAccountRequest) (*GetAccountResponse, error)
@@ -244,6 +270,12 @@ type AssetServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedAssetServiceServer struct{}
 
+func (UnimplementedAssetServiceServer) ListTransactionAccounts(context.Context, *ListTransactionAccountsRequest) (*ListTransactionAccountsResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method ListTransactionAccounts not implemented")
+}
+func (UnimplementedAssetServiceServer) SetDefaultTransactionAccount(context.Context, *SetDefaultTransactionAccountRequest) (*SetDefaultTransactionAccountResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method SetDefaultTransactionAccount not implemented")
+}
 func (UnimplementedAssetServiceServer) CreateAccount(context.Context, *CreateAccountRequest) (*CreateAccountResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method CreateAccount not implemented")
 }
@@ -308,6 +340,42 @@ func RegisterAssetServiceServer(s grpc.ServiceRegistrar, srv AssetServiceServer)
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&AssetService_ServiceDesc, srv)
+}
+
+func _AssetService_ListTransactionAccounts_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListTransactionAccountsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetServiceServer).ListTransactionAccounts(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AssetService_ListTransactionAccounts_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetServiceServer).ListTransactionAccounts(ctx, req.(*ListTransactionAccountsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _AssetService_SetDefaultTransactionAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(SetDefaultTransactionAccountRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(AssetServiceServer).SetDefaultTransactionAccount(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: AssetService_SetDefaultTransactionAccount_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(AssetServiceServer).SetDefaultTransactionAccount(ctx, req.(*SetDefaultTransactionAccountRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
 
 func _AssetService_CreateAccount_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -587,6 +655,14 @@ var AssetService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "budget.v1.AssetService",
 	HandlerType: (*AssetServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ListTransactionAccounts",
+			Handler:    _AssetService_ListTransactionAccounts_Handler,
+		},
+		{
+			MethodName: "SetDefaultTransactionAccount",
+			Handler:    _AssetService_SetDefaultTransactionAccount_Handler,
+		},
 		{
 			MethodName: "CreateAccount",
 			Handler:    _AssetService_CreateAccount_Handler,

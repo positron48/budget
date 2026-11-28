@@ -770,7 +770,7 @@ function TransactionTable({
                 </td>
                 <td className="px-4 py-3">
                   {editingId === tx?.id && <div className="mb-3 min-w-40"><AssetAccountSelect value={editAssetAccount} onChange={setEditAssetAccount} currency={tx?.amount?.currencyCode || "RUB"} hint={false} /></div>}
-                  {editingId !== tx?.id && tx?.assetAccountId && <a className="mb-2 block text-xs text-[hsl(var(--primary))]" href={`/assets/${tx.assetAccountId}`}>{locale === "ru" ? "Связанный счёт" : "Linked account"}</a>}
+                  {editingId !== tx?.id && tx?.assetAccountId && <a className="mb-2 block text-xs text-[hsl(var(--primary))]" href={`/assets/${tx.assetAccountId}`}>{tx.assetAccountName || (locale === "ru" ? "Связанный счёт" : "Linked account")}</a>}
                   {editingId === tx?.id ? (
                     <label className="inline-flex items-center gap-2 text-sm text-foreground">
                       <input

@@ -13,6 +13,8 @@ import (
 )
 
 type Repo interface {
+	ListTransactionAccounts(ctx context.Context, tenant, user string) ([]domain.TransactionAccountOption, error)
+	SetDefaultTransactionAccount(ctx context.Context, tenant, user, currency, accountID string) error
 	CreateAccount(context.Context, domain.AssetAccount, []domain.AssetSnapshot, string) (domain.AssetAccount, error)
 	UpdateAccount(context.Context, domain.AssetAccount) (domain.AssetAccount, error)
 	GetAccount(context.Context, string, string, time.Time) (domain.AssetAccount, error)
@@ -160,6 +162,15 @@ func (s *Service) GetAccount(ctx context.Context, tenant, id string) (domain.Ass
 }
 func (s *Service) ListAccounts(ctx context.Context, tenant string, archived bool) ([]domain.AssetAccount, error) {
 	return s.repo.ListAccounts(ctx, tenant, archived, time.Now())
+}
+func (s *Service) ListTransactionAccounts(ctx context.Context, tenant, user string) ([]domain.TransactionAccountOption, error) {
+	return s.repo.ListTransactionAccounts(ctx, tenant, user)
+}
+func (s *Service) SetDefaultTransactionAccount(ctx context.Context, tenant, user, currency, accountID string) error {
+	if !ValidCurrency(currency) {
+		return invalid("invalid currency")
+	}
+	return s.repo.SetDefaultTransactionAccount(ctx, tenant, user, currency, accountID)
 }
 func (s *Service) SetArchived(ctx context.Context, tenant, id string, version int64, value bool) (domain.AssetAccount, error) {
 	return s.repo.SetArchived(ctx, tenant, id, version, value)

@@ -590,6 +590,12 @@
       "exchangeAccounts": "Выберите оба счёта или оставьте оба без привязки.",
       "propertyValue": "Примерная стоимость имущества не может быть отрицательной."
     },
+    "loadingTransactionAccounts": "Загрузка счетов…",
+    "personalDefaultAccounts": "Мои счета по умолчанию",
+    "defaultAccount": "По умолчанию",
+    "defaultAccountNamed": "По умолчанию · {name}",
+    "noEligibleAccounts": "Добавьте денежный счёт с начальным остатком.",
+    "defaultSaveError": "Не удалось сохранить выбор счёта.",
     "accountForOperation": "Счёт для операции",
     "withoutAccount": "Без привязки к счёту",
     "linkedAccount": "Связанный счёт",

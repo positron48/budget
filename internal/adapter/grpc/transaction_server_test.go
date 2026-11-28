@@ -282,3 +282,36 @@ func TestTransactionServer_Totals(t *testing.T) {
 }
 
 // Further server tests can be added by refactoring server to accept an interface in constructor
+
+type editTestService interface {
+	Get(context.Context, string) (domain.Transaction, error)
+	Update(context.Context, domain.Transaction) (domain.Transaction, error)
+	ComputeBaseAmount(context.Context, string, domain.Money, time.Time) (domain.Money, *domain.FxInfo, error)
+}
+
+func editTestTransaction(s editTestService, ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+	tx, err := s.Get(ctx, id)
+	if err != nil {
+		return tx, err
+	}
+	patch(&tx)
+	if recalculate {
+		tx.BaseAmount, tx.Fx, err = s.ComputeBaseAmount(ctx, tx.TenantID, tx.Amount, tx.OccurredAt)
+		if err != nil {
+			return tx, err
+		}
+	}
+	return s.Update(ctx, tx)
+}
+
+func (s txSvcEcho) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+	return editTestTransaction(s, ctx, id, patch, recalculate)
+}
+
+func (s txSvcBaseErr) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+	return editTestTransaction(s, ctx, id, patch, recalculate)
+}
+
+func (s txSvcStub) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+	return editTestTransaction(s, ctx, id, patch, recalculate)
+}

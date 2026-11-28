@@ -590,6 +590,12 @@
       "exchangeAccounts": "Choose both accounts or leave both unlinked.",
       "propertyValue": "Estimated property value cannot be negative."
     },
+    "loadingTransactionAccounts": "Loading accounts…",
+    "personalDefaultAccounts": "My default accounts",
+    "defaultAccount": "Default account",
+    "defaultAccountNamed": "Default · {name}",
+    "noEligibleAccounts": "Add a cash, bank or deposit account with an opening balance.",
+    "defaultSaveError": "Could not save the default account.",
     "accountForOperation": "Account for this transaction",
     "withoutAccount": "No account",
     "linkedAccount": "Linked account",

@@ -20,6 +20,7 @@ import {
   valueAssetAccounts,
 } from "@/lib/assets";
 import AssetAccountCard from "@/components/assets/AssetAccountCard";
+import DefaultTransactionAccounts from "@/components/assets/DefaultTransactionAccounts";
 import AssetDialogs, { AssetAction } from "@/components/assets/AssetDialogs";
 
 function AssetsOverview() {
@@ -33,6 +34,7 @@ function AssetsOverview() {
     setIncludeProperty,
     ready: propertyReady,
   } = useAssetIncludeProperty(tenant);
+  const [defaultsOpen, setDefaultsOpen] = useState(false);
   const [kind, setKind] = useState("");
   const [institution, setInstitution] = useState("");
   const [archived, setArchived] = useState(false);
@@ -347,6 +349,10 @@ function AssetsOverview() {
           )}
         </div>
       )}
+      <details className="mt-5 rounded-xl border border-border p-4" onToggle={e => setDefaultsOpen(e.currentTarget.open)}>
+        <summary className="cursor-pointer font-medium">{t("personalDefaultAccounts")}</summary>
+        {defaultsOpen && <DefaultTransactionAccounts />}
+      </details>
       <AssetDialogs
         key={
           action ? `${action.mode}-${action.account?.id || "new"}` : "closed"

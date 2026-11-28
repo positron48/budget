@@ -26,6 +26,11 @@ type AssetAccount struct {
 	Balances                                                       []AssetBalance
 }
 
+type TransactionAccountOption struct {
+	AccountID, Name, CurrencyCode string
+	IsDefault                     bool
+}
+
 type AssetBalance struct {
 	Amount          Money
 	ConfirmedAmount Money

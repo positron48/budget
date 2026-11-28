@@ -37,6 +37,16 @@ func (noopTxRepo) Create(ctx context.Context, tx domain.Transaction) (domain.Tra
 	return tx, nil
 }
 
+func (r noopTxRepo) Edit(ctx context.Context, id string, apply func(context.Context, *domain.Transaction) error) (domain.Transaction, error) {
+	tx, err := r.Get(ctx, id)
+	if err != nil {
+		return tx, err
+	}
+	if err = apply(ctx, &tx); err != nil {
+		return tx, err
+	}
+	return r.Update(ctx, tx)
+}
 func (noopTxRepo) Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
 	return tx, nil
 }
@@ -75,6 +85,16 @@ func (c *captureTxRepo) Create(ctx context.Context, tx domain.Transaction) (doma
 	return tx, nil
 }
 
+func (r *captureTxRepo) Edit(ctx context.Context, id string, apply func(context.Context, *domain.Transaction) error) (domain.Transaction, error) {
+	tx, err := r.Get(ctx, id)
+	if err != nil {
+		return tx, err
+	}
+	if err = apply(ctx, &tx); err != nil {
+		return tx, err
+	}
+	return r.Update(ctx, tx)
+}
 func (c *captureTxRepo) Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
 	c.lastUpdated = tx
 	return tx, nil

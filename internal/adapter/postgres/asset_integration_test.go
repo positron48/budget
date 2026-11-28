@@ -70,6 +70,105 @@ func TestAssetsAccounting_PG(t *testing.T) {
 	expense := func(id string, amount int64, at time.Time, key string) (domain.Transaction, error) {
 		return txRepo.Create(ctx, domain.Transaction{TenantID: tenant, UserID: user, CategoryID: cat, Type: domain.TransactionTypeExpense, Amount: domain.Money{CurrencyCode: "RUB", MinorUnits: amount}, BaseAmount: domain.Money{CurrencyCode: "RUB", MinorUnits: amount}, OccurredAt: at, AssetAccountID: id, RequestKey: key})
 	}
+	t.Run("personal currency defaults and independent edits", func(t *testing.T) {
+		bakai := create("Bakai", "bank", 0)
+		santander := create("Santander", "bank", 0)
+		for a, currency := range map[string]string{bakai.ID: "USD", santander.ID: "EUR"} {
+			_, err := repo.CreateSnapshot(ctx, domain.AssetSnapshot{TenantID: tenant, AccountID: a, UserID: user, Kind: "opening", Amount: domain.Money{CurrencyCode: currency}, AsOf: opening}, "")
+			must(err)
+		}
+		var second string
+		must(pool.DB.QueryRow(ctx, `INSERT INTO users(email,password_hash) VALUES('other-accounts@example.com','test') RETURNING id`).Scan(&second))
+		_, err := pool.DB.Exec(ctx, `INSERT INTO user_tenants(tenant_id,user_id) VALUES($1,$2),($1,$3),($4,$2)`, tenant, user, second, foreign)
+		must(err)
+		must(svc.SetDefaultTransactionAccount(ctx, tenant, user, "USD", bakai.ID))
+		must(svc.SetDefaultTransactionAccount(ctx, tenant, user, "EUR", santander.ID))
+		if err := svc.SetDefaultTransactionAccount(ctx, tenant, user, "USD", santander.ID); err == nil {
+			t.Fatal("accepted incompatible currency")
+		}
+		if err := svc.SetDefaultTransactionAccount(ctx, foreign, user, "USD", bakai.ID); err == nil {
+			t.Fatal("accepted another tenant's account")
+		}
+		if err := svc.SetDefaultTransactionAccount(ctx, tenant, user, "RUB", investment.ID); err == nil {
+			t.Fatal("accepted investment")
+		}
+		for _, scope := range [][2]string{{tenant, user}, {tenant, second}, {foreign, user}} {
+			options, err := svc.ListTransactionAccounts(ctx, scope[0], scope[1])
+			must(err)
+			defaults := map[string]string{}
+			for _, a := range options {
+				if a.IsDefault {
+					defaults[a.CurrencyCode] = a.AccountID
+				}
+			}
+			if scope == [2]string{tenant, user} {
+				if len(defaults) != 2 || defaults["USD"] != bakai.ID || defaults["EUR"] != santander.ID {
+					t.Fatalf("defaults: %v", defaults)
+				}
+			} else if len(defaults) != 0 {
+				t.Fatalf("foreign defaults: %v", defaults)
+			}
+		}
+		tx := domain.Transaction{TenantID: tenant, UserID: user, CategoryID: cat, Type: domain.TransactionTypeExpense, Amount: domain.Money{CurrencyCode: "USD", MinorUnits: 500}, BaseAmount: domain.Money{CurrencyCode: "RUB", MinorUnits: 500}, OccurredAt: opening.Add(time.Hour), UseDefaultAssetAccount: true, RequestKey: "default-usd"}
+		saved, err := txRepo.Create(ctx, tx)
+		must(err)
+		if saved.AssetAccountID != bakai.ID || saved.AssetAccountName != "Bakai" || balance(bakai.ID, "USD") != -500 {
+			t.Fatalf("wrong USD account: %+v", saved)
+		}
+		must(svc.SetDefaultTransactionAccount(ctx, tenant, user, "USD", ""))
+		again, err := txRepo.Create(ctx, tx)
+		must(err)
+		if again.ID != saved.ID || again.AssetAccountID != bakai.ID || balance(bakai.ID, "USD") != -500 {
+			t.Fatal("replay changed the operation")
+		}
+		tx.Amount.CurrencyCode = "EUR"
+		tx.RequestKey = ""
+		tx.Type = domain.TransactionTypeIncome
+		credit, err := txRepo.Create(ctx, tx)
+		must(err)
+		if credit.AssetAccountID != santander.ID || balance(santander.ID, "EUR") != 500 {
+			t.Fatal("income missed default")
+		}
+		tx.UserID = second
+		other, err := txRepo.Create(ctx, tx)
+		must(err)
+		if other.AssetAccountID != "" {
+			t.Fatal("other user's transaction matched a default")
+		}
+		tx.UserID = user
+		tx.UseDefaultAssetAccount = false
+		without, err := txRepo.Create(ctx, tx)
+		must(err)
+		if without.AssetAccountID != "" {
+			t.Fatal("explicit no account ignored")
+		}
+		// An account edit and an independent edit from another screen must both survive.
+		results := make(chan error, 2)
+		for _, patch := range []func(*domain.Transaction){func(tx *domain.Transaction) { tx.AssetAccountID = "" }, func(tx *domain.Transaction) { tx.Comment = "edited" }} {
+			go func(patch func(*domain.Transaction)) {
+				_, e := txRepo.Edit(ctx, saved.ID, func(_ context.Context, tx *domain.Transaction) error { patch(tx); return nil })
+				results <- e
+			}(patch)
+		}
+		must(<-results)
+		must(<-results)
+		after, err := txRepo.Get(ctx, saved.ID)
+		must(err)
+		if after.Comment != "edited" || after.AssetAccountID != "" || balance(bakai.ID, "USD") != 0 {
+			t.Fatal("lost a partial edit or movement")
+		}
+		must(svc.SetDefaultTransactionAccount(ctx, tenant, user, "USD", bakai.ID))
+		_, err = svc.SetArchived(ctx, tenant, bakai.ID, bakai.Version, true)
+		must(err)
+		tx.Type = domain.TransactionTypeExpense
+		tx.UseDefaultAssetAccount = true
+		tx.Amount.CurrencyCode = "USD"
+		after, err = txRepo.Create(ctx, tx)
+		must(err)
+		if after.AssetAccountID != "" {
+			t.Fatal("archived account used")
+		}
+	})
 	t.Run("transaction lifecycle and replay", func(t *testing.T) {
 		at := opening.Add(time.Hour)
 		first, err := expense(bank.ID, 1000, at, "expense-key")

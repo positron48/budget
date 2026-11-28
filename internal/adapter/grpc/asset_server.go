@@ -154,6 +154,36 @@ func (s *AssetServer) ListAccounts(ctx context.Context, req *budgetv1.ListAccoun
 	}
 	return out, nil
 }
+func (s *AssetServer) ListTransactionAccounts(ctx context.Context, _ *budgetv1.ListTransactionAccountsRequest) (*budgetv1.ListTransactionAccountsResponse, error) {
+	tenant, user, err := assetContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	accounts, err := s.svc.ListTransactionAccounts(ctx, tenant, user)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	out := &budgetv1.ListTransactionAccountsResponse{}
+	for _, a := range accounts {
+		out.Accounts = append(out.Accounts, &budgetv1.TransactionAccountOption{AccountId: a.AccountID, Name: a.Name, CurrencyCode: a.CurrencyCode, IsDefault: a.IsDefault})
+	}
+	return out, nil
+}
+func (s *AssetServer) SetDefaultTransactionAccount(ctx context.Context, req *budgetv1.SetDefaultTransactionAccountRequest) (*budgetv1.SetDefaultTransactionAccountResponse, error) {
+	tenant, user, err := assetContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if id := req.GetAccountId(); id != "" {
+		if err := assetID(id); err != nil {
+			return nil, err
+		}
+	}
+	if err := s.svc.SetDefaultTransactionAccount(ctx, tenant, user, req.GetCurrencyCode(), req.GetAccountId()); err != nil {
+		return nil, mapError(err)
+	}
+	return &budgetv1.SetDefaultTransactionAccountResponse{}, nil
+}
 func (s *AssetServer) ArchiveAccount(ctx context.Context, req *budgetv1.ArchiveAccountRequest) (*budgetv1.ArchiveAccountResponse, error) {
 	tenant, _, err := assetContext(ctx)
 	if err != nil {

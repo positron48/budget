@@ -9,6 +9,7 @@ import "google/protobuf/field_mask.proto";
 import "budget/v1/common.proto";
 
 message Transaction {
+  string asset_account_name = 16; // response-only display name
   string payment_occurrence_id = 15; // response-only recurring payment link
   string id = 1;                           // UUID
   string tenant_id = 2;                    // UUID
@@ -35,6 +36,7 @@ message CreateTransactionRequest {
   bool is_extraordinary = 6;
   string asset_account_id = 7;
   string request_key = 8;
+  bool use_default_asset_account = 9; // on create only, when no explicit account is supplied
 }
 message CreateTransactionResponse { Transaction transaction = 1; }
 

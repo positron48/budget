@@ -14,6 +14,16 @@ func (r *TransactionRepo) Create(ctx context.Context, t domain.Transaction) (dom
 		payload = req.Payload
 	}
 	return financialWrite(ctx, r.pool, t.TenantID, "create_transaction", key, payload, func(ctx context.Context) (domain.Transaction, error) {
+		if t.UseDefaultAssetAccount && t.AssetAccountID == "" {
+			err := r.pool.query(ctx).QueryRow(ctx, `SELECT COALESCE((
+			    SELECT d.account_id::text FROM default_transaction_accounts d
+			    WHERE d.tenant_id=$1 AND d.user_id=$2 AND d.currency_code=$3
+			      AND EXISTS (SELECT 1 FROM asset_snapshots s WHERE s.tenant_id=d.tenant_id AND s.account_id=d.account_id AND s.currency_code=d.currency_code)
+			), '')`, t.TenantID, t.UserID, t.Amount.CurrencyCode).Scan(&t.AssetAccountID)
+			if err != nil {
+				return t, err
+			}
+		}
 		if err := r.validateAccount(ctx, t); err != nil {
 			return t, err
 		}
@@ -33,24 +43,42 @@ func (r *TransactionRepo) Update(ctx context.Context, t domain.Transaction) (dom
 		if err != nil {
 			return t, err
 		}
-		if old.TenantID != t.TenantID {
-			return t, domain.ErrAssetInvalid
-		}
-		if err = lockAssetAccounts(ctx, r.pool, t.TenantID, old.AssetAccountID, t.AssetAccountID); err != nil {
-			return t, err
-		}
-		if err = r.validateAccount(ctx, t); err != nil {
-			return t, err
-		}
-		updated, err := r.update(ctx, t)
-		if err != nil {
-			return t, err
-		}
-		if err = r.syncMovement(ctx, updated); err != nil {
-			return t, err
-		}
-		return updated, nil
+		return r.updateWithMovement(ctx, old, t)
 	})
+}
+
+func (r *TransactionRepo) Edit(ctx context.Context, id string, apply func(context.Context, *domain.Transaction) error) (domain.Transaction, error) {
+	return financialWrite(ctx, r.pool, activeTenant(ctx), "update_transaction", "", nil, func(ctx context.Context) (domain.Transaction, error) {
+		old, err := r.get(ctx, id, true)
+		if err != nil {
+			return old, err
+		}
+		t := old
+		if err = apply(ctx, &t); err != nil {
+			return old, err
+		}
+		return r.updateWithMovement(ctx, old, t)
+	})
+}
+
+func (r *TransactionRepo) updateWithMovement(ctx context.Context, old, t domain.Transaction) (domain.Transaction, error) {
+	if old.TenantID != t.TenantID {
+		return t, domain.ErrAssetInvalid
+	}
+	if err := lockAssetAccounts(ctx, r.pool, t.TenantID, old.AssetAccountID, t.AssetAccountID); err != nil {
+		return t, err
+	}
+	if err := r.validateAccount(ctx, t); err != nil {
+		return t, err
+	}
+	updated, err := r.update(ctx, t)
+	if err != nil {
+		return t, err
+	}
+	if err = r.syncMovement(ctx, updated); err != nil {
+		return t, err
+	}
+	return updated, nil
 }
 func (r *TransactionRepo) Delete(ctx context.Context, id string) error {
 	_, err := financialWrite(ctx, r.pool, activeTenant(ctx), "delete_transaction", "", nil, func(ctx context.Context) (bool, error) {

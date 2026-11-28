@@ -25,6 +25,7 @@ const (
 
 type Transaction struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
+	AssetAccountName    string                 `protobuf:"bytes,16,opt,name=asset_account_name,json=assetAccountName,proto3" json:"asset_account_name,omitempty"`          // response-only display name
 	PaymentOccurrenceId string                 `protobuf:"bytes,15,opt,name=payment_occurrence_id,json=paymentOccurrenceId,proto3" json:"payment_occurrence_id,omitempty"` // response-only recurring payment link
 	Id                  string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`                                                                 // UUID
 	TenantId            string                 `protobuf:"bytes,2,opt,name=tenant_id,json=tenantId,proto3" json:"tenant_id,omitempty"`                                     // UUID
@@ -72,6 +73,13 @@ func (x *Transaction) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Transaction.ProtoReflect.Descriptor instead.
 func (*Transaction) Descriptor() ([]byte, []int) {
 	return file_budget_v1_transaction_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *Transaction) GetAssetAccountName() string {
+	if x != nil {
+		return x.AssetAccountName
+	}
+	return ""
 }
 
 func (x *Transaction) GetPaymentOccurrenceId() string {
@@ -180,17 +188,18 @@ func (x *Transaction) GetAssetAccountId() string {
 }
 
 type CreateTransactionRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Type            TransactionType        `protobuf:"varint,1,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`
-	CategoryId      string                 `protobuf:"bytes,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
-	Amount          *Money                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"` // original amount
-	OccurredAt      *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
-	Comment         string                 `protobuf:"bytes,5,opt,name=comment,proto3" json:"comment,omitempty"`
-	IsExtraordinary bool                   `protobuf:"varint,6,opt,name=is_extraordinary,json=isExtraordinary,proto3" json:"is_extraordinary,omitempty"`
-	AssetAccountId  string                 `protobuf:"bytes,7,opt,name=asset_account_id,json=assetAccountId,proto3" json:"asset_account_id,omitempty"`
-	RequestKey      string                 `protobuf:"bytes,8,opt,name=request_key,json=requestKey,proto3" json:"request_key,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state                  protoimpl.MessageState `protogen:"open.v1"`
+	Type                   TransactionType        `protobuf:"varint,1,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`
+	CategoryId             string                 `protobuf:"bytes,2,opt,name=category_id,json=categoryId,proto3" json:"category_id,omitempty"`
+	Amount                 *Money                 `protobuf:"bytes,3,opt,name=amount,proto3" json:"amount,omitempty"` // original amount
+	OccurredAt             *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=occurred_at,json=occurredAt,proto3" json:"occurred_at,omitempty"`
+	Comment                string                 `protobuf:"bytes,5,opt,name=comment,proto3" json:"comment,omitempty"`
+	IsExtraordinary        bool                   `protobuf:"varint,6,opt,name=is_extraordinary,json=isExtraordinary,proto3" json:"is_extraordinary,omitempty"`
+	AssetAccountId         string                 `protobuf:"bytes,7,opt,name=asset_account_id,json=assetAccountId,proto3" json:"asset_account_id,omitempty"`
+	RequestKey             string                 `protobuf:"bytes,8,opt,name=request_key,json=requestKey,proto3" json:"request_key,omitempty"`
+	UseDefaultAssetAccount bool                   `protobuf:"varint,9,opt,name=use_default_asset_account,json=useDefaultAssetAccount,proto3" json:"use_default_asset_account,omitempty"` // on create only, when no explicit account is supplied
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
 }
 
 func (x *CreateTransactionRequest) Reset() {
@@ -277,6 +286,13 @@ func (x *CreateTransactionRequest) GetRequestKey() string {
 		return x.RequestKey
 	}
 	return ""
+}
+
+func (x *CreateTransactionRequest) GetUseDefaultAssetAccount() bool {
+	if x != nil {
+		return x.UseDefaultAssetAccount
+	}
+	return false
 }
 
 type CreateTransactionResponse struct {
@@ -912,8 +928,9 @@ var File_budget_v1_transaction_proto protoreflect.FileDescriptor
 
 const file_budget_v1_transaction_proto_rawDesc = "" +
 	"\n" +
-	"\x1bbudget/v1/transaction.proto\x12\tbudget.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x16budget/v1/common.proto\"\xf8\x04\n" +
-	"\vTransaction\x122\n" +
+	"\x1bbudget/v1/transaction.proto\x12\tbudget.v1\x1a\x1fgoogle/protobuf/timestamp.proto\x1a google/protobuf/field_mask.proto\x1a\x16budget/v1/common.proto\"\xa6\x05\n" +
+	"\vTransaction\x12,\n" +
+	"\x12asset_account_name\x18\x10 \x01(\tR\x10assetAccountName\x122\n" +
 	"\x15payment_occurrence_id\x18\x0f \x01(\tR\x13paymentOccurrenceId\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\tR\btenantId\x12\x17\n" +
@@ -933,7 +950,7 @@ const file_budget_v1_transaction_proto_rawDesc = "" +
 	"created_at\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\x12)\n" +
 	"\x10is_extraordinary\x18\f \x01(\bR\x0fisExtraordinary\x127\n" +
 	"\x0edisplay_amount\x18\x0e \x01(\v2\x10.budget.v1.MoneyR\rdisplayAmount\x12(\n" +
-	"\x10asset_account_id\x18\r \x01(\tR\x0eassetAccountId\"\xe2\x02\n" +
+	"\x10asset_account_id\x18\r \x01(\tR\x0eassetAccountId\"\x9d\x03\n" +
 	"\x18CreateTransactionRequest\x12.\n" +
 	"\x04type\x18\x01 \x01(\x0e2\x1a.budget.v1.TransactionTypeR\x04type\x12\x1f\n" +
 	"\vcategory_id\x18\x02 \x01(\tR\n" +
@@ -945,7 +962,8 @@ const file_budget_v1_transaction_proto_rawDesc = "" +
 	"\x10is_extraordinary\x18\x06 \x01(\bR\x0fisExtraordinary\x12(\n" +
 	"\x10asset_account_id\x18\a \x01(\tR\x0eassetAccountId\x12\x1f\n" +
 	"\vrequest_key\x18\b \x01(\tR\n" +
-	"requestKey\"U\n" +
+	"requestKey\x129\n" +
+	"\x19use_default_asset_account\x18\t \x01(\bR\x16useDefaultAssetAccount\"U\n" +
 	"\x19CreateTransactionResponse\x128\n" +
 	"\vtransaction\x18\x01 \x01(\v2\x16.budget.v1.TransactionR\vtransaction\"\xa1\x01\n" +
 	"\x18UpdateTransactionRequest\x12\x0e\n" +

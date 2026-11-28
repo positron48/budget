@@ -8,7 +8,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useClients } from "@/app/providers";
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { Icon, CategorySingleInput } from "@/components";
-import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
+import { useTransactionAccounts } from "@/lib/transaction-accounts";
 import { parseAssetAmount, localAssetTime } from "@/lib/assets";
 import { useTranslations } from "next-intl";
 
@@ -56,7 +56,7 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
     defaultValues: {
       type: initialType ?? TransactionType.EXPENSE,
       currencyCode: initialCurrency || "RUB",
-      assetAccountId: initialAccountId || "",
+      assetAccountId: initialAccountId || "auto",
       occurredAt: localAssetTime(),
       isExtraordinary: false,
     },
@@ -68,13 +68,16 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
   const typeWatch = watch("type");
   const typeValue = useMemo(() => Number(typeWatch), [typeWatch]);
   const currencyWatch = watch("currencyCode") || "RUB";
+  const { query: accountsQuery, tenant, actor } = useTransactionAccounts();
+  const accounts = (accountsQuery.data?.accounts || []).filter(a => a.currencyCode === currencyWatch);
+  const defaultAccount = accounts.find(a => a.isDefault);
   const currencySymbol = CURRENCY_SYMBOLS[currencyWatch] ?? "";
   const mappedKind = useMemo(() => (
     typeValue === TransactionType.INCOME ? CategoryKind.INCOME : CategoryKind.EXPENSE
   ), [typeValue]);
 
   const { data: catData, isLoading: categoriesLoading } = useQuery({
-    queryKey: ["tx-new-categories", mappedKind],
+    queryKey: ["tx-new-categories", tenant, actor, mappedKind],
     queryFn: async () => category.listCategories({ kind: mappedKind, includeInactive: false } as any),
     staleTime: 0,
   });
@@ -88,7 +91,8 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
       if (v.categoryId) payload.categoryId = v.categoryId;
       if (v.comment) payload.comment = v.comment;
       payload.isExtraordinary = Boolean(v.isExtraordinary);
-      payload.assetAccountId = v.assetAccountId || "";
+      if (v.assetAccountId === "auto") payload.useDefaultAssetAccount = true;
+      else payload.assetAccountId = v.assetAccountId || "";
       payload.requestKey = requestKey.current;
       await transaction.createTransaction(payload as any);
       qc.invalidateQueries({ queryKey: ["payments"] });
@@ -111,6 +115,7 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
       const current = getValues();
       reset({
         ...current,
+        assetAccountId: "auto",
         amount: undefined as any,
         categoryId: "",
         comment: "",
@@ -228,14 +233,25 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
             aria-label={t("currency")}
             className={`${baseInputClass} h-10`}
             value={currencyWatch}
-            onChange={(e) => { setValue('currencyCode', e.target.value, { shouldDirty: true, shouldValidate: true }); setValue('assetAccountId', ""); }}
+            onChange={(e) => { setValue('currencyCode', e.target.value, { shouldDirty: true, shouldValidate: true }); setValue('assetAccountId', 'auto'); }}
           >
             {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
           </select>
         </div>
       </div>
 
-      <AssetAccountSelect value={watch("assetAccountId") || ""} onChange={value => setValue("assetAccountId", value)} currency={currencyWatch} />
+      <label className="block space-y-1.5 text-sm">
+        <span className="block font-medium">{ta("accountForOperation")}</span>
+        <select className="input" {...register("assetAccountId")}>
+          <option value="auto">{accountsQuery.isSuccess
+            ? ta("defaultAccountNamed", {name: defaultAccount?.name || ta("withoutAccount")})
+            : ta("defaultAccount")}</option>
+          <option value="">{ta("withoutAccount")}</option>
+          {watch("assetAccountId") === initialAccountId && initialAccountId && !accounts.some(a => a.accountId === initialAccountId) &&
+            <option value={initialAccountId}>{ta("linkedAccount")}</option>}
+          {accounts.map(a => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
+        </select>
+      </label>
 
       {/* Категория */}
       <div className="space-y-1">

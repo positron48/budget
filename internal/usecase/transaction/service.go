@@ -17,6 +17,7 @@ var (
 )
 
 type TxRepo interface {
+	Edit(ctx context.Context, id string, apply func(context.Context, *domain.Transaction) error) (domain.Transaction, error)
 	Create(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
 	Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
 	Delete(ctx context.Context, id string) error
@@ -90,22 +91,35 @@ func (s *Service) Create(ctx context.Context, tx domain.Transaction) (domain.Tra
 }
 
 func (s *Service) Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
-	// validate category
-	cat, err := s.cats.Get(ctx, tx.CategoryID)
-	if err != nil || cat.TenantID != tx.TenantID {
-		return domain.Transaction{}, ErrInvalidCategory
-	}
-	if (cat.Kind == domain.CategoryKindIncome && tx.Type != domain.TransactionTypeIncome) || (cat.Kind == domain.CategoryKindExpense && tx.Type != domain.TransactionTypeExpense) {
-		return domain.Transaction{}, ErrTypeMismatch
-	}
-	// recompute base (always safe)
-	base, fx, err := s.ComputeBaseAmount(ctx, tx.TenantID, tx.Amount, tx.OccurredAt)
-	if err != nil {
+	if err := s.validateUpdate(ctx, &tx, true); err != nil {
 		return domain.Transaction{}, err
 	}
-	tx.BaseAmount = base
-	tx.Fx = fx
 	return s.txs.Update(ctx, tx)
+}
+
+func (s *Service) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+	return s.txs.Edit(ctx, id, func(ctx context.Context, tx *domain.Transaction) error {
+		patch(tx)
+		return s.validateUpdate(ctx, tx, recalculate)
+	})
+}
+
+func (s *Service) validateUpdate(ctx context.Context, tx *domain.Transaction, recalculate bool) error {
+	cat, err := s.cats.Get(ctx, tx.CategoryID)
+	if err != nil || cat.TenantID != tx.TenantID {
+		return ErrInvalidCategory
+	}
+	if (cat.Kind == domain.CategoryKindIncome && tx.Type != domain.TransactionTypeIncome) || (cat.Kind == domain.CategoryKindExpense && tx.Type != domain.TransactionTypeExpense) {
+		return ErrTypeMismatch
+	}
+	if recalculate {
+		base, fx, err := s.ComputeBaseAmount(ctx, tx.TenantID, tx.Amount, tx.OccurredAt)
+		if err != nil {
+			return err
+		}
+		tx.BaseAmount, tx.Fx = base, fx
+	}
+	return nil
 }
 
 func (s *Service) Delete(ctx context.Context, id string) error {
@@ -204,18 +218,19 @@ func (s *Service) CreateForUser(ctx context.Context, tenantID, userID string, tx
 		return domain.Transaction{}, err
 	}
 	tx := domain.Transaction{
-		TenantID:        tenantID,
-		UserID:          userID,
-		CategoryID:      categoryID,
-		Type:            txType,
-		Amount:          amount,
-		BaseAmount:      base,
-		Fx:              fx,
-		OccurredAt:      occurredAt,
-		Comment:         comment,
-		IsExtraordinary: isExtraordinary,
-		AssetAccountID:  ctxutil.AssetAccountFromContext(ctx),
-		RequestKey:      ctxutil.FinancialRequestFromContext(ctx).Key,
+		TenantID:               tenantID,
+		UserID:                 userID,
+		CategoryID:             categoryID,
+		Type:                   txType,
+		Amount:                 amount,
+		BaseAmount:             base,
+		Fx:                     fx,
+		OccurredAt:             occurredAt,
+		Comment:                comment,
+		IsExtraordinary:        isExtraordinary,
+		AssetAccountID:         ctxutil.AssetAccountFromContext(ctx),
+		UseDefaultAssetAccount: ctxutil.UsesDefaultAssetAccount(ctx),
+		RequestKey:             ctxutil.FinancialRequestFromContext(ctx).Key,
 	}
 	return s.txs.Create(ctx, tx)
 }
