@@ -24,6 +24,7 @@ func TestMigrationUpgradeFromProduction11_PG(t *testing.T) {
 	if os.Getenv("PG_INTEGRATION") != "1" {
 		t.Skip("set PG_INTEGRATION=1")
 	}
+	const expectedSchema = 65
 	ctx := context.Background()
 	c, err := tcpostgres.Run(ctx, "postgres:15-alpine", tcpostgres.WithDatabase("budget"), tcpostgres.WithUsername("budget"), tcpostgres.WithPassword("budget"), tcpostgres.BasicWaitStrategies())
 	if err != nil {
@@ -128,11 +129,11 @@ INSERT INTO asset_snapshots(tenant_id,account_id,currency_code,amount_minor,as_o
 		if err := pool.DB.QueryRow(ctx, `SELECT version,dirty FROM schema_migrations`).Scan(&version, &dirty); err != nil {
 			t.Fatal(err)
 		}
-		if version != 64 || dirty {
+		if version != expectedSchema || dirty {
 			t.Fatalf("migration state: version=%d dirty=%t", version, dirty)
 		}
 	}
-	// Reproduce the previous binary's actual migration startup against schema 64.
+	// Reproduce the previous binary's actual migration startup against the upgraded schema.
 	oldFS := fstest.MapFS{}
 	files, e := migrations.FS.ReadDir(".")
 	if e != nil {
@@ -143,7 +144,7 @@ INSERT INTO asset_snapshots(tenant_id,account_id,currency_code,amount_minor,as_o
 			continue
 		}
 		version, e := strconv.Atoi(file.Name()[:4])
-		if e != nil || version > 63 {
+		if e != nil || version >= expectedSchema {
 			continue
 		}
 		raw, e := migrations.FS.ReadFile(file.Name())
@@ -168,14 +169,14 @@ INSERT INTO asset_snapshots(tenant_id,account_id,currency_code,amount_minor,as_o
 	if e != nil {
 		t.Fatal(e)
 	}
-	if e = oldMigrate.Up(); e == nil || !strings.Contains(e.Error(), "64") {
+	if e = oldMigrate.Up(); e == nil || !strings.Contains(e.Error(), strconv.Itoa(expectedSchema)) {
 		t.Fatal("old binary accepted native schema", e)
 	}
 	_, _ = oldMigrate.Close()
 	var current int
 	var dirty bool
-	if e = pool.DB.QueryRow(ctx, `SELECT version,dirty FROM schema_migrations`).Scan(&current, &dirty); e != nil || current != 64 || dirty {
+	if e = pool.DB.QueryRow(ctx, `SELECT version,dirty FROM schema_migrations`).Scan(&current, &dirty); e != nil || current != expectedSchema || dirty {
 		t.Fatal("old startup altered current schema", current, dirty, e)
 	}
-	t.Logf("tracked upgrade 11 -> 64 and restart preserved %d legacy tables", len(before))
+	t.Logf("tracked upgrade 11 -> %d and restart preserved %d legacy tables", expectedSchema, len(before))
 }
