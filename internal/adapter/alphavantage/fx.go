@@ -48,7 +48,12 @@ func newClient(token string) (*Client, error) {
 	if !regexp.MustCompile(`^[A-Za-z0-9_-]{8,128}$`).MatchString(token) {
 		return nil, errors.New("invalid Alpha credential format")
 	}
-	return &Client{token: token, endpoint: "https://www.alphavantage.co/query", http: &http.Client{Timeout: 30 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("redirect refused") }, Transport: &http.Transport{TLSClientConfig: &tls.Config{MinVersion: tls.VersionTLS12}}}}, nil
+	transport := http.DefaultTransport.(*http.Transport).Clone()
+	transport.TLSClientConfig = &tls.Config{MinVersion: tls.VersionTLS12}
+	return &Client{token: token, endpoint: "https://www.alphavantage.co/query", http: &http.Client{
+		Timeout: time.Minute, Transport: transport,
+		CheckRedirect: func(*http.Request, []*http.Request) error { return errors.New("redirect refused") },
+	}}, nil
 }
 
 type Bar struct{ Date, Open, High, Low, Close string }

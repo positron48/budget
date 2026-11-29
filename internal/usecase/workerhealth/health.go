@@ -9,9 +9,10 @@ type Queue struct {
 }
 
 type Snapshot struct {
-	Queues        []Queue
-	SourceEnabled *bool
-	NAVStates     map[string]int64
-	FXStates      map[string]int64
-	QuoteStates   map[string]int64
+	Queues              []Queue
+	SourceEnabled       *bool
+	FailedSubscriptions *int64
+	NAVStates           map[string]int64
+	FXStates            map[string]int64
+	QuoteStates         map[string]int64
 }

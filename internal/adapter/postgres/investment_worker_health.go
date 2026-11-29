@@ -24,6 +24,18 @@ FROM due GROUP BY kind,status
 UNION ALL
 SELECT 'source','enabled',COALESCE((SELECT enabled::int FROM market_data_sources WHERE tenant_id=$1 AND provider=$2 AND access_scope=$3),0),0,0,0`
 
+// Count consecutive terminal refresh results per active subscription. A retry,
+// an unrelated successful instrument or a historical backfill cannot close the incident.
+const failedSubscriptionsSQL = `SELECT count(*) FROM market_data_subscriptions s
+ WHERE s.tenant_id=$1 AND s.provider=$2 AND s.access_scope=$3
+ AND (s.position_demand OR s.benchmark_demand OR s.fx_demand OR (s.provider<>'tinvest' AND s.requested_until>statement_timestamp()))
+ AND 2=(SELECT count(*) FROM (
+   SELECT j.status FROM market_data_jobs j WHERE j.tenant_id=s.tenant_id AND j.provider=s.provider
+   AND j.access_scope=s.access_scope AND j.instrument_id=s.instrument_id AND j.kind=s.kind
+   AND j.priority IN (0,10,15) AND j.status IN ('ready','error') AND j.finished_at IS NOT NULL
+   ORDER BY j.finished_at DESC,j.id DESC LIMIT 2
+ ) recent WHERE recent.status='error')`
+
 const navWorkerHealthSQL = `WITH jobs AS (
  SELECT status,lease_until,CASE WHEN status='pending' THEN available_at WHEN status='running' THEN lease_until END AS due_at
  FROM investment_nav_jobs WHERE tenant_id=$1
@@ -61,6 +73,11 @@ func (r *MarketDataRepo) ReadMarketWorkerHealth(ctx context.Context, scope md.Sc
 	if e != nil {
 		return state, e
 	}
+	var failed int64
+	if e = r.pool.DB.QueryRow(ctx, failedSubscriptionsSQL, scope.TenantID, scope.Provider, scope.AccessScope).Scan(&failed); e != nil {
+		return state, e
+	}
+	state.FailedSubscriptions = &failed
 	if scope.Provider != "tinvest" {
 		return state, nil
 	} // Native history has no live quote contract.

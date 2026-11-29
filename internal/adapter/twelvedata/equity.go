@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"log/slog"
 	"net/http"
 	"net/url"
 	"regexp"
@@ -119,10 +120,12 @@ func (c *Client) EquityHistory(ctx context.Context, listing EquityListing, from,
 	}
 	resp, err := httpClient.Do(req)
 	if err != nil {
+		slog.Warn("Twelve Data equity request failed", "timeout", errors.Is(err, context.DeadlineExceeded))
 		return EquityAudit{}, errors.New("twelve data equity request failed")
 	}
 	defer func() { _ = resp.Body.Close() }()
 	if resp.StatusCode != http.StatusOK {
+		slog.Warn("Twelve Data equity HTTP failure", "status", resp.StatusCode)
 		e := providerResponseError(resp.StatusCode, resp.Header.Get("Retry-After"))
 		if resp.StatusCode == 429 && c.requestBackoff != nil {
 			if failure := c.requestBackoff(ctx, e.delay); failure != nil {
@@ -133,16 +136,22 @@ func (c *Client) EquityHistory(ctx context.Context, listing EquityListing, from,
 	}
 	body, err := io.ReadAll(io.LimitReader(resp.Body, maxBody+1))
 	if err != nil {
+		slog.Warn("Twelve Data equity response interrupted", "timeout", errors.Is(err, context.DeadlineExceeded))
 		return EquityAudit{}, errors.New("equity response read failed")
 	}
 	if len(body) > maxBody {
 		return EquityAudit{}, errors.New("oversized equity response")
 	}
 	audit, failure := parseEquity(body, listing, from, to, now)
-	var rejected responseError
-	if errors.As(failure, &rejected) && rejected.status == 429 && c.requestBackoff != nil {
-		if e := c.requestBackoff(ctx, rejected.delay); e != nil {
-			return EquityAudit{}, e
+	if failure != nil {
+		// parseEquity returns fixed validation reasons or a numeric provider status.
+		// Request URLs, response bodies and database gate errors can contain private data.
+		slog.Warn("Twelve Data equity response rejected", "reason", failure.Error())
+		var rejected responseError
+		if errors.As(failure, &rejected) && rejected.status == 429 && c.requestBackoff != nil {
+			if e := c.requestBackoff(ctx, rejected.delay); e != nil {
+				return EquityAudit{}, e
+			}
 		}
 	}
 	return audit, failure

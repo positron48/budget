@@ -129,6 +129,14 @@ func TestInvestmentPortfolioQuoteTracksAmortizedNominalFromCompletedProviderJob(
 	if e != nil || health.QuoteStates["missing"] != 1 {
 		t.Fatal("terms gap disappeared from health", health, e)
 	}
+	estimates := []md.PriceEstimate{{At: day, From: day, Price: "400", Currency: "USD", Reference: "Reviewed retained price", Fallback: true}}
+	if _, e = repo.SaveMapping(ctx, tenant, actor, md.MappingChange{InstrumentKey: "AMORTIZING", ExpectedVersion: 2, RequestKey: "estimate", Reason: "Synthetic reviewed fallback", Periods: []md.MappingPeriod{gap}, PriceEstimates: &estimates}); e != nil {
+		t.Fatal(e)
+	}
+	health, e = repo.ReadMarketWorkerHealth(ctx, scope)
+	if e != nil || health.QuoteStates["estimated"] != 1 || health.QuoteStates["missing"] != 0 || health.QuoteStates["fresh"] != 0 {
+		t.Fatal("approved estimate misclassified", health, e)
+	}
 	plan, e := pool.DB.Query(ctx, "EXPLAIN "+portfolioBondFactsSQL, tenant, scope.Provider, scope.AccessScope, id, day, time.Now().UTC())
 	if e != nil {
 		t.Fatal(e)

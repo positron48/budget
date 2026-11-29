@@ -25,7 +25,10 @@ func page(rows string, index, total string) string {
 
 func syntheticClient(t *testing.T, responses []string) *Client {
 	t.Helper()
-	c := New()
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	calls := 0
 	c.http.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
 		if r.Method != "GET" || r.URL.Host != "iss.moex.com" || r.Header.Get("Authorization") != "" {
@@ -106,7 +109,10 @@ func TestMissingCloseIsExplicitGapAndExactNumberIsPreserved(t *testing.T) {
 }
 
 func TestISSSafeTransportAndUnsupportedListing(t *testing.T) {
-	c := New()
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	c.http.Transport = transportFunc(func(_ *http.Request) (*http.Response, error) { return nil, errors.New("private transport diagnostics") })
 	if _, err := c.History(context.Background(), Listing{"SBER", "RU0009029540", "TQBR"}, "2024-06-07", "2024-06-10"); err == nil || strings.Contains(err.Error(), "private") {
 		t.Fatal(err)
@@ -121,7 +127,10 @@ func TestISSSafeTransportAndUnsupportedListing(t *testing.T) {
 func TestBondHistoryUsesSessionFaceValueAndNativeCurrency(t *testing.T) {
 	desc := strings.ReplaceAll(strings.ReplaceAll(description, "SBER", "RU0000000001"), "RU0009029540", "RU0000000001")
 	body := `{"history":{"columns":[` + columns + `,"FACEVALUE","FACEUNIT"],"data":[["TQCB","2024-06-07","RU0000000001",105,106,103,103.95,2430,"SUR",100,"USD"],["TQCB","2024-06-10","RU0000000001",104,105,102,103.5,100,"SUR",80,"USD"]]},"history.cursor":{"columns":["INDEX","TOTAL","PAGESIZE"],"data":[[0,2,100]]}}`
-	c := New()
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	calls := 0
 	c.http.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
 		text := desc
@@ -153,7 +162,10 @@ func TestBondHistoryUsesSessionFaceValueAndNativeCurrency(t *testing.T) {
 }
 
 func TestIMOEXUsesPriceIndexIdentityAndKeepsAbsentVolume(t *testing.T) {
-	c := New()
+	c, err := New()
+	if err != nil {
+		t.Fatal(err)
+	}
 	calls := 0
 	c.http.Transport = transportFunc(func(r *http.Request) (*http.Response, error) {
 		body := `{"description":{"columns":["name","value"],"data":[["SECID","IMOEX"],["CALCMODE","PR"],["CURRENCYID","RUB"]]}}`

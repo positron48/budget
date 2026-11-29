@@ -5,14 +5,14 @@ tests:
   - interval: 1m
     input_series:
       - series: 'budget_investment_worker_mapped_quote_endpoints{job="budget-investment-marketdata",instance="worker:9091",worker="marketdata",state="missing"}'
-        values: '1+0x34 0+0x15'
+        values: '1+0x124 0+0x15'
       - series: 'budget_investment_worker_job_attempts_total{job="budget-investment-marketdata",instance="worker:9091",worker="marketdata",kind="last_price",result="ready"}'
         values: '100+1x50'
     alert_rule_test:
-      - eval_time: 29m
+      - eval_time: 119m
         alertname: InvestmentMappedQuotesDegraded
         exp_alerts: []
-      - eval_time: 31m
+      - eval_time: 121m
         alertname: InvestmentMappedQuotesDegraded
         exp_alerts:
           - exp_labels:
@@ -23,7 +23,7 @@ tests:
             exp_annotations:
               summary: "Held investment quotes are stale or unusable"
               description: "Usable prices for held reviewed mappings are missing or expired, including unconfirmed bond nominal. Successful provider jobs do not establish fresh valuation; unmapped securities are reported separately by the portfolio."
-      - eval_time: 40m
+      - eval_time: 130m
         alertname: InvestmentMappedQuotesDegraded
         exp_alerts: []
   - interval: 1m
@@ -50,21 +50,48 @@ tests:
         exp_alerts: []
   - interval: 1m
     input_series:
-      - series: 'budget_investment_worker_job_attempts_total{job="budget-investment-nav",instance="nav:9091",worker="investmentnav",kind="daily_nav",result="error"}'
-        values: '0+0x5 1+0x34'
+      - series: 'budget_investment_worker_failed_subscriptions{job="budget-portfolio-equityhistory",instance="worker:9091",worker="equityhistory"}'
+        values: '0+0x5 1+0x40 0+0x10'
+      - series: 'budget_investment_worker_source_enabled{job="budget-portfolio-equityhistory",instance="worker:9091",worker="equityhistory"}'
+        values: '1+0x60'
+      - series: 'budget_investment_worker_consecutive_iteration_errors{job="budget-portfolio-alphafx",instance="fx:9091",worker="alphafx"}'
+        values: '1+0x50 0+0x10'
     alert_rule_test:
-      - eval_time: 8m
+      - eval_time: 35m
+        alertname: InvestmentWorkerNewFailures
+        exp_alerts: []
+      - eval_time: 37m
         alertname: InvestmentWorkerNewFailures
         exp_alerts:
           - exp_labels:
-              job: budget-investment-nav
-              instance: nav:9091
-              worker: investmentnav
+              job: budget-portfolio-equityhistory
+              instance: worker:9091
+              worker: equityhistory
               severity: warning
             exp_annotations:
-              summary: "Investment worker failures detected"
-              description: "Inspect persisted job status and safe worker logs. Successful iterations do not prove full market or valuation coverage."
-      - eval_time: 30m
+              summary: "Investment refresh repeatedly failed"
+              description: "Two consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
+      - eval_time: 48m
+        alertname: InvestmentWorkerNewFailures
+        exp_alerts: []
+  - interval: 1m
+    input_series:
+      - series: 'budget_investment_worker_consecutive_iteration_errors{worker="alphafx"}'
+        values: '2+0x40 3+0x40 0+0x10'
+    alert_rule_test:
+      - eval_time: 65m
+        alertname: InvestmentWorkerNewFailures
+        exp_alerts: []
+      - eval_time: 72m
+        alertname: InvestmentWorkerNewFailures
+        exp_alerts:
+          - exp_labels:
+              worker: alphafx
+              severity: warning
+            exp_annotations:
+              summary: "Investment refresh repeatedly failed"
+              description: "Two consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
+      - eval_time: 83m
         alertname: InvestmentWorkerNewFailures
         exp_alerts: []
   - interval: 1m
@@ -72,7 +99,7 @@ tests:
       - series: 'up{job="budget-investment-marketdata",instance="worker:9091"}'
         values: '0+0x20'
     alert_rule_test:
-      - eval_time: 6m
+      - eval_time: 16m
         alertname: InvestmentWorkerUnavailable
         exp_alerts:
           - exp_labels:
@@ -120,7 +147,7 @@ tests:
       - series: 'budget_investment_worker_snapshot_success{job="budget-investment-nav",instance="nav:9091",worker="investmentnav"}'
         values: '0+0x20'
     alert_rule_test:
-      - eval_time: 6m
+      - eval_time: 16m
         alertname: InvestmentWorkerStateUnavailable
         exp_alerts:
           - exp_labels:
@@ -159,9 +186,9 @@ tests:
   - interval: 1m
     input_series:
       - series: 'up{job="budget-portfolio-equityhistory",instance="equity:9091"}'
-        values: '0+0x10'
+        values: '0+0x20'
     alert_rule_test:
-      - eval_time: 6m
+      - eval_time: 16m
         alertname: InvestmentWorkerUnavailable
         exp_alerts:
           - exp_labels:
@@ -176,10 +203,10 @@ tests:
   - interval: 1m
     input_series: []
     alert_rule_test:
-      - eval_time: 4m
+      - eval_time: 14m
         alertname: InvestmentWorkerUnavailable
         exp_alerts: []
-      - eval_time: 6m
+      - eval_time: 16m
         alertname: InvestmentWorkerUnavailable
         exp_alerts:
           - exp_labels:
@@ -190,9 +217,9 @@ tests:
   - interval: 1m
     input_series:
       - series: 'up{job="budget-portfolio-marketdata",instance="worker:9091"}'
-        values: '_ _ _ _ _ _ _ 1+0x5'
+        values: '_x17 1+0x5'
     alert_rule_test:
-      - eval_time: 6m
+      - eval_time: 16m
         alertname: InvestmentWorkerUnavailable
         exp_alerts:
           - exp_labels:
@@ -200,6 +227,6 @@ tests:
             exp_annotations:
               summary: "Investment worker metrics unavailable"
               description: "Check the configured worker target, pod and internal scrape network."
-      - eval_time: 8m
+      - eval_time: 18m
         alertname: InvestmentWorkerUnavailable
         exp_alerts: []

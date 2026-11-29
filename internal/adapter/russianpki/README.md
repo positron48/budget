@@ -1,6 +1,6 @@
-# T-Invest TLS trust
+# TLS trust for T-Invest and MOEX ISS
 
-The client embeds only the RSA **Russian Trusted Root CA** in its own TLS
+Both clients embed the RSA **Russian Trusted Root CA** in their private TLS
 certificate pool. Hostname, validity and chain verification remain enabled;
 redirects remain disabled. System Keychain and other HTTP clients are unchanged.
 

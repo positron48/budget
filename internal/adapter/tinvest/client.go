@@ -5,8 +5,6 @@ import (
 	"bytes"
 	"context"
 	"crypto/tls"
-	"crypto/x509"
-	_ "embed"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,13 +15,12 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/positron48/budget/internal/adapter/russianpki"
 )
 
 const KeychainService = "budget.tinvest.readonly"
 const apiURL = "https://invest-public-api.tbank.ru/rest/"
-
-//go:embed certs/russian_trusted_root_ca.pem
-var russianTrustedRoot []byte
 
 // Client keeps credentials private. Never log requests, headers or raw responses.
 type Client struct {
@@ -59,17 +56,10 @@ func newClient(token string) (*Client, error) {
 	if token == "" || strings.ContainsAny(token, "\r\n\t ") {
 		return nil, errors.New("invalid Keychain credential format")
 	}
-	roots, err := x509.SystemCertPool()
+	transport, err := russianpki.NewTransport()
 	if err != nil {
-		return nil, errors.New("cannot load system certificate roots")
+		return nil, err
 	}
-	if !roots.AppendCertsFromPEM(russianTrustedRoot) {
-		return nil, errors.New("cannot load T-Invest certificate root")
-	}
-	// This private transport augments trust only for this API client. It does
-	// not modify macOS Keychain, DefaultTransport or certificate verification.
-	transport := http.DefaultTransport.(*http.Transport).Clone()
-	transport.TLSClientConfig = &tls.Config{RootCAs: roots, MinVersion: tls.VersionTLS12}
 	return &Client{token: token, baseURL: apiURL, http: &http.Client{
 		Transport: transport,
 		Timeout:   20 * time.Second,

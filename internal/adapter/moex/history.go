@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/positron48/budget/internal/adapter/russianpki"
 	md "github.com/positron48/budget/internal/usecase/marketdata"
 )
 
@@ -42,8 +43,12 @@ type Client struct {
 // SetRequestGate coordinates public ISS requests across worker replicas.
 func (c *Client) SetRequestGate(gate func(context.Context) error) { c.requestGate = gate }
 
-func New() *Client {
-	return &Client{http: &http.Client{Timeout: 20 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}
+func New() (*Client, error) {
+	transport, err := russianpki.NewTransport()
+	if err != nil {
+		return nil, err
+	}
+	return &Client{http: &http.Client{Transport: transport, Timeout: 20 * time.Second, CheckRedirect: func(_ *http.Request, _ []*http.Request) error { return http.ErrUseLastResponse }}}, nil
 }
 
 type History struct {

@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/jackc/pgx/v5"
+	nav "github.com/positron48/budget/internal/usecase/investmentvaluation"
 	md "github.com/positron48/budget/internal/usecase/marketdata"
 )
 
@@ -29,7 +30,7 @@ func (r *MarketDataRepo) readMappedQuoteHealth(ctx context.Context, scope md.Sco
 		return nil, e
 	}
 	keys := []string{}
-	var gaps int64
+	reviewedFallback := map[string]bool{}
 	for rows.Next() {
 		var key string
 		var raw []byte
@@ -54,9 +55,13 @@ func (r *MarketDataRepo) readMappedQuoteHealth(ctx context.Context, scope md.Sco
 			}
 		}
 		if belongs && !current {
-			gaps++
+			keys = append(keys, key) // Let the portfolio reader resolve a reviewed estimate or a mapping gap.
 		}
-		if len(keys)+int(gaps) > 500 {
+		if belongs && len(mapping.PriceEstimates) > 0 {
+			estimate := nav.WithPortfolioFallback(mapping, nav.PortfolioQuote{}, at)
+			reviewedFallback[key] = nav.UsablePortfolioQuote(estimate)
+		}
+		if len(keys) > 500 {
 			rows.Close()
 			return nil, md.ErrLimit
 		}
@@ -70,12 +75,14 @@ func (r *MarketDataRepo) readMappedQuoteHealth(ctx context.Context, scope md.Sco
 	if e != nil {
 		return nil, e
 	}
-	states := map[string]int64{"fresh": 0, "expired": 0, "missing": gaps}
+	states := map[string]int64{"fresh": 0, "expired": 0, "missing": 0, "estimated": 0}
 	for _, q := range quotes.Quotes {
 		switch {
 		case q.State == "fresh" && q.CleanPrice != nil:
 			states["fresh"]++
-		case q.State == "stale":
+		case q.State == "estimated" && q.CleanPrice != nil && (q.Source == "manual_estimate" || reviewedFallback[q.InstrumentKey]):
+			states["estimated"]++
+		case q.State == "stale" || q.State == "estimated":
 			states["expired"]++
 		default:
 			states["missing"]++

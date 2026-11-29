@@ -23,7 +23,10 @@ func workerProvider(ctx context.Context, repo *postgres.MarketDataRepo, scope md
 	}
 	switch scope.Provider {
 	case "moex":
-		client := moex.New()
+		client, err := moex.New()
+		if err != nil {
+			return nil, err
+		}
 		hash := sha256.Sum256([]byte("moex:public-iss"))
 		key := hex.EncodeToString(hash[:])
 		client.SetRequestGate(func(ctx context.Context) error { return repo.WaitMarketPermit(ctx, key, 600*time.Millisecond) })

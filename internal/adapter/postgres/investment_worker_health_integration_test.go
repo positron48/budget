@@ -161,3 +161,34 @@ func TestInvestmentWorkerHealthIsolationBackoffAndLoad(t *testing.T) {
 		t.Fatal("cancelled read accepted")
 	}
 }
+
+func TestInvestmentWorkerRepeatedSubscriptionFailures(t *testing.T) {
+	pool, done := withPg(t)
+	defer done()
+	ctx, tenant, _ := acceptanceOwner(t, pool)
+	repo := NewMarketDataRepo(pool)
+	scope := md.Scope{TenantID: tenant, Provider: "moex", AccessScope: "personal"}
+	if err := repo.ConfigureSource(ctx, scope, "Synthetic", true); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := pool.DB.Exec(ctx, `INSERT INTO market_data_subscriptions(tenant_id,provider,access_scope,instrument_id,kind,position_demand)
+ VALUES($1,'moex','personal',md5('one')::uuid,'daily_candle',true)`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range []struct {
+		instrument, status string
+		priority           int
+		want               int64
+	}{
+		{"one", "error", 10, 0}, {"one", "error", 10, 1}, {"two", "ready", 10, 1}, {"one", "ready", 30, 1}, {"one", "ready", 10, 0},
+	} {
+		if _, err := pool.DB.Exec(ctx, `INSERT INTO market_data_jobs(tenant_id,provider,access_scope,instrument_id,kind,from_at,to_at,status,finished_at,priority)
+ VALUES($1,'moex','personal',md5($2)::uuid,'daily_candle','2020-01-01','2020-01-02',$3,clock_timestamp(),$4)`, tenant, step.instrument, step.status, step.priority); err != nil {
+			t.Fatal(err)
+		}
+		snapshot, err := repo.ReadMarketWorkerHealth(ctx, scope)
+		if err != nil || snapshot.FailedSubscriptions == nil || *snapshot.FailedSubscriptions != step.want {
+			t.Fatal("unexpected consecutive refresh health", step, snapshot, err)
+		}
+	}
+}

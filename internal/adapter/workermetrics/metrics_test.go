@@ -44,6 +44,10 @@ func TestMetricsPersistedStateFailureRedactionAndRecovery(t *testing.T) {
 		}
 		return r.Body.String()
 	}
+	m.Observe(errors.New("synthetic failure"))
+	if !strings.Contains(scrape(), `budget_investment_worker_consecutive_iteration_errors{worker="marketdata"} 1`) {
+		t.Fatal("failed iteration not counted")
+	}
 	m.Observe(nil)
 	m.ObserveJob("daily_candle", "retry")
 	m.ObserveJob("dividend_facts", "ready")
@@ -51,6 +55,7 @@ func TestMetricsPersistedStateFailureRedactionAndRecovery(t *testing.T) {
 	body := scrape()
 	for _, want := range []string{
 		`budget_investment_worker_snapshot_success{worker="marketdata"} 1`,
+		`budget_investment_worker_consecutive_iteration_errors{worker="marketdata"} 0`,
 		`budget_investment_worker_mapped_quote_endpoints{state="fresh",worker="marketdata"} 7`,
 		`budget_investment_worker_mapped_quote_endpoints{state="missing",worker="marketdata"} 1`,
 		`budget_investment_worker_due_jobs{kind="daily_candle",status="pending",worker="marketdata"} 2`,

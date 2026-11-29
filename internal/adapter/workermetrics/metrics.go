@@ -23,6 +23,8 @@ type Monitor struct {
 	navStates                                 *prometheus.Desc
 	fxStates                                  *prometheus.Desc
 	quoteStates                               *prometheus.Desc
+	failedSubscriptions                       *prometheus.Desc
+	consecutiveErrors                         prometheus.Gauge
 	iterations                                *prometheus.CounterVec
 	jobs                                      *prometheus.CounterVec
 	lastSuccess                               prometheus.Gauge
@@ -37,18 +39,20 @@ func New(ctx context.Context, worker string, read ReadSnapshot) (*Monitor, error
 		return prometheus.NewDesc("budget_investment_worker_"+name, help, variable, labels)
 	}
 	return &Monitor{ctx: ctx, read: read,
-		scrape:      desc("snapshot_success", "Whether the current persisted-state query succeeded.", nil),
-		count:       desc("jobs", "Persisted jobs, including terminal history; ready does not prove complete valuation.", []string{"kind", "status"}),
-		due:         desc("due_jobs", "Pending jobs past available_at or running jobs past lease_until.", []string{"kind", "status"}),
-		age:         desc("oldest_due_seconds", "Age of oldest due work, excluding deliberate backoff and active leases.", []string{"kind", "status"}),
-		expired:     desc("expired_leases", "Running jobs whose lease expired.", []string{"kind", "status"}),
-		enabled:     desc("source_enabled", "Whether the explicitly bound provider scope is enabled.", nil),
-		fxStates:    desc("fx_endpoints", "Freshness of the latest eligible USD/RUB and EUR/RUB retrospective fixings, independent of loop success.", []string{"state"}),
-		quoteStates: desc("mapped_quote_endpoints", "Usable exchange quotes for held reviewed mappings; missing mappings are not included. Independent of successful jobs.", []string{"state"}),
-		navStates:   desc("nav_endpoints", "Quality of expected last completed daily points for enabled authorized watches, including auto extension.", []string{"state"}),
-		iterations:  prometheus.NewCounterVec(prometheus.CounterOpts{Name: "budget_investment_worker_iterations_total", Help: "Loop iterations by transport outcome; success does not imply ready or complete data.", ConstLabels: labels}, []string{"result"}),
-		jobs:        prometheus.NewCounterVec(prometheus.CounterOpts{Name: "budget_investment_worker_job_attempts_total", Help: "Job attempts by bounded outcome; ready can still contain valuation gaps.", ConstLabels: labels}, []string{"kind", "result"}),
-		lastSuccess: prometheus.NewGauge(prometheus.GaugeOpts{Name: "budget_investment_worker_last_loop_success_timestamp_seconds", Help: "Last successful loop iteration; not the age of quotes, FX or NAV.", ConstLabels: labels}),
+		scrape:              desc("snapshot_success", "Whether the current persisted-state query succeeded.", nil),
+		count:               desc("jobs", "Persisted jobs, including terminal history; ready does not prove complete valuation.", []string{"kind", "status"}),
+		due:                 desc("due_jobs", "Pending jobs past available_at or running jobs past lease_until.", []string{"kind", "status"}),
+		age:                 desc("oldest_due_seconds", "Age of oldest due work, excluding deliberate backoff and active leases.", []string{"kind", "status"}),
+		expired:             desc("expired_leases", "Running jobs whose lease expired.", []string{"kind", "status"}),
+		enabled:             desc("source_enabled", "Whether the explicitly bound provider scope is enabled.", nil),
+		fxStates:            desc("fx_endpoints", "Freshness of the latest eligible USD/RUB and EUR/RUB retrospective fixings, independent of loop success.", []string{"state"}),
+		failedSubscriptions: desc("failed_subscriptions", "Active subscriptions whose last two scheduled refreshes ended in error.", nil),
+		consecutiveErrors:   prometheus.NewGauge(prometheus.GaugeOpts{Name: "budget_investment_worker_consecutive_iteration_errors", Help: "Failed iterations since the last successful iteration in this process.", ConstLabels: labels}),
+		quoteStates:         desc("mapped_quote_endpoints", "Quote status for held reviewed mappings, including explicitly reviewed estimates.", []string{"state"}),
+		navStates:           desc("nav_endpoints", "Quality of expected last completed daily points for enabled authorized watches, including auto extension.", []string{"state"}),
+		iterations:          prometheus.NewCounterVec(prometheus.CounterOpts{Name: "budget_investment_worker_iterations_total", Help: "Loop iterations by transport outcome; success does not imply ready or complete data.", ConstLabels: labels}, []string{"result"}),
+		jobs:                prometheus.NewCounterVec(prometheus.CounterOpts{Name: "budget_investment_worker_job_attempts_total", Help: "Job attempts by bounded outcome; ready can still contain valuation gaps.", ConstLabels: labels}, []string{"kind", "result"}),
+		lastSuccess:         prometheus.NewGauge(prometheus.GaugeOpts{Name: "budget_investment_worker_last_loop_success_timestamp_seconds", Help: "Last successful loop iteration; not the age of quotes, FX or NAV.", ConstLabels: labels}),
 	}, nil
 }
 
@@ -66,25 +70,29 @@ func (m *Monitor) Observe(err error) {
 	result := "success"
 	if err != nil {
 		result = "error"
+		m.consecutiveErrors.Inc()
 	} else {
+		m.consecutiveErrors.Set(0)
 		m.lastSuccess.SetToCurrentTime()
 	}
 	m.iterations.WithLabelValues(result).Inc()
 }
 
 func (m *Monitor) Describe(ch chan<- *prometheus.Desc) {
-	for _, d := range []*prometheus.Desc{m.scrape, m.count, m.due, m.age, m.expired, m.enabled, m.navStates, m.fxStates, m.quoteStates} {
+	for _, d := range []*prometheus.Desc{m.scrape, m.count, m.due, m.age, m.expired, m.enabled, m.navStates, m.fxStates, m.quoteStates, m.failedSubscriptions} {
 		ch <- d
 	}
 	m.iterations.Describe(ch)
 	m.jobs.Describe(ch)
 	m.lastSuccess.Describe(ch)
+	m.consecutiveErrors.Describe(ch)
 }
 
 func (m *Monitor) Collect(ch chan<- prometheus.Metric) {
 	m.iterations.Collect(ch)
 	m.jobs.Collect(ch)
 	m.lastSuccess.Collect(ch)
+	m.consecutiveErrors.Collect(ch)
 	if m.read == nil {
 		return
 	}
@@ -96,8 +104,11 @@ func (m *Monitor) Collect(ch chan<- prometheus.Metric) {
 		return // Never report zero backlog after a failed read or expose its error.
 	}
 	ch <- prometheus.MustNewConstMetric(m.scrape, prometheus.GaugeValue, 1)
+	if s.FailedSubscriptions != nil {
+		ch <- prometheus.MustNewConstMetric(m.failedSubscriptions, prometheus.GaugeValue, float64(*s.FailedSubscriptions))
+	}
 	if s.QuoteStates != nil {
-		for _, state := range []string{"fresh", "expired", "missing"} {
+		for _, state := range []string{"fresh", "estimated", "expired", "missing"} {
 			n := s.QuoteStates[state]
 			if n < 0 {
 				n = 0
