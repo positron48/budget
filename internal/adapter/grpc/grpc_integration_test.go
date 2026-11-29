@@ -455,7 +455,7 @@ func decodeJWTToken(t *testing.T, token, signKey string) map[string]interface{} 
 
 // --- Transaction & Report integration ---
 
-type memTxSvc struct{}
+type memTxSvc struct{ transactionService }
 
 func (memTxSvc) ComputeBaseAmount(ctx context.Context, tenantID string, amount domain.Money, occurredAt time.Time) (domain.Money, *domain.FxInfo, error) {
 	fx := &domain.FxInfo{FromCurrency: amount.CurrencyCode, ToCurrency: amount.CurrencyCode, RateDecimal: "1", AsOf: occurredAt, Provider: "mem"}

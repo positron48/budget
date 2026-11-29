@@ -3,6 +3,7 @@ package transaction
 import (
 	"context"
 	"errors"
+	"slices"
 	"time"
 
 	"github.com/positron48/budget/internal/domain"
@@ -17,6 +18,7 @@ var (
 )
 
 type TxRepo interface {
+	SetSplit(context.Context, string, string, int64, []domain.TransactionCategoryPart) (domain.Transaction, error)
 	Edit(ctx context.Context, id string, apply func(context.Context, *domain.Transaction) error) (domain.Transaction, error)
 	Create(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
 	Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
@@ -156,43 +158,13 @@ func (s *Service) Totals(ctx context.Context, tenantID string, filter ListFilter
 	if err != nil {
 		return domain.Money{}, domain.Money{}, err
 	}
+	var inc, exp int64
+	var baseCurrency string
 	if filter.TargetCurrencyCode != "" {
-		target := filter.TargetCurrencyCode
-		filter.TargetCurrencyCode = ""
-		filter.Page, filter.PageSize = 1, 500
-		converter := transactionfx.New(s.fx)
-		var income, expense int64
-		for {
-			items, total, e := s.txs.List(ctx, tenantID, filter)
-			if e != nil {
-				return domain.Money{}, domain.Money{}, e
-			}
-			if e := converter.Prepare(ctx, items, target); e != nil {
-				return domain.Money{}, domain.Money{}, e
-			}
-			for _, tx := range items {
-				amount, e := converter.Convert(ctx, tx, target)
-				if e != nil {
-					return domain.Money{}, domain.Money{}, e
-				}
-				switch tx.Type {
-				case domain.TransactionTypeIncome:
-					income, e = transactionfx.Add(income, amount.MinorUnits)
-				case domain.TransactionTypeExpense:
-					expense, e = transactionfx.Add(expense, amount.MinorUnits)
-				}
-				if e != nil {
-					return domain.Money{}, domain.Money{}, e
-				}
-			}
-			if len(items) == 0 || int64(filter.Page*filter.PageSize) >= total {
-				break
-			}
-			filter.Page++
-		}
-		return domain.Money{CurrencyCode: target, MinorUnits: income}, domain.Money{CurrencyCode: target, MinorUnits: expense}, nil
+		inc, exp, baseCurrency, err = SumTransactionPages(ctx, s.txs, s.fx, tenantID, filter)
+	} else {
+		inc, exp, baseCurrency, err = s.txs.Totals(ctx, tenantID, filter)
 	}
-	inc, exp, baseCurrency, err := s.txs.Totals(ctx, tenantID, filter)
 	if err != nil {
 		return domain.Money{}, domain.Money{}, err
 	}
@@ -201,6 +173,58 @@ func (s *Service) Totals(ctx context.Context, tenantID string, filter ListFilter
 		baseCurrency = tenant.DefaultCurrencyCode
 	}
 	return domain.Money{CurrencyCode: baseCurrency, MinorUnits: inc}, domain.Money{CurrencyCode: baseCurrency, MinorUnits: exp}, nil
+}
+
+// SumTransactionPages totals matching category shares using either stored base amounts
+// or the requested historical display currency. Each receipt is valued once.
+func SumTransactionPages(ctx context.Context, repo TxRepo, fx FxRepo, tenantID string, filter ListFilter) (int64, int64, string, error) {
+	target := filter.TargetCurrencyCode
+	currency := target
+	converter := transactionfx.New(fx)
+	filter.TargetCurrencyCode = ""
+	filter.Page, filter.PageSize = 1, 500
+	var income, expense int64
+	for {
+		items, total, err := repo.List(ctx, tenantID, filter)
+		if err != nil {
+			return 0, 0, "", err
+		}
+		if target != "" {
+			if err := converter.Prepare(ctx, items, target); err != nil {
+				return 0, 0, "", err
+			}
+		}
+		for _, tx := range items {
+			amount := tx.BaseAmount
+			if target == "" {
+				currency = max(currency, amount.CurrencyCode)
+			} else if amount, err = converter.Convert(ctx, tx, target); err != nil {
+				return 0, 0, "", err
+			}
+			minor := amount.MinorUnits
+			if len(filter.CategoryIDs) > 0 {
+				minor = 0
+				for _, part := range tx.CategoryAmounts(amount.MinorUnits) {
+					if slices.Contains(filter.CategoryIDs, part.CategoryID) {
+						minor += part.MinorUnits
+					}
+				}
+			}
+			switch tx.Type {
+			case domain.TransactionTypeIncome:
+				income, err = transactionfx.Add(income, minor)
+			case domain.TransactionTypeExpense:
+				expense, err = transactionfx.Add(expense, minor)
+			}
+			if err != nil {
+				return 0, 0, "", err
+			}
+		}
+		if len(items) == 0 || int64(filter.Page*filter.PageSize) >= total {
+			return income, expense, currency, nil
+		}
+		filter.Page++
+	}
 }
 
 // High-level API used by controller (business rules live here)
@@ -238,4 +262,38 @@ func (s *Service) CreateForUser(ctx context.Context, tenantID, userID string, tx
 // GetDateRange returns the earliest and latest transaction dates for a tenant
 func (s *Service) GetDateRange(ctx context.Context, tenantID string) (earliest, latest time.Time, err error) {
 	return s.txs.GetDateRange(ctx, tenantID)
+}
+
+// PurchaseRefund stores a credit as a negative expense in the original category.
+// The repository rechecks the remaining amount while holding the financial write lock.
+func (s *Service) PurchaseRefund(ctx context.Context, tenant, user, purchaseID string, amount domain.Money, at time.Time, account *string, category string) (domain.Transaction, error) {
+	var empty domain.Transaction
+	if amount.MinorUnits <= 0 || at.IsZero() || at.After(time.Now()) || purchaseID == "" {
+		return empty, domain.ErrAssetInvalid
+	}
+	purchase, err := s.txs.Get(ctx, purchaseID)
+	if err != nil {
+		return empty, err
+	}
+	if purchase.TenantID != tenant || purchase.Type != domain.TransactionTypeExpense || purchase.RefundOf != "" || purchase.Amount.CurrencyCode != amount.CurrencyCode {
+		return empty, domain.ErrAssetPrecondition
+	}
+	destination := purchase.AssetAccountID
+	if account != nil {
+		destination = *account
+	}
+	amount.MinorUnits = -amount.MinorUnits
+	base, fx, err := s.ComputeBaseAmount(ctx, tenant, amount, at)
+	if err != nil {
+		return empty, err
+	}
+	return s.txs.Create(ctx, domain.Transaction{
+		TenantID: tenant, UserID: user, Type: domain.TransactionTypeExpense, CategoryID: purchase.CategoryID,
+		IsExtraordinary: purchase.IsExtraordinary, RefundOf: purchaseID, Amount: amount, BaseAmount: base,
+		Fx: fx, OccurredAt: at, Comment: purchase.Comment, AssetAccountID: destination, UsePurchaseAccount: account == nil, RefundCategoryID: category,
+	})
+}
+
+func (s *Service) SetSplit(ctx context.Context, tenant, id string, version int64, parts []domain.TransactionCategoryPart) (domain.Transaction, error) {
+	return s.txs.SetSplit(ctx, tenant, id, version, parts)
 }

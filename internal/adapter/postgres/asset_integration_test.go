@@ -8,6 +8,7 @@ import (
 	"github.com/positron48/budget/internal/domain"
 	"github.com/positron48/budget/internal/pkg/ctxutil"
 	"github.com/positron48/budget/internal/usecase/asset"
+	"github.com/positron48/budget/internal/usecase/transaction"
 	"github.com/positron48/budget/migrations"
 	"strings"
 	"sync"
@@ -70,6 +71,63 @@ func TestAssetsAccounting_PG(t *testing.T) {
 	expense := func(id string, amount int64, at time.Time, key string) (domain.Transaction, error) {
 		return txRepo.Create(ctx, domain.Transaction{TenantID: tenant, UserID: user, CategoryID: cat, Type: domain.TransactionTypeExpense, Amount: domain.Money{CurrencyCode: "RUB", MinorUnits: amount}, BaseAmount: domain.Money{CurrencyCode: "RUB", MinorUnits: amount}, OccurredAt: at, AssetAccountID: id, RequestKey: key})
 	}
+	t.Run("purchase refunds retain one credit per request and cap concurrent refunds", func(t *testing.T) {
+		refundAccount := create("Refunds", "bank", 10000)
+		bought, err := expense(refundAccount.ID, 8000, opening.Add(time.Hour), "")
+		must(err)
+		service := transaction.NewService(txRepo, NewFxRepo(pool), NewTenantRepo(pool), NewCategoryRepo(pool))
+		at := opening.Add(2 * time.Hour)
+		refund := func(key string, amount int64) (domain.Transaction, error) {
+			c := ctxutil.WithFinancialRequest(ctx, key, []any{bought.ID, amount, at})
+			return service.PurchaseRefund(c, tenant, user, bought.ID, domain.Money{CurrencyCode: "RUB", MinorUnits: amount}, at, nil, "")
+		}
+		first, err := refund("partial", 2500)
+		must(err)
+		replay, err := refund("partial", 2500)
+		must(err)
+		if replay.ID != first.ID || first.RefundOf != bought.ID || first.Amount.MinorUnits != -2500 {
+			t.Fatal("incorrect refund or replay")
+		}
+		assertBalance(refundAccount.ID, 4500)
+		for _, target := range []string{"", "RUB"} {
+			inc, exp, e := service.Totals(ctx, tenant, transaction.ListFilter{From: &at, TargetCurrencyCode: target})
+			must(e)
+			if inc.MinorUnits != 0 || exp.MinorUnits != -2500 {
+				t.Fatalf("refund-only totals: %+v %+v", inc, exp)
+			}
+		}
+		history, _, e := repo.ListAccountHistory(ctx, tenant, refundAccount.ID, 1, 10)
+		must(e)
+		if history[0].Kind != "refund" || history[0].Amount.MinorUnits != 2500 {
+			t.Fatal("refund absent from account history")
+		}
+		results := make(chan error, 2)
+		for _, key := range []string{"rest-1", "rest-2"} {
+			go func() { _, e := refund(key, 5500); results <- e }()
+		}
+		e1, e2 := <-results, <-results
+		if (e1 == nil) == (e2 == nil) {
+			t.Fatalf("concurrent refunds: %v, %v", e1, e2)
+		}
+		assertBalance(refundAccount.ID, 10000)
+		read, err := txRepo.Get(ctx, bought.ID)
+		must(err)
+		if read.RefundedMinorUnits != 8000 {
+			t.Fatal("incorrect purchase total")
+		}
+		for _, sort := range []string{"category_code asc", "occurred_at desc"} {
+			items, _, e := txRepo.List(ctx, tenant, transaction.ListFilter{CategoryIDs: []string{cat}, Sort: sort})
+			must(e)
+			if len(items) != 3 {
+				t.Fatalf("refund list: %d", len(items))
+			}
+		}
+		if err := txRepo.Delete(ctx, bought.ID); err == nil {
+			t.Fatal("removed purchase with refunds")
+		}
+		must(txRepo.Delete(ctx, first.ID))
+		assertBalance(refundAccount.ID, 7500)
+	})
 	t.Run("personal currency defaults and independent edits", func(t *testing.T) {
 		bakai := create("Bakai", "bank", 0)
 		santander := create("Santander", "bank", 0)

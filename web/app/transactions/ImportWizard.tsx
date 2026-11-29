@@ -146,6 +146,7 @@ function parseDateToSeconds(raw: string): number | null {
 function toTransactionType(raw: string | null, amountMinorUnits: number | null): TransactionType | null {
   if (raw) {
     const v = raw.trim().toLowerCase();
+    if (["refund", "возврат"].includes(v)) return null; // A refund requires a linked purchase.
     if (["expense", "расход", "debit", "-"].includes(v)) return TransactionType.EXPENSE;
     if (["income", "доход", "credit", "+"].includes(v)) return TransactionType.INCOME;
   }

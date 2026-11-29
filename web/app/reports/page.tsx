@@ -82,7 +82,7 @@ function MonthlyReportInner() {
   const incomes = useMemo(() => items.filter((it) => it?.type === TransactionType.INCOME), [items]);
   const currencyCode = useMemo(() => data?.totalIncome?.currencyCode || data?.totalExpense?.currencyCode || "", [data]);
   const sumAmount = (arr: any[]) => arr.reduce((s, it) => s + Math.abs(Number(it?.total?.minorUnits ?? 0) / 100), 0);
-  const totalExpenses = useMemo(() => sumAmount(expenses), [expenses]);
+  const positiveExpenses = useMemo(() => expenses.reduce((sum, item) => sum + Math.max(0, Number(item.total?.minorUnits ?? 0) / 100), 0), [expenses]);
   const totalIncomes = useMemo(() => sumAmount(incomes), [incomes]);
   const expensesSorted = useMemo(() =>
     [...expenses].sort((a, b) => Math.abs(Number(b?.total?.minorUnits ?? 0)) - Math.abs(Number(a?.total?.minorUnits ?? 0))),
@@ -221,7 +221,7 @@ function MonthlyReportInner() {
                     </CardHeader>
                     <CardContent>
                     <DonutChart
-                        data={expensesSorted.map((it: any, idx: number) => ({
+                        data={expensesSorted.filter(it => Number(it.total?.minorUnits) > 0).map((it: any, idx: number) => ({
                           label: `${it?.categoryName ?? it?.categoryId}`,
                           value: Math.abs(Number(it?.total?.minorUnits ?? 0) / 100),
                           color: warmPalette[idx % warmPalette.length],
@@ -272,8 +272,8 @@ function MonthlyReportInner() {
                         </thead>
                         <tbody>
                           {expensesSorted.map((it: any, i: number) => {
-                            const val = Math.abs(Number(it?.total?.minorUnits ?? 0) / 100);
-                            const pct = totalExpenses ? Math.round((val / totalExpenses) * 100) : 0;
+                            const val = Number(it?.total?.minorUnits ?? 0) / 100;
+                            const pct = val > 0 && positiveExpenses ? Math.round((val / positiveExpenses) * 100) + "%" : "—";
                             return (
                               <tr key={`exp-${i}`} className="border-b">
                                 <td className="py-2">
@@ -284,7 +284,7 @@ function MonthlyReportInner() {
                                     <span>{it?.categoryName ?? it?.categoryId}</span>
                                   </div>
                                 </td>
-                                <td className="py-2 text-right text-muted-foreground text-sm">{pct}%</td>
+                                <td className="py-2 text-right text-muted-foreground text-sm">{pct}</td>
                                 <td className="py-2 text-right text-[hsl(var(--negative))] font-medium">
                                   {formatAmountWithSpaces(val)} {it?.total?.currencyCode ?? ""}
                                 </td>
@@ -398,10 +398,9 @@ function SummaryReportInner() {
       color: getCategoryColor(cat.categoryName || cat.categoryId, 'expense'),
       values: (cat.monthlyTotals || []).map((money: any) => {
         const value = Number(money?.minorUnits ?? 0) / 100;
-        // Для расходов берем абсолютное значение, так как они отрицательные
-        return Math.abs(value);
+        return value;
       }),
-      total: Math.abs(Number(cat?.total?.minorUnits ?? 0) / 100),
+      total: Number(cat?.total?.minorUnits ?? 0) / 100,
     }));
     
     return result;
@@ -418,13 +417,14 @@ function SummaryReportInner() {
   }, [incomes]);
 
   const totalExpensesValue = useMemo(
-    () => Math.abs(Number(data?.totalExpense?.minorUnits ?? 0) / 100),
+    () => Number(data?.totalExpense?.minorUnits ?? 0) / 100,
     [data]
   );
 
   const expensesDonutData = useMemo(
     () =>
       [...expensesData]
+        .filter(cat => cat.total > 0)
         .sort((a, b) => b.total - a.total)
         .map((cat) => ({
           label: cat.name,

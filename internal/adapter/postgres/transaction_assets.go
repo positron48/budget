@@ -14,6 +14,25 @@ func (r *TransactionRepo) Create(ctx context.Context, t domain.Transaction) (dom
 		payload = req.Payload
 	}
 	return financialWrite(ctx, r.pool, t.TenantID, "create_transaction", key, payload, func(ctx context.Context) (domain.Transaction, error) {
+		if t.RefundOf != "" {
+			original, err := r.get(ctx, t.RefundOf, true)
+			if err != nil {
+				return t, err
+			}
+			if t.UsePurchaseAccount {
+				t.AssetAccountID = original.AssetAccountID
+			}
+			if original.TenantID != t.TenantID || original.Amount.MinorUnits <= 0 || original.RefundOf != "" || original.Type != domain.TransactionTypeExpense ||
+				t.Amount.CurrencyCode != original.Amount.CurrencyCode || t.OccurredAt.Before(original.OccurredAt) ||
+				t.Amount.MinorUnits >= 0 || original.Amount.MinorUnits-original.RefundedMinorUnits < -t.Amount.MinorUnits ||
+				t.CategoryID != original.CategoryID || t.IsExtraordinary != original.IsExtraordinary {
+				return t, domain.ErrAssetPrecondition
+			}
+			t.CategoryParts, err = refundParts(original, -t.Amount.MinorUnits, t.RefundCategoryID)
+			if err != nil {
+				return t, err
+			}
+		}
 		if t.UseDefaultAssetAccount && t.AssetAccountID == "" {
 			err := r.pool.query(ctx).QueryRow(ctx, `SELECT COALESCE((
 			    SELECT d.account_id::text FROM default_transaction_accounts d
@@ -30,6 +49,12 @@ func (r *TransactionRepo) Create(ctx context.Context, t domain.Transaction) (dom
 		created, err := r.create(ctx, t)
 		if err != nil {
 			return t, err
+		}
+		if len(t.CategoryParts) > 0 {
+			if err = r.insertCategoryParts(ctx, t.TenantID, created.ID, t.CategoryParts); err != nil {
+				return t, err
+			}
+			created.CategoryParts = t.CategoryParts
 		}
 		if err = r.syncMovement(ctx, created); err != nil {
 			return t, err
@@ -62,6 +87,21 @@ func (r *TransactionRepo) Edit(ctx context.Context, id string, apply func(contex
 }
 
 func (r *TransactionRepo) updateWithMovement(ctx context.Context, old, t domain.Transaction) (domain.Transaction, error) {
+	if len(old.CategoryParts) > 0 && old.RefundOf == "" {
+		remaining := t.Amount.MinorUnits
+		for _, p := range old.CategoryParts {
+			if p.CategoryID == t.CategoryID || p.MinorUnits >= remaining {
+				return t, domain.ErrAssetPrecondition
+			}
+			remaining -= p.MinorUnits
+		}
+		if old.Amount.CurrencyCode != t.Amount.CurrencyCode || t.Type != domain.TransactionTypeExpense {
+			return t, domain.ErrAssetPrecondition
+		}
+	}
+	if old.RefundOf != "" || (old.RefundedMinorUnits > 0 && (t.Type != old.Type || t.Amount != old.Amount || t.CategoryID != old.CategoryID || t.IsExtraordinary != old.IsExtraordinary || !t.OccurredAt.Equal(old.OccurredAt) || t.AssetAccountID != old.AssetAccountID)) {
+		return t, domain.ErrAssetPrecondition
+	}
 	if old.TenantID != t.TenantID {
 		return t, domain.ErrAssetInvalid
 	}
@@ -86,6 +126,9 @@ func (r *TransactionRepo) Delete(ctx context.Context, id string) error {
 		if e != nil {
 			return false, e
 		}
+		if old.RefundedMinorUnits > 0 {
+			return false, domain.ErrAssetPrecondition
+		}
 		if e = lockAssetAccounts(ctx, r.pool, old.TenantID, old.AssetAccountID); e != nil {
 			return false, e
 		}
@@ -98,7 +141,7 @@ func (r *TransactionRepo) validateAccount(ctx context.Context, t domain.Transact
 	if t.AssetAccountID == "" {
 		return nil
 	}
-	if t.Amount.MinorUnits <= 0 || (t.Type != domain.TransactionTypeIncome && t.Type != domain.TransactionTypeExpense) {
+	if (t.RefundOf == "" && t.Amount.MinorUnits <= 0) || (t.Type != domain.TransactionTypeIncome && t.Type != domain.TransactionTypeExpense) {
 		return domain.ErrAssetInvalid
 	}
 	_, err := validateAssetLeg(ctx, r.pool, t.TenantID, t.AssetAccountID, t.Amount.CurrencyCode, true)

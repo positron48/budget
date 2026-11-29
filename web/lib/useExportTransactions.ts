@@ -121,6 +121,7 @@ export function useExportTransactions({
 
     return {
       id: tx.id,
+      refundOf: tx.refundOf,
       type: tx.type,
       occurredAt: tx.occurredAt,
       comment: tx.comment || "",

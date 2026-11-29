@@ -514,7 +514,7 @@ const historySQL = `
     SELECT s.id,s.kind,s.amount_minor,s.currency_code,s.as_of,s.note,s.id AS source_id,'' AS counterparty,COALESCE(s.user_id::text,'') AS user_id,s.version
     FROM asset_snapshots s WHERE s.tenant_id=$1 AND s.account_id=$2
     UNION ALL
-    SELECT m.id,CASE WHEN m.transaction_id IS NOT NULL THEN tr.type::text WHEN m.exchange_id IS NOT NULL THEN 'exchange' ELSE 'transfer' END,
+    SELECT m.id,CASE WHEN tr.refund_of IS NOT NULL THEN 'refund' WHEN m.transaction_id IS NOT NULL THEN tr.type::text WHEN m.exchange_id IS NOT NULL THEN 'exchange' ELSE 'transfer' END,
         m.amount_minor,m.currency_code,m.occurred_at,COALESCE(tr.comment,ex.note,at.note,''),COALESCE(m.transaction_id,m.exchange_id,m.transfer_id),
         COALESCE(other.name,CASE WHEN m.transfer_id IS NOT NULL THEN 'outside' ELSE '' END),
         COALESCE(tr.user_id::text,ex.user_id::text,at.user_id::text,''),COALESCE(at.version,0)

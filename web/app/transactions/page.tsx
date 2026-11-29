@@ -11,6 +11,10 @@ import { Icon, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal
 import { formatDateLocal } from "@/lib/utils";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import { assetAmountInput, parseAssetAmount, assetMoney } from "@/lib/assets";
+import TransactionSplitDialog from "./TransactionSplitDialog";
+import { categoryLabel } from "@/lib/transaction-categories";
+import PurchaseRefundDialog from "./PurchaseRefundDialog";
+import type { Transaction } from "@/proto/budget/v1/transaction_pb";
 import ImportWizard from "./ImportWizard";
 import NewTransactionForm, { NewTxFormRef } from "./NewTransactionForm";
 import FiltersForm from "@/components/FiltersForm";
@@ -148,7 +152,7 @@ function TransactionsInner() {
 
   // Загружаем категории для фильтров и отображения
   const { data: categoriesData, isLoading: categoriesLoading } = useQuery({
-    queryKey: ["categories", locale],
+    queryKey: ["categories", tenant, locale],
     queryFn: async () => {
       try {
         // Загружаем категории доходов
@@ -161,7 +165,7 @@ function TransactionsInner() {
         // Загружаем категории расходов
         const expenseResult = await category.listCategories({
           kind: CategoryKind.EXPENSE,
-          includeInactive: false,
+          includeInactive: true,
           locale
         } as any);
         
@@ -182,7 +186,7 @@ function TransactionsInner() {
   });
 
   const refetchListAndTotals = useCallback(() => {
-    ["payments", "dashboard-monthly", "dashboard-recent", "monthly", "summary"].forEach(key=>qc.invalidateQueries({queryKey:[key]}));
+    ["payments", "dashboard-monthly", "dashboard-recent", "monthly", "summary", "exportTransactions"].forEach(key=>qc.invalidateQueries({queryKey:[key]}));
       qc.invalidateQueries({ queryKey: ["transactions"] });
     qc.invalidateQueries({ queryKey: ["transactionsTotals"] });
     qc.invalidateQueries({ queryKey: ["assets"] });
@@ -327,7 +331,7 @@ function TransactionsInner() {
                 <FiltersForm {...filtersProps} />
               )}
               
-              <TransactionTable
+              <TransactionTable key={tenant}
                 items={data?.transactions ?? []}
                 categories={categoriesData?.categories ?? []}
                 categoriesLoading={categoriesLoading}
@@ -486,6 +490,8 @@ function TransactionTable({
   const [editDate, setEditDate] = useState<string>("");
   const [editAssetAccount, setEditAssetAccount] = useState("");
   const [editIsExtraordinary, setEditIsExtraordinary] = useState(false);
+  const [splitPurchase,setSplitPurchase] = useState<Transaction | null>(null);
+  const [refundPurchase, setRefundPurchase] = useState<Transaction | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<string | null>(null);
 
   const updateMut = useMutation({
@@ -643,17 +649,17 @@ function TransactionTable({
                 <td className="px-4 py-3">
                   <div
                     className={`inline-flex items-center px-2 py-1 text-xs font-medium ${
-                      tx?.type === TransactionType.EXPENSE
+                      tx?.type === TransactionType.EXPENSE && !tx.refundOf
                         ? "text-[hsl(var(--negative))]"
                         : "text-[hsl(var(--positive))]"
                     }`}
                   >
                     <Icon
-                      name={tx?.type === TransactionType.EXPENSE ? "trending-down" : "trending-up"}
+                      name={tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "trending-down" : "trending-up"}
                       size={12}
                       className="mr-1"
                     />
-                    {tx?.type === TransactionType.EXPENSE ? t("expense") : t("income")}
+                    {tx.refundOf ? t("refund") : tx?.type === TransactionType.EXPENSE ? t("expense") : t("income")}
                   </div>
                 </td>
                 <td className="px-4 py-3">
@@ -706,26 +712,16 @@ function TransactionTable({
                             const isIncome = tx?.type === TransactionType.INCOME;
 
                             if (isExpense) {
-                              return cat.kind === CategoryKind.EXPENSE;
+                              return cat.kind === CategoryKind.EXPENSE && (cat.isActive || cat.id === tx.categoryId);
                             } else if (isIncome) {
                               return cat.kind === CategoryKind.INCOME;
                             }
                             return true;
                           })
                           .map((cat: any) => {
-                            const getCategoryName = (cat: any) => {
-                              if (cat.translations) {
-                                const current = cat.translations.find((tr: any) => tr.locale === locale);
-                                if (current) return current.name;
-                                const enTranslation = cat.translations.find((tr: any) => tr.locale === "en");
-                                if (enTranslation) return enTranslation.name;
-                                if (cat.translations.length > 0) return cat.translations[0].name;
-                              }
-                              return cat.code;
-                            };
                             return (
                               <option key={cat.id} value={cat.id}>
-                                {getCategoryName(cat)}
+                                {categoryLabel(categories, cat.id, locale)}
                               </option>
                             );
                           })}
@@ -739,6 +735,14 @@ function TransactionTable({
                       type={tx?.type === TransactionType.EXPENSE ? "expense" : "income"}
                     />
                   )}
+                  {editingId !== tx.id && <>
+                    {tx.categoryParts?.length > 0 && <ul className="mt-1 text-xs text-muted-foreground">
+                      <li>{categoryLabel(categories,tx.categoryId,locale)} · {assetMoney(tx.amount.minorUnits - tx.categoryParts.reduce((sum: bigint,p: { minorUnits: bigint }) => sum+p.minorUnits,0n),tx.amount.currencyCode,locale)}</li>
+                      {tx.categoryParts.map((p: { categoryId:string; minorUnits:bigint }) => <li key={p.categoryId}>{categoryLabel(categories,p.categoryId,locale)} · {assetMoney(p.minorUnits,tx.amount.currencyCode,locale)}</li>)}
+                    </ul>}
+                    {tx.type === TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits > 1n &&
+                      <button className="block mt-1 text-sm text-primary underline" onClick={() => setSplitPurchase(tx)}>{t("splitAction")}</button>}
+                  </>}
                 </td>
                 <td className="px-4 py-3 text-right">
                   {editingId === tx?.id ? (
@@ -758,15 +762,19 @@ function TransactionTable({
                   ) : (
                     <div
                       className={`text-sm font-semibold ${
-                        tx?.type === TransactionType.EXPENSE
+                        tx?.type === TransactionType.EXPENSE && !tx.refundOf
                           ? "text-[hsl(var(--negative))]"
                           : "text-[hsl(var(--positive))]"
                       }`}
                     >
-                      {tx?.type === TransactionType.EXPENSE ? "-" : "+"}
-                      {assetMoney(tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {assetMoney(tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
+                      {tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "-" : "+"}
+                      {assetMoney(tx.refundOf ? -tx.amount.minorUnits : tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {assetMoney(tx.refundOf ? -tx.displayAmount.minorUnits : tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
                     </div>
                   )}
+                  {tx.refundedMinorUnits > 0n && <p className="text-xs text-muted-foreground">{t("refundedSummary", {
+                    amount: assetMoney(tx.refundedMinorUnits, tx.amount.currencyCode, locale),
+                    net: assetMoney(tx.amount.minorUnits - tx.refundedMinorUnits, tx.amount.currencyCode, locale),
+                  })}</p>}
                 </td>
                 <td className="px-4 py-3">
                   {editingId === tx?.id && <div className="mb-3 min-w-40"><AssetAccountSelect value={editAssetAccount} onChange={setEditAssetAccount} currency={tx?.amount?.currencyCode || "RUB"} hint={false} /></div>}
@@ -821,6 +829,8 @@ function TransactionTable({
                     </div>
                   ) : (
                     <div className="flex items-center justify-center space-x-1">
+                      {tx.type === TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits > (tx.refundedMinorUnits ?? 0n) &&
+                        <Button size="sm" variant="outline" onClick={() => setRefundPurchase(tx)}>{t("recordRefund")}</Button>}
                       <button
                         onClick={() => {
                           setEditingId(tx?.id);
@@ -836,7 +846,8 @@ function TransactionTable({
                           setEditDate(tx?.occurredAt?.seconds ? toLocalInput(new Date(Number(tx.occurredAt.seconds) * 1000)) : "");
                         }}
                         className="p-1 text-[hsl(var(--primary))] hover:text-[hsl(var(--primary)/0.8)] transition-colors	duration-200"
-                        title={t("edit")}
+                        disabled={Boolean(tx.refundOf || tx.refundedMinorUnits > 0n)}
+                        title={tx.refundedMinorUnits > 0n ? t("refundLocked") : t("edit")}
                       >
                         <Icon name="edit" size={16} />
                       </button>
@@ -845,9 +856,9 @@ function TransactionTable({
                           if (isDeleting) return;
                           setDeleteTarget(tx?.id || null);
                         }}
-                        disabled={isDeleting}
+                        disabled={isDeleting || tx.refundedMinorUnits > 0n}
                         className="p-1 text-[hsl(var(--negative))] hover:text-[hsl(var(--negative)/0.7)] transition-colors	duration-200 disabled:opacity-50"
-                        title={t("delete")}
+                        title={tx.refundedMinorUnits > 0n ? t("refundLocked") : t("delete")}
                       >
                         {isDeleting ? (
                           <div className="w-4 h-4 border-2 border-[hsl(var(--negative)/0.5)] border-t-[hsl(var(--negative))] rounded-full animate-spin" />
@@ -874,6 +885,8 @@ function TransactionTable({
           </tbody>
         </table>
       </div>
+      {splitPurchase && <TransactionSplitDialog purchase={splitPurchase} categories={categories} onClose={() => setSplitPurchase(null)} onSaved={() => {setSplitPurchase(null); onChanged();}} />}
+      {refundPurchase && <PurchaseRefundDialog categories={categories} purchase={refundPurchase} onClose={() => setRefundPurchase(null)} onSaved={() => { setRefundPurchase(null); onChanged(); }} />}
       <Modal
         open={Boolean(deleteTarget)}
         title={t("delete")}

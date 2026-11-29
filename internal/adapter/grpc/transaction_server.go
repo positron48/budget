@@ -21,6 +21,8 @@ type TransactionServer struct {
 }
 
 type transactionService interface {
+	SetSplit(context.Context, string, string, int64, []domain.TransactionCategoryPart) (domain.Transaction, error)
+	PurchaseRefund(context.Context, string, string, string, domain.Money, time.Time, *string, string) (domain.Transaction, error)
 	Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error)
 
 	Delete(ctx context.Context, id string) error
@@ -58,6 +60,57 @@ func (s *TransactionServer) CreateTransaction(ctx context.Context, req *budgetv1
 		return nil, mapError(err)
 	}
 	return &budgetv1.CreateTransactionResponse{Transaction: toProtoTx(created)}, nil
+}
+
+func (s *TransactionServer) SetTransactionSplit(ctx context.Context, req *budgetv1.SetTransactionSplitRequest) (*budgetv1.SetTransactionSplitResponse, error) {
+	tenant, _, err := assetContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err = assetID(req.GetId()); err != nil {
+		return nil, err
+	}
+	if req.RequestKey == "" || req.ExpectedVersion < 0 {
+		return nil, invalidArg("request_key and a nonnegative version are required")
+	}
+	parts := make([]domain.TransactionCategoryPart, 0, len(req.CategoryParts))
+	for _, p := range req.CategoryParts {
+		if err = assetID(p.GetCategoryId()); err != nil {
+			return nil, err
+		}
+		parts = append(parts, domain.TransactionCategoryPart{CategoryID: p.CategoryId, MinorUnits: p.MinorUnits})
+	}
+	ctx = ctxutil.WithFinancialRequest(ctx, req.RequestKey, req)
+	t, err := s.svc.SetSplit(ctx, tenant, req.Id, req.ExpectedVersion, parts)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &budgetv1.SetTransactionSplitResponse{Transaction: toProtoTx(t)}, nil
+}
+
+func (s *TransactionServer) CreatePurchaseRefund(ctx context.Context, req *budgetv1.CreatePurchaseRefundRequest) (*budgetv1.CreatePurchaseRefundResponse, error) {
+	tenant, user, err := assetContext(ctx)
+	if err != nil {
+		return nil, err
+	}
+	if err := assetID(req.GetPurchaseId()); err != nil {
+		return nil, err
+	}
+	if req.GetAssetAccountId() != "" {
+		if err := assetID(req.GetAssetAccountId()); err != nil {
+			return nil, err
+		}
+	}
+	if req.GetOccurredAt() == nil || req.OccurredAt.CheckValid() != nil || req.RequestKey == "" {
+		return nil, invalidArg("occurred_at and request_key are required")
+	}
+	ctx = ctxutil.WithFinancialRequest(ctx, req.RequestKey, req)
+	amount := domain.Money{CurrencyCode: req.GetAmount().GetCurrencyCode(), MinorUnits: req.GetAmount().GetMinorUnits()}
+	t, err := s.svc.PurchaseRefund(ctx, tenant, user, req.PurchaseId, amount, req.OccurredAt.AsTime(), req.AssetAccountId, req.CategoryId)
+	if err != nil {
+		return nil, mapError(err)
+	}
+	return &budgetv1.CreatePurchaseRefundResponse{Refund: toProtoTx(t)}, nil
 }
 
 func (s *TransactionServer) UpdateTransaction(ctx context.Context, req *budgetv1.UpdateTransactionRequest) (*budgetv1.UpdateTransactionResponse, error) {
@@ -205,7 +258,12 @@ func toProtoTx(t domain.Transaction) *budgetv1.Transaction {
 			Provider:         t.Fx.Provider,
 		}
 	}
+	var parts []*budgetv1.TransactionCategoryPart
+	for _, p := range t.CategoryParts {
+		parts = append(parts, &budgetv1.TransactionCategoryPart{CategoryId: p.CategoryID, MinorUnits: p.MinorUnits, RefundedMinorUnits: p.RefundedMinorUnits})
+	}
 	return &budgetv1.Transaction{
+		CategoryParts: parts, SplitVersion: t.SplitVersion,
 		Id:                  t.ID,
 		TenantId:            t.TenantID,
 		UserId:              t.UserID,
@@ -222,6 +280,7 @@ func toProtoTx(t domain.Transaction) *budgetv1.Transaction {
 		AssetAccountId:      t.AssetAccountID,
 		DisplayAmount:       display,
 		PaymentOccurrenceId: t.PaymentOccurrenceID,
+		RefundOf:            t.RefundOf, RefundedMinorUnits: t.RefundedMinorUnits,
 	}
 }
 

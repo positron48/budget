@@ -2,6 +2,7 @@ import { TransactionType } from "@/proto/budget/v1/common_pb";
 
 export interface ExportTransaction {
   id: string;
+  refundOf?: string;
   type: TransactionType;
   occurredAt: { seconds: number | bigint };
   comment: string;
@@ -37,7 +38,7 @@ export function exportTransactionsToCsv(transactions: ExportTransaction[], local
     const date = new Date(seconds * 1000);
     const formattedDate = date.toISOString().split('T')[0]; // YYYY-MM-DD
     
-    const type = tx.type === TransactionType.EXPENSE
+    const type = tx.refundOf ? (locale === "en" ? "Refund" : "Возврат") : tx.type === TransactionType.EXPENSE
       ? (locale === "en" ? "Expense" : "Расход") 
       : (locale === "en" ? "Income" : "Доход");
     

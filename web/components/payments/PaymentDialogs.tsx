@@ -84,6 +84,7 @@ export default function PaymentDialogs({
     queryFn: () =>
       transaction.listTransactions({
         type: TransactionType.EXPENSE,
+        minMinorUnits: 1n,
         currencyCode: o.currencyCode,
         categoryIds: wide ? [] : [o.categoryId],
         search,

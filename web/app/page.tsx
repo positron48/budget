@@ -74,7 +74,7 @@ function DashboardInner() {
   );
   // Totals are kept in minor units; formatCurrency divides by 100 for display.
   const sum = (arr: any[]) =>
-    arr.reduce((s, it) => s + Math.abs(Number(it?.total?.minorUnits ?? 0)), 0);
+    arr.reduce((s, it) => s + Number(it?.total?.minorUnits ?? 0), 0);
   const expensesItems = useMemo(
     () => items.filter((it) => it?.type === TransactionType.EXPENSE),
     [items]
@@ -90,6 +90,7 @@ function DashboardInner() {
   const donutData = useMemo(
     () =>
       [...expensesItems]
+        .filter(it => Number(it.total?.minorUnits) > 0)
         .sort(
           (a, b) =>
             Math.abs(Number(b?.total?.minorUnits ?? 0)) -
@@ -185,7 +186,7 @@ function DashboardInner() {
             ) : (
               <ul className="divide-y divide-border/60">
                 {recentItems.map((tx) => {
-                  const isExpense = tx?.type === TransactionType.EXPENSE;
+                  const isExpense = tx?.type === TransactionType.EXPENSE && !tx.refundOf;
                   const amount = Math.abs(Number(tx?.amount?.minorUnits ?? 0));
                   return (
                     <li key={tx?.id} className="flex items-center justify-between gap-3 py-2.5">
@@ -201,7 +202,7 @@ function DashboardInner() {
                         </span>
                         <div className="min-w-0">
                           <p className="text-sm text-foreground truncate">
-                            {tx?.comment || tt("noComment")}
+                            {tx.refundOf && tt("refund") + " · "}{tx?.comment || tt("noComment")}
                           </p>
                           <p className="text-xs text-muted-foreground">
                             {tx?.occurredAt?.seconds
@@ -216,7 +217,7 @@ function DashboardInner() {
                         }`}
                       >
                         {isExpense ? "−" : "+"}
-                        {formatCurrency(amount, tx?.amount?.currencyCode || currencyCode)}{tx.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {formatCurrency(Number(tx.displayAmount.minorUnits), tx.displayAmount.currencyCode)}</span>}
+                        {formatCurrency(amount, tx?.amount?.currencyCode || currencyCode)}{tx.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {formatCurrency(tx.refundOf ? -Number(tx.displayAmount.minorUnits) : Number(tx.displayAmount.minorUnits), tx.displayAmount.currencyCode)}</span>}
                       </span>
                     </li>
                   );

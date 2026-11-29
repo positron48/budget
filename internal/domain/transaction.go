@@ -17,7 +17,16 @@ type FxInfo struct {
 	Provider     string
 }
 
+type TransactionCategoryPart struct {
+	CategoryID         string
+	MinorUnits         int64
+	RefundedMinorUnits int64
+}
+
 type Transaction struct {
+	CategoryParts          []TransactionCategoryPart `json:",omitempty"`
+	SplitVersion           int64                     `json:",omitempty"`
+	RefundCategoryID       string                    `json:",omitempty"`
 	ID                     string
 	TenantID               string
 	UserID                 string
@@ -34,6 +43,9 @@ type Transaction struct {
 	AssetAccountID         string
 	AssetAccountName       string `json:",omitempty"`
 	UseDefaultAssetAccount bool   `json:",omitempty"`
+	UsePurchaseAccount     bool   `json:",omitempty"`
+	RefundOf               string
+	RefundedMinorUnits     int64
 	PaymentOccurrenceID    string
 	RequestKey             string
 }

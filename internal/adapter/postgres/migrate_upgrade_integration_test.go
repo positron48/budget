@@ -24,7 +24,7 @@ func TestMigrationUpgradeFromProduction11_PG(t *testing.T) {
 	if os.Getenv("PG_INTEGRATION") != "1" {
 		t.Skip("set PG_INTEGRATION=1")
 	}
-	const expectedSchema = 65
+	const expectedSchema = 67
 	ctx := context.Background()
 	c, err := tcpostgres.Run(ctx, "postgres:15-alpine", tcpostgres.WithDatabase("budget"), tcpostgres.WithUsername("budget"), tcpostgres.WithPassword("budget"), tcpostgres.BasicWaitStrategies())
 	if err != nil {
@@ -131,6 +131,11 @@ INSERT INTO asset_snapshots(tenant_id,account_id,currency_code,amount_minor,as_o
 		}
 		if version != expectedSchema || dirty {
 			t.Fatalf("migration state: version=%d dirty=%t", version, dirty)
+		}
+		var legacyAmount int64
+		if err := pool.DB.QueryRow(ctx, `SELECT amount_minor FROM transaction_category_amounts
+			WHERE category_id='00000000-0000-0000-0000-000000000003'`).Scan(&legacyAmount); err != nil || legacyAmount != 12345 {
+			t.Fatalf("legacy category amount = %d, error = %v", legacyAmount, err)
 		}
 	}
 	// Reproduce the previous binary's actual migration startup against the upgraded schema.

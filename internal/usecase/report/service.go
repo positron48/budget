@@ -128,10 +128,12 @@ func (s *Service) GetMonthlySummary(ctx context.Context, tenantID string, year i
 		}
 		minor := converted.MinorUnits
 
-		k := key{CatID: t.CategoryID, Type: t.Type}
-		sums[k], err = transactionfx.Add(sums[k], minor)
-		if err != nil {
-			return MonthlySummary{}, err
+		for _, part := range t.CategoryAmounts(minor) {
+			k := key{CatID: part.CategoryID, Type: t.Type}
+			sums[k], err = transactionfx.Add(sums[k], part.MinorUnits)
+			if err != nil {
+				return MonthlySummary{}, err
+			}
 		}
 		switch t.Type {
 		case domain.TransactionTypeIncome:
@@ -253,10 +255,12 @@ func (s *Service) GetSummaryReport(ctx context.Context, tenantID string, fromDat
 		// Determine which month this transaction belongs to
 		txMonth := getMonthIndex(t.OccurredAt, fromLocal, len(months))
 		if txMonth >= 0 && txMonth < len(months) {
-			k := key{CatID: t.CategoryID, Type: t.Type, Month: txMonth}
-			sums[k], err = transactionfx.Add(sums[k], minor)
-			if err != nil {
-				return SummaryReport{}, err
+			for _, part := range t.CategoryAmounts(minor) {
+				k := key{CatID: part.CategoryID, Type: t.Type, Month: txMonth}
+				sums[k], err = transactionfx.Add(sums[k], part.MinorUnits)
+				if err != nil {
+					return SummaryReport{}, err
+				}
 			}
 		}
 

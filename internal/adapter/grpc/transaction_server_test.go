@@ -15,6 +15,7 @@ import (
 )
 
 type txSvcStub struct {
+	transactionService
 	tx    domain.Transaction
 	err   error
 	items []domain.Transaction
@@ -49,7 +50,7 @@ func (s txSvcStub) CreateForUser(ctx context.Context, tenantID, userID string, t
 	return s.tx, s.err
 }
 
-type txSvcBaseErr struct{}
+type txSvcBaseErr struct{ transactionService }
 
 func (txSvcBaseErr) ComputeBaseAmount(ctx context.Context, tenantID string, amount domain.Money, occurredAt time.Time) (domain.Money, *domain.FxInfo, error) {
 	return domain.Money{}, nil, errors.New("fx err")
@@ -146,7 +147,10 @@ func TestTransactionServer_Update_WithMask(t *testing.T) {
 }
 
 // echo service to verify fx propagated via toProtoTx
-type txSvcEcho struct{ cur domain.Transaction }
+type txSvcEcho struct {
+	transactionService
+	cur domain.Transaction
+}
 
 func (txSvcEcho) ComputeBaseAmount(ctx context.Context, tenantID string, amount domain.Money, occurredAt time.Time) (domain.Money, *domain.FxInfo, error) {
 	fx := &domain.FxInfo{FromCurrency: amount.CurrencyCode, ToCurrency: "EUR", RateDecimal: "2.0000", AsOf: occurredAt, Provider: "prov"}

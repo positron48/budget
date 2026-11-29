@@ -30,7 +30,7 @@ func (stubCategoryRepo) Get(ctx context.Context, id string) (domain.Category, er
 	return domain.Category{ID: id, TenantID: "t1", Kind: domain.CategoryKindExpense}, nil
 }
 
-type noopTxRepo struct{}
+type noopTxRepo struct{ TxRepo }
 
 func (noopTxRepo) Create(ctx context.Context, tx domain.Transaction) (domain.Transaction, error) {
 	tx.ID = "tx1"
@@ -76,6 +76,7 @@ func TestService_CreateForUser_ValidationsAndCompute(t *testing.T) {
 }
 
 type captureTxRepo struct {
+	TxRepo
 	lastDeleted      string
 	lastListedTenant string
 	lastUpdated      domain.Transaction
