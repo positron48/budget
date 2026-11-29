@@ -180,7 +180,7 @@ func TestInvestmentWorkerRepeatedSubscriptionFailures(t *testing.T) {
 		priority           int
 		want               int64
 	}{
-		{"one", "error", 10, 0}, {"one", "error", 10, 1}, {"two", "ready", 10, 1}, {"one", "ready", 30, 1}, {"one", "ready", 10, 0},
+		{"one", "error", 10, 0}, {"one", "error", 10, 0}, {"one", "error", 10, 1}, {"two", "ready", 10, 1}, {"one", "ready", 30, 1}, {"one", "ready", 10, 0},
 	} {
 		if _, err := pool.DB.Exec(ctx, `INSERT INTO market_data_jobs(tenant_id,provider,access_scope,instrument_id,kind,from_at,to_at,status,finished_at,priority)
  VALUES($1,'moex','personal',md5($2)::uuid,'daily_candle','2020-01-01','2020-01-02',$3,clock_timestamp(),$4)`, tenant, step.instrument, step.status, step.priority); err != nil {

@@ -64,4 +64,4 @@ groups:
           severity: warning
         annotations:
           summary: "Investment refresh repeatedly failed"
-          description: "Two consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
+          description: "Three consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."

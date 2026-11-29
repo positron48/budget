@@ -46,7 +46,7 @@ func New(ctx context.Context, worker string, read ReadSnapshot) (*Monitor, error
 		expired:             desc("expired_leases", "Running jobs whose lease expired.", []string{"kind", "status"}),
 		enabled:             desc("source_enabled", "Whether the explicitly bound provider scope is enabled.", nil),
 		fxStates:            desc("fx_endpoints", "Freshness of the latest eligible USD/RUB and EUR/RUB retrospective fixings, independent of loop success.", []string{"state"}),
-		failedSubscriptions: desc("failed_subscriptions", "Active subscriptions whose last two scheduled refreshes ended in error.", nil),
+		failedSubscriptions: desc("failed_subscriptions", "Active subscriptions whose last three scheduled refreshes ended in error.", nil),
 		consecutiveErrors:   prometheus.NewGauge(prometheus.GaugeOpts{Name: "budget_investment_worker_consecutive_iteration_errors", Help: "Failed iterations since the last successful iteration in this process.", ConstLabels: labels}),
 		quoteStates:         desc("mapped_quote_endpoints", "Quote status for held reviewed mappings, including explicitly reviewed estimates.", []string{"state"}),
 		navStates:           desc("nav_endpoints", "Quality of expected last completed daily points for enabled authorized watches, including auto extension.", []string{"state"}),

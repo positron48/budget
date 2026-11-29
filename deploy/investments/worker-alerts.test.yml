@@ -70,7 +70,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: "Investment refresh repeatedly failed"
-              description: "Two consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
+              description: "Three consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
       - eval_time: 48m
         alertname: InvestmentWorkerNewFailures
         exp_alerts: []
@@ -90,7 +90,7 @@ tests:
               severity: warning
             exp_annotations:
               summary: "Investment refresh repeatedly failed"
-              description: "Two consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
+              description: "Three consecutive scheduled jobs failed for the same active subscription, or three worker iterations failed consecutively. A successful refresh clears the corresponding failure."
       - eval_time: 83m
         alertname: InvestmentWorkerNewFailures
         exp_alerts: []

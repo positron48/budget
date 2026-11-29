@@ -29,11 +29,11 @@ SELECT 'source','enabled',COALESCE((SELECT enabled::int FROM market_data_sources
 const failedSubscriptionsSQL = `SELECT count(*) FROM market_data_subscriptions s
  WHERE s.tenant_id=$1 AND s.provider=$2 AND s.access_scope=$3
  AND (s.position_demand OR s.benchmark_demand OR s.fx_demand OR (s.provider<>'tinvest' AND s.requested_until>statement_timestamp()))
- AND 2=(SELECT count(*) FROM (
+ AND 3=(SELECT count(*) FROM (
    SELECT j.status FROM market_data_jobs j WHERE j.tenant_id=s.tenant_id AND j.provider=s.provider
    AND j.access_scope=s.access_scope AND j.instrument_id=s.instrument_id AND j.kind=s.kind
    AND j.priority IN (0,10,15) AND j.status IN ('ready','error') AND j.finished_at IS NOT NULL
-   ORDER BY j.finished_at DESC,j.id DESC LIMIT 2
+   ORDER BY j.finished_at DESC,j.id DESC LIMIT 3
  ) recent WHERE recent.status='error')`
 
 const navWorkerHealthSQL = `WITH jobs AS (
