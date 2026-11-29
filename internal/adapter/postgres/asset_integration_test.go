@@ -5,11 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"github.com/jackc/pgx/v5"
+	pb "github.com/positron48/budget/gen/go/budget/v1"
+	grpcadapter "github.com/positron48/budget/internal/adapter/grpc"
 	"github.com/positron48/budget/internal/domain"
 	"github.com/positron48/budget/internal/pkg/ctxutil"
 	"github.com/positron48/budget/internal/usecase/asset"
 	"github.com/positron48/budget/internal/usecase/transaction"
 	"github.com/positron48/budget/migrations"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"strings"
 	"sync"
 	"testing"
@@ -525,6 +530,41 @@ func TestAssetsAccounting_PG(t *testing.T) {
 		assertBalance(property.ID, 1500000000)
 	})
 	t.Run("migration can be reapplied", func(t *testing.T) { applyMigrations(t, ctx, pool.DB); assertBalance(cash.ID, -10000) })
+	t.Run("conditional edit moves the debit to the new currency once", func(t *testing.T) {
+		card := create("First card", "bank", 10000)
+		dollars, err := svc.CreateAccount(ctx, domain.AssetAccount{TenantID: tenant, Name: "Dollar card", Kind: "bank"}, []domain.AssetSnapshot{{TenantID: tenant, UserID: user, Amount: domain.Money{CurrencyCode: "USD", MinorUnits: 10000}, AsOf: opening}}, "")
+		must(err)
+		saved, err := expense(card.ID, 600, opening.Add(time.Hour), "")
+		must(err)
+		fx := NewFxRepo(pool)
+		_, err = fx.UpsertRate(ctx, "USD", "RUB", "75", opening.Add(-24*time.Hour), "manual")
+		must(err)
+		api := grpcadapter.NewTransactionServer(transaction.NewService(txRepo, fx, NewTenantRepo(pool), NewCategoryRepo(pool)))
+		req := &pb.UpdateTransactionRequest{Id: saved.ID, ExpectedSplitVersion: &saved.SplitVersion, ExpectedAssetAccountId: &card.ID,
+			Transaction: &pb.Transaction{Amount: &pb.Money{CurrencyCode: "USD", MinorUnits: 602}, AssetAccountId: dollars.ID}, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"amount", "asset_account_id"}}}
+		results := make(chan error, 2)
+		for range 2 {
+			go func() { _, err := api.UpdateTransaction(ctx, req); results <- err }()
+		}
+		outcomes := map[codes.Code]int{}
+		for range 2 {
+			outcomes[status.Code(<-results)]++
+		}
+		if outcomes[codes.OK] != 1 || outcomes[codes.Aborted] != 1 {
+			t.Fatalf("concurrent edits: %v", outcomes)
+		}
+		after, err := txRepo.Get(ctx, saved.ID)
+		must(err)
+		if balance(card.ID, "RUB") != 10000 || balance(dollars.ID, "USD") != 9398 || after.BaseAmount.MinorUnits != 45150 {
+			t.Fatalf("incorrect balances or valuation after currency edit: %+v", after)
+		}
+		var movements int
+		must(pool.DB.QueryRow(ctx, `SELECT COUNT(*) FROM asset_movements WHERE transaction_id=$1`, saved.ID).Scan(&movements))
+		if movements != 1 {
+			t.Fatalf("movements after concurrent edits: %d", movements)
+		}
+	})
+
 }
 
 func TestAssetsMigrationPreservesLegacy_PG(t *testing.T) {

@@ -728,6 +728,6 @@ func TestTenant_Create_And_List_WithAuth(t *testing.T) {
 	}
 }
 
-func (s memTxSvc) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func (s memTxSvc) Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	return editTestTransaction(s, ctx, id, patch, recalculate)
 }

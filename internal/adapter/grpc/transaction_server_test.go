@@ -10,6 +10,8 @@ import (
 	"github.com/positron48/budget/internal/domain"
 	"github.com/positron48/budget/internal/pkg/ctxutil"
 	txuse "github.com/positron48/budget/internal/usecase/transaction"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/fieldmaskpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 )
@@ -143,6 +145,28 @@ func TestTransactionServer_Update_WithMask(t *testing.T) {
 	_, err := srv.UpdateTransaction(context.Background(), &budgetv1.UpdateTransactionRequest{Id: "tx1", Transaction: patch, UpdateMask: mask})
 	if err != nil {
 		t.Fatalf("update: %v", err)
+	}
+}
+
+func TestTransactionServer_ConditionalAmountEdit(t *testing.T) {
+	cur := domain.Transaction{ID: "tx", TenantID: "family", SplitVersion: 3, AssetAccountID: "euros", Comment: "market", Amount: domain.Money{MinorUnits: 600, CurrencyCode: "EUR"}}
+	srv := NewTransactionServer(txSvcEcho{cur: cur})
+	for _, tc := range []struct {
+		version int64
+		account string
+		want    codes.Code
+	}{{3, "euros", codes.OK}, {2, "euros", codes.Aborted}, {3, "", codes.Aborted}} {
+		out, err := srv.UpdateTransaction(context.Background(), &budgetv1.UpdateTransactionRequest{Id: cur.ID, ExpectedSplitVersion: &tc.version, ExpectedAssetAccountId: &tc.account,
+			Transaction: &budgetv1.Transaction{Amount: &budgetv1.Money{MinorUnits: 602, CurrencyCode: "USD"}, AssetAccountId: "dollars"}, UpdateMask: &fieldmaskpb.FieldMask{Paths: []string{"amount", "asset_account_id"}}})
+		if status.Code(err) != tc.want {
+			t.Fatalf("expected %v, got %v", tc.want, err)
+		}
+		if err == nil {
+			got := out.GetTransaction()
+			if got.GetAmount().GetCurrencyCode() != "USD" || got.GetAssetAccountId() != "dollars" || got.GetAmount().GetMinorUnits() != 602 || got.GetComment() != "market" {
+				t.Fatalf("incorrect edit: %v", got)
+			}
+		}
 	}
 }
 
@@ -293,12 +317,14 @@ type editTestService interface {
 	ComputeBaseAmount(context.Context, string, domain.Money, time.Time) (domain.Money, *domain.FxInfo, error)
 }
 
-func editTestTransaction(s editTestService, ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func editTestTransaction(s editTestService, ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	tx, err := s.Get(ctx, id)
 	if err != nil {
 		return tx, err
 	}
-	patch(&tx)
+	if err = patch(&tx); err != nil {
+		return tx, err
+	}
 	if recalculate {
 		tx.BaseAmount, tx.Fx, err = s.ComputeBaseAmount(ctx, tx.TenantID, tx.Amount, tx.OccurredAt)
 		if err != nil {
@@ -308,14 +334,14 @@ func editTestTransaction(s editTestService, ctx context.Context, id string, patc
 	return s.Update(ctx, tx)
 }
 
-func (s txSvcEcho) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func (s txSvcEcho) Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	return editTestTransaction(s, ctx, id, patch, recalculate)
 }
 
-func (s txSvcBaseErr) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func (s txSvcBaseErr) Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	return editTestTransaction(s, ctx, id, patch, recalculate)
 }
 
-func (s txSvcStub) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func (s txSvcStub) Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	return editTestTransaction(s, ctx, id, patch, recalculate)
 }

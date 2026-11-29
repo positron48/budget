@@ -23,7 +23,7 @@ type TransactionServer struct {
 type transactionService interface {
 	SetSplit(context.Context, string, string, int64, []domain.TransactionCategoryPart) (domain.Transaction, error)
 	PurchaseRefund(context.Context, string, string, string, domain.Money, time.Time, *string, string) (domain.Transaction, error)
-	Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error)
+	Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error)
 
 	Delete(ctx context.Context, id string) error
 	Get(ctx context.Context, id string) (domain.Transaction, error)
@@ -115,8 +115,13 @@ func (s *TransactionServer) CreatePurchaseRefund(ctx context.Context, req *budge
 
 func (s *TransactionServer) UpdateTransaction(ctx context.Context, req *budgetv1.UpdateTransactionRequest) (*budgetv1.UpdateTransactionResponse, error) {
 	mask := req.GetUpdateMask()
-	updated, err := s.svc.Edit(ctx, req.GetId(), func(tx *domain.Transaction) {
+	updated, err := s.svc.Edit(ctx, req.GetId(), func(tx *domain.Transaction) error {
+		if req.ExpectedSplitVersion != nil && tx.SplitVersion != req.GetExpectedSplitVersion() ||
+			req.ExpectedAssetAccountId != nil && tx.AssetAccountID != req.GetExpectedAssetAccountId() {
+			return domain.ErrAssetConflict
+		}
 		applyFieldMask(tx, req.GetTransaction(), mask)
+		return nil
 	}, maskAffectsBase(mask))
 	if err != nil {
 		return nil, mapError(err)

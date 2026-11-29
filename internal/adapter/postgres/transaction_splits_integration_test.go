@@ -111,7 +111,7 @@ func TestTransactionSplit_PG(t *testing.T) {
 			t.Fatalf("period: %+v", period)
 		}
 	}
-	_, err = service.Edit(ctx, bought.ID, func(tx *domain.Transaction) { tx.Amount.MinorUnits = 1499 }, true)
+	_, err = service.Edit(ctx, bought.ID, func(tx *domain.Transaction) error { tx.Amount.MinorUnits = 1499; return nil }, true)
 	if !errors.Is(err, domain.ErrAssetPrecondition) {
 		t.Fatalf("invalid amount edit %v", err)
 	}

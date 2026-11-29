@@ -99,9 +99,11 @@ func (s *Service) Update(ctx context.Context, tx domain.Transaction) (domain.Tra
 	return s.txs.Update(ctx, tx)
 }
 
-func (s *Service) Edit(ctx context.Context, id string, patch func(*domain.Transaction), recalculate bool) (domain.Transaction, error) {
+func (s *Service) Edit(ctx context.Context, id string, patch func(*domain.Transaction) error, recalculate bool) (domain.Transaction, error) {
 	return s.txs.Edit(ctx, id, func(ctx context.Context, tx *domain.Transaction) error {
-		patch(tx)
+		if err := patch(tx); err != nil {
+			return err
+		}
 		return s.validateUpdate(ctx, tx, recalculate)
 	})
 }
