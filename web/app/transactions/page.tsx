@@ -2,9 +2,11 @@
 import {useDisplayCurrency} from "@/lib/display-currency";
 
 import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { calendarDate, transactionDateRange } from "@/lib/transaction-period";
 import { useClients } from "@/app/providers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useState, useCallback, useRef, useEffect } from "react";
+import { Suspense, useMemo, useState, useCallback, useRef, useEffect } from "react";
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { useTranslations, useLocale } from "next-intl";
 import { Icon, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
@@ -22,7 +24,7 @@ import FiltersForm from "@/components/FiltersForm";
 const SURFACE_CARD = "rounded-lg border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60";
 const PANEL_CARD = "rounded-lg border border-border bg-secondary/40";
 
-function TransactionsInner() {
+function TransactionsInner({ params }: { params: URLSearchParams }) {
   const {currency, tenant} = useDisplayCurrency();
   const { transaction, category } = useClients();
   const t = useTranslations("transactions");
@@ -31,7 +33,7 @@ function TransactionsInner() {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [type, setType] = useState<number>(0);
+  const [type, setType] = useState<number>(params.get("type") === "expense" ? TransactionType.EXPENSE : 0);
   // Устанавливаем фильтр по умолчанию на текущий месяц
   const getCurrentMonthRange = () => {
     const now = new Date();
@@ -45,11 +47,12 @@ function TransactionsInner() {
   };
 
   const defaultRange = getCurrentMonthRange();
-  const [from, setFrom] = useState<string>(defaultRange.from);
-  const [to, setTo] = useState<string>(defaultRange.to);
+  const [from, setFrom] = useState<string>(calendarDate(params.get("from")) ?? defaultRange.from);
+  const [to, setTo] = useState<string>(calendarDate(params.get("to")) ?? defaultRange.to);
   const [search, setSearch] = useState<string>("");
-  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([]);
-  const [showFilters, setShowFilters] = useState(false);
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(params.getAll("category").filter(Boolean));
+  const [excludeExtraordinary, setExcludeExtraordinary] = useState(params.get("excludeExtraordinary") === "1");
+  const [showFilters, setShowFilters] = useState(params.has("category"));
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [sort, setSort] = useState<string>("occurred_at desc"); // Default sort by date descending
@@ -82,25 +85,15 @@ function TransactionsInner() {
   
 
 
-  const request = useMemo(() => {
-    const req: any = { page: { page, pageSize, sort }, targetCurrencyCode: currency };
-    if (type) req.type = type;
-    if (from || to) {
-      req.dateRange = {};
-      if (from) {
-        const f = new Date(`${from}T00:00:00`); // local midnight
-        req.dateRange.from = { seconds: Math.floor(f.getTime() / 1000) };
-      }
-      if (to) {
-        const tdate = new Date(`${to}T00:00:00`); // local midnight
-        tdate.setDate(tdate.getDate() + 1); // upper bound exclusive: next local midnight
-        req.dateRange.to = { seconds: Math.floor(tdate.getTime() / 1000) };
-      }
-    }
-    if (debouncedSearch) req.search = debouncedSearch;
-    if (selectedCategoryIds.length) req.categoryIds = selectedCategoryIds;
-    return req;
-  }, [page, pageSize, sort, type, from, to, debouncedSearch, selectedCategoryIds, currency]);
+  const totalsRequest = useMemo(() => ({
+    targetCurrencyCode: currency, excludeExtraordinary,
+    ...(type && { type }),
+    ...((from || to) && { dateRange: transactionDateRange(from, to) }),
+    ...(debouncedSearch && { search: debouncedSearch }),
+    ...(selectedCategoryIds.length > 0 && { categoryIds: selectedCategoryIds }),
+  }), [currency, excludeExtraordinary, type, from, to, debouncedSearch, selectedCategoryIds]);
+
+  const request = { ...totalsRequest, page: { page, pageSize, sort } };
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["transactions", tenant, request],
@@ -115,26 +108,6 @@ function TransactionsInner() {
   });
 
   // Totals for full filtered period via RPC (ignores pagination)
-  const totalsRequest = useMemo(() => {
-    const req: any = {targetCurrencyCode: currency};
-    if (type) req.type = type;
-    if (from || to) {
-      req.dateRange = {};
-      if (from) {
-        const f = new Date(`${from}T00:00:00`);
-        req.dateRange.from = { seconds: Math.floor(f.getTime() / 1000) };
-      }
-      if (to) {
-        const tdate = new Date(`${to}T00:00:00`);
-        tdate.setDate(tdate.getDate() + 1);
-        req.dateRange.to = { seconds: Math.floor(tdate.getTime() / 1000) };
-      }
-    }
-    if (debouncedSearch) req.search = debouncedSearch;
-    if (selectedCategoryIds.length) req.categoryIds = selectedCategoryIds;
-    return req;
-  }, [type, from, to, debouncedSearch, selectedCategoryIds, currency]);
-
   const { data: totalsData, isLoading: totalsLoading, error: totalsError } = useQuery({
     queryKey: ["transactionsTotals", tenant, totalsRequest],
     queryFn: async () => {
@@ -199,6 +172,7 @@ function TransactionsInner() {
 
   const clearFilters = useCallback(() => {
     setType(0);
+    setExcludeExtraordinary(false);
     const defaultRange = getCurrentMonthRange();
     setFrom(defaultRange.from);
     setTo(defaultRange.to);
@@ -212,13 +186,13 @@ function TransactionsInner() {
   const hasActiveFilters = useMemo(() => {
     const def = getCurrentMonthRange();
     return Boolean(
-      type ||
+      type || excludeExtraordinary ||
       search ||
       selectedCategoryIds.length > 0 ||
       from !== def.from ||
       to !== def.to
     );
-  }, [type, search, selectedCategoryIds, from, to]);
+  }, [type, excludeExtraordinary, search, selectedCategoryIds, from, to]);
 
   const filtersProps = useMemo(() => ({
     type,
@@ -228,12 +202,13 @@ function TransactionsInner() {
     selectedCategoryIds,
     categoriesLoading,
     categoriesData,
+    excludeExtraordinary, onExcludeExtraordinaryChange: setExcludeExtraordinary,
     onTypeChange: setTypeCallback,
     onFromChange: setFromCallback,
     onToChange: setToCallback,
     onSearchChange: setSearchCallback,
     onCategoryIdsChange: setSelectedCategoryIdsCallback,
-  }), [type, from, to, search, selectedCategoryIds, categoriesLoading, categoriesData, setTypeCallback, setFromCallback, setToCallback, setSearchCallback, setSelectedCategoryIdsCallback]);
+  }), [excludeExtraordinary, type, from, to, search, selectedCategoryIds, categoriesLoading, categoriesData, setTypeCallback, setFromCallback, setToCallback, setSearchCallback, setSelectedCategoryIdsCallback]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -251,6 +226,7 @@ function TransactionsInner() {
             </div>
             <div className="flex items-center gap-2">
               <ExportButton
+                excludeExtraordinary={excludeExtraordinary}
                 type={type}
                 from={from}
                 to={to}
@@ -441,10 +417,13 @@ function TransactionsInner() {
   );
 }
 
+function TransactionsRoute() {
+  const params = useSearchParams();
+  return <TransactionsInner key={params.toString()} params={params} />;
+}
+
 export default function TransactionsPage() {
-  return (
-    <TransactionsInner />
-  );
+  return <Suspense><TransactionsRoute /></Suspense>;
 }
 
 

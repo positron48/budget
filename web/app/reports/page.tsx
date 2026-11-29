@@ -28,9 +28,11 @@ import { getCategoryColor } from "@/lib/categoryColors";
 import { useLocale } from "next-intl";
 import { chartPalettes } from "@/lib/theme/colors";
 
+import { ExpenseChanges, useMonthlyReport } from "./ExpenseChanges";
+import { comparisonPeriods } from "@/lib/expense-changes";
+
 // Monthly Report Component
 function MonthlyReportInner() {
-  const { report } = useClients();
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const today = useMemo(() => new Date(), []);
@@ -38,9 +40,10 @@ function MonthlyReportInner() {
   const [month, setMonth] = useState<number>(today.getMonth() + 1); // 1..12
   const {currency, tenant} = useDisplayCurrency();
   const [includeExtraordinary, setIncludeExtraordinary] = useState(true);
-  const req = useMemo(() => ({ year, month, targetCurrencyCode: currency, timezoneOffsetMinutes: new Date().getTimezoneOffset(), excludeExtraordinary: !includeExtraordinary } as any), [year, month, currency, includeExtraordinary]);
-
   const locale = useLocale();
+  const req = { year, month, locale, throughDay: 0, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+    targetCurrencyCode: currency, timezoneOffsetMinutes: today.getTimezoneOffset(), excludeExtraordinary: !includeExtraordinary };
+  const periods = comparisonPeriods(year, month, today);
   const years = useMemo(() => {
     const current = today.getFullYear();
     const start = current - 5;
@@ -70,12 +73,7 @@ function MonthlyReportInner() {
     setYear(y);
     setMonth(m);
   };
-  const { data, isLoading, error } = useQuery({
-    queryKey: ["monthly", tenant, req],
-    queryFn: async () => (await report.getMonthlySummary(req)) as any,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
+  const { data, isPending, error } = useMonthlyReport(tenant, req);
 
   const items = useMemo(() => (data?.items ?? []) as any[], [data]);
   const expenses = useMemo(() => items.filter((it) => it?.type === TransactionType.EXPENSE), [items]);
@@ -155,7 +153,7 @@ function MonthlyReportInner() {
       </Card>
 
       {/* Content */}
-      {isLoading && (
+      {isPending && (
         <LoadingSpinner text={tc("loading")} className="py-12" />
       )}
 
@@ -167,7 +165,7 @@ function MonthlyReportInner() {
         </Card>
       )}
 
-      {!isLoading && !error && data && (
+      {!isPending && !error && data && (
         <div className="space-y-6">
           {/* Summary */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
@@ -202,6 +200,8 @@ function MonthlyReportInner() {
               </CardContent>
             </Card>
           </div>
+
+          {periods && <ExpenseChanges key={year + "-" + month} tenant={tenant} request={req} periods={periods} />}
 
           {/* Charts */}
           {(expenses.length === 0 && incomes.length === 0) ? (

@@ -64,6 +64,8 @@ function DateInputField({
 }
 
 interface FiltersFormProps {
+  excludeExtraordinary: boolean;
+  onExcludeExtraordinaryChange: (value: boolean) => void;
   type: number;
   from: string;
   to: string;
@@ -91,8 +93,11 @@ const FiltersForm = memo(function FiltersForm({
   onToChange,
   onSearchChange,
   onCategoryIdsChange,
+  excludeExtraordinary,
+  onExcludeExtraordinaryChange,
 }: FiltersFormProps) {
   const t = useTranslations("transactions");
+  const report = useTranslations("reports");
   const inputClass = DATE_INPUT_CLASS;
 
   const typeOptions = useMemo(
@@ -146,6 +151,10 @@ const FiltersForm = memo(function FiltersForm({
           )}
         </div>
       </div>
+      <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={!excludeExtraordinary} onChange={e => onExcludeExtraordinaryChange(!e.target.checked)} />
+        {report("includeExtraordinary")}
+      </label>
     </div>
   );
 });

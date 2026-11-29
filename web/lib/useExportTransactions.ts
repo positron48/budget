@@ -1,3 +1,5 @@
+import { transactionDateRange } from "./transaction-period";
+import { useDisplayCurrency } from "./display-currency";
 import { useQuery } from "@tanstack/react-query";
 import { useClients } from "@/app/providers";
 import { ExportTransaction } from "./exportUtils";
@@ -8,6 +10,7 @@ interface UseExportTransactionsProps {
   to: string;
   search: string;
   selectedCategoryIds: string[];
+  excludeExtraordinary?: boolean;
   enabled: boolean;
   locale?: string;
 }
@@ -18,30 +21,24 @@ export function useExportTransactions({
   to,
   search,
   selectedCategoryIds,
+  excludeExtraordinary = false,
   enabled,
   locale = "ru"
 }: UseExportTransactionsProps) {
   const { transaction, category } = useClients();
+  const { tenant } = useDisplayCurrency();
 
   // Базовый фильтр для экспорта (страницы добавим в запросе)
   const baseExportFilter = {
     ...(type && { type }),
-    ...((from || to) && {
-      dateRange: {
-        ...(from && {
-          from: { seconds: Math.floor(new Date(`${from}T00:00:00`).getTime() / 1000) }
-        }),
-        ...(to && {
-          to: { seconds: Math.floor(new Date(`${to}T00:00:00`).getTime() / 1000 + 86400) }
-        })
-      }
-    }),
+    excludeExtraordinary,
+    ...((from || to) && { dateRange: transactionDateRange(from, to) }),
     ...(search && { search }),
     ...(selectedCategoryIds.length > 0 && { categoryIds: selectedCategoryIds })
   } as any;
 
   const { data: transactionsData, isLoading, error } = useQuery({
-    queryKey: ["exportTransactions", baseExportFilter],
+    queryKey: ["exportTransactions", tenant, baseExportFilter],
     queryFn: async () => {
       // Сервер ограничивает размер страницы до 500, поэтому пагинируем
       const pageSize = 500;
@@ -80,7 +77,7 @@ export function useExportTransactions({
 
   // Загружаем категории для получения названий
   const { data: categoriesData } = useQuery({
-    queryKey: ["categories"],
+    queryKey: ["exportCategories", tenant, locale],
     queryFn: async () => {
       const incomeResult = await category.listCategories({
         kind: 1, // INCOME

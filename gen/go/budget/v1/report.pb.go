@@ -91,6 +91,8 @@ func (x *MonthlyCategorySummaryItem) GetTotal() *Money {
 
 type GetMonthlySummaryRequest struct {
 	state                 protoimpl.MessageState `protogen:"open.v1"`
+	ThroughDay            int32                  `protobuf:"varint,7,opt,name=through_day,json=throughDay,proto3" json:"through_day,omitempty"`                                    // inclusive local day of the month; zero selects the entire month
+	TimeZone              string                 `protobuf:"bytes,8,opt,name=time_zone,json=timeZone,proto3" json:"time_zone,omitempty"`                                           // IANA name; empty uses timezone_offset_minutes
 	Year                  int32                  `protobuf:"varint,1,opt,name=year,proto3" json:"year,omitempty"`                                                                  // e.g., 2025
 	Month                 int32                  `protobuf:"varint,2,opt,name=month,proto3" json:"month,omitempty"`                                                                // 1..12
 	Locale                string                 `protobuf:"bytes,3,opt,name=locale,proto3" json:"locale,omitempty"`                                                               // preferred translation
@@ -129,6 +131,20 @@ func (x *GetMonthlySummaryRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetMonthlySummaryRequest.ProtoReflect.Descriptor instead.
 func (*GetMonthlySummaryRequest) Descriptor() ([]byte, []int) {
 	return file_budget_v1_report_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *GetMonthlySummaryRequest) GetThroughDay() int32 {
+	if x != nil {
+		return x.ThroughDay
+	}
+	return 0
+}
+
+func (x *GetMonthlySummaryRequest) GetTimeZone() string {
+	if x != nil {
+		return x.TimeZone
+	}
+	return ""
 }
 
 func (x *GetMonthlySummaryRequest) GetYear() int32 {
@@ -575,8 +591,11 @@ const file_budget_v1_report_proto_rawDesc = "" +
 	"categoryId\x12#\n" +
 	"\rcategory_name\x18\x02 \x01(\tR\fcategoryName\x12.\n" +
 	"\x04type\x18\x03 \x01(\x0e2\x1a.budget.v1.TransactionTypeR\x04type\x12&\n" +
-	"\x05total\x18\x04 \x01(\v2\x10.budget.v1.MoneyR\x05total\"\xfb\x01\n" +
-	"\x18GetMonthlySummaryRequest\x12\x12\n" +
+	"\x05total\x18\x04 \x01(\v2\x10.budget.v1.MoneyR\x05total\"\xb9\x02\n" +
+	"\x18GetMonthlySummaryRequest\x12\x1f\n" +
+	"\vthrough_day\x18\a \x01(\x05R\n" +
+	"throughDay\x12\x1b\n" +
+	"\ttime_zone\x18\b \x01(\tR\btimeZone\x12\x12\n" +
 	"\x04year\x18\x01 \x01(\x05R\x04year\x12\x14\n" +
 	"\x05month\x18\x02 \x01(\x05R\x05month\x12\x16\n" +
 	"\x06locale\x18\x03 \x01(\tR\x06locale\x120\n" +

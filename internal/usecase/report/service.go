@@ -72,15 +72,7 @@ type DateRange struct {
 	LatestDate   string // YYYY-MM-DD format
 }
 
-func (s *Service) GetMonthlySummary(ctx context.Context, tenantID string, year int, month int, locale string, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (MonthlySummary, error) {
-	// compute month range using client timezone offset to avoid crossing day boundaries
-	// tzOffsetMinutes comes from JS getTimezoneOffset(), e.g. Moscow is -180
-	fromLocal := time.Date(year, time.Month(month), 1, 0, 0, 0, 0, time.FixedZone("client", -tzOffsetMinutes*60))
-	toLocal := fromLocal.AddDate(0, 1, 0)
-	// convert to UTC instants for DB comparison
-	from := fromLocal.UTC()
-	to := toLocal.UTC()
-
+func (s *Service) GetMonthlySummary(ctx context.Context, tenantID string, from, to time.Time, locale, targetCurrencyCode string, excludeExtraordinary bool) (MonthlySummary, error) {
 	tenant, err := s.tenants.GetByID(ctx, tenantID)
 	if err != nil {
 		return MonthlySummary{}, err

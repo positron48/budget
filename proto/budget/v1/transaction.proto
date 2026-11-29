@@ -64,6 +64,7 @@ message GetTransactionRequest { string id = 1; }
 message GetTransactionResponse { Transaction transaction = 1; }
 
 message ListTransactionsRequest {
+  bool exclude_extraordinary = 10;
   string target_currency_code = 9; // optional response valuation currency
   PageRequest page = 1;
   DateRange date_range = 2;
@@ -111,6 +112,7 @@ service TransactionService {
 
 // Filtered totals ignore pagination. Empty target_currency_code uses the stored tenant base amounts.
 message GetTransactionsTotalsRequest {
+  bool exclude_extraordinary = 9;
   string target_currency_code = 8; // empty preserves legacy base-currency totals
   DateRange date_range = 1;
   repeated string category_ids = 2;

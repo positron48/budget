@@ -499,7 +499,7 @@ func (memTxSvc) GetDateRange(ctx context.Context, tenantID string) (earliest, la
 
 type memReportSvc struct{}
 
-func (memReportSvc) GetMonthlySummary(ctx context.Context, tenantID string, year int, month int, locale string, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (repuse.MonthlySummary, error) {
+func (memReportSvc) GetMonthlySummary(ctx context.Context, tenantID string, from, to time.Time, locale, targetCurrencyCode string, excludeExtraordinary bool) (repuse.MonthlySummary, error) {
 	return repuse.MonthlySummary{
 		Items:        []repuse.MonthlyItem{{CategoryID: "c1", CategoryName: "Food", Type: domain.TransactionTypeExpense, Total: domain.Money{CurrencyCode: "USD", MinorUnits: 500}}},
 		TotalIncome:  domain.Money{CurrencyCode: "USD", MinorUnits: 0},

@@ -56,7 +56,7 @@ func TestBudgetMulticurrency_PG(t *testing.T) {
 		t.Fatalf("list %d totals %+v", sum, total)
 	}
 	rep := report.NewService(svc, fx, NewTenantRepo(pool), NewCategoryRepo(pool))
-	monthly, err := rep.GetMonthlySummary(ctx, tenant, 2019, 10, "en", "EUR", 0, false)
+	monthly, err := rep.GetMonthlySummary(ctx, tenant, time.Date(2019, 10, 1, 0, 0, 0, 0, time.UTC), time.Date(2019, 11, 1, 0, 0, 0, 0, time.UTC), "en", "EUR", false)
 	must(err)
 	summary, err := rep.GetSummaryReport(ctx, tenant, "2019-10-01", "2019-10-31", "en", "EUR", 0, false)
 	must(err)

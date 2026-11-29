@@ -704,18 +704,19 @@ func (x *GetTransactionResponse) GetTransaction() *Transaction {
 }
 
 type ListTransactionsRequest struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	TargetCurrencyCode string                 `protobuf:"bytes,9,opt,name=target_currency_code,json=targetCurrencyCode,proto3" json:"target_currency_code,omitempty"` // optional response valuation currency
-	Page               *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
-	DateRange          *DateRange             `protobuf:"bytes,2,opt,name=date_range,json=dateRange,proto3" json:"date_range,omitempty"`
-	CategoryIds        []string               `protobuf:"bytes,3,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
-	Type               TransactionType        `protobuf:"varint,4,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`           // optional filter
-	MinMinorUnits      int64                  `protobuf:"varint,5,opt,name=min_minor_units,json=minMinorUnits,proto3" json:"min_minor_units,omitempty"` // optional amount filters
-	MaxMinorUnits      int64                  `protobuf:"varint,6,opt,name=max_minor_units,json=maxMinorUnits,proto3" json:"max_minor_units,omitempty"`
-	CurrencyCode       string                 `protobuf:"bytes,7,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"` // optional filter by transaction currency
-	Search             string                 `protobuf:"bytes,8,opt,name=search,proto3" json:"search,omitempty"`                                 // comment search
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	ExcludeExtraordinary bool                   `protobuf:"varint,10,opt,name=exclude_extraordinary,json=excludeExtraordinary,proto3" json:"exclude_extraordinary,omitempty"`
+	TargetCurrencyCode   string                 `protobuf:"bytes,9,opt,name=target_currency_code,json=targetCurrencyCode,proto3" json:"target_currency_code,omitempty"` // optional response valuation currency
+	Page                 *PageRequest           `protobuf:"bytes,1,opt,name=page,proto3" json:"page,omitempty"`
+	DateRange            *DateRange             `protobuf:"bytes,2,opt,name=date_range,json=dateRange,proto3" json:"date_range,omitempty"`
+	CategoryIds          []string               `protobuf:"bytes,3,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	Type                 TransactionType        `protobuf:"varint,4,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`           // optional filter
+	MinMinorUnits        int64                  `protobuf:"varint,5,opt,name=min_minor_units,json=minMinorUnits,proto3" json:"min_minor_units,omitempty"` // optional amount filters
+	MaxMinorUnits        int64                  `protobuf:"varint,6,opt,name=max_minor_units,json=maxMinorUnits,proto3" json:"max_minor_units,omitempty"`
+	CurrencyCode         string                 `protobuf:"bytes,7,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"` // optional filter by transaction currency
+	Search               string                 `protobuf:"bytes,8,opt,name=search,proto3" json:"search,omitempty"`                                 // comment search
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *ListTransactionsRequest) Reset() {
@@ -746,6 +747,13 @@ func (x *ListTransactionsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ListTransactionsRequest.ProtoReflect.Descriptor instead.
 func (*ListTransactionsRequest) Descriptor() ([]byte, []int) {
 	return file_budget_v1_transaction_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *ListTransactionsRequest) GetExcludeExtraordinary() bool {
+	if x != nil {
+		return x.ExcludeExtraordinary
+	}
+	return false
 }
 
 func (x *ListTransactionsRequest) GetTargetCurrencyCode() string {
@@ -1105,17 +1113,18 @@ func (x *CreatePurchaseRefundResponse) GetRefund() *Transaction {
 
 // Filtered totals ignore pagination. Empty target_currency_code uses the stored tenant base amounts.
 type GetTransactionsTotalsRequest struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	TargetCurrencyCode string                 `protobuf:"bytes,8,opt,name=target_currency_code,json=targetCurrencyCode,proto3" json:"target_currency_code,omitempty"` // empty preserves legacy base-currency totals
-	DateRange          *DateRange             `protobuf:"bytes,1,opt,name=date_range,json=dateRange,proto3" json:"date_range,omitempty"`
-	CategoryIds        []string               `protobuf:"bytes,2,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
-	Type               TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`           // optional filter
-	MinMinorUnits      int64                  `protobuf:"varint,4,opt,name=min_minor_units,json=minMinorUnits,proto3" json:"min_minor_units,omitempty"` // optional amount filters (by original amount)
-	MaxMinorUnits      int64                  `protobuf:"varint,5,opt,name=max_minor_units,json=maxMinorUnits,proto3" json:"max_minor_units,omitempty"`
-	CurrencyCode       string                 `protobuf:"bytes,6,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"` // optional filter by transaction currency
-	Search             string                 `protobuf:"bytes,7,opt,name=search,proto3" json:"search,omitempty"`                                 // comment search
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	ExcludeExtraordinary bool                   `protobuf:"varint,9,opt,name=exclude_extraordinary,json=excludeExtraordinary,proto3" json:"exclude_extraordinary,omitempty"`
+	TargetCurrencyCode   string                 `protobuf:"bytes,8,opt,name=target_currency_code,json=targetCurrencyCode,proto3" json:"target_currency_code,omitempty"` // empty preserves legacy base-currency totals
+	DateRange            *DateRange             `protobuf:"bytes,1,opt,name=date_range,json=dateRange,proto3" json:"date_range,omitempty"`
+	CategoryIds          []string               `protobuf:"bytes,2,rep,name=category_ids,json=categoryIds,proto3" json:"category_ids,omitempty"`
+	Type                 TransactionType        `protobuf:"varint,3,opt,name=type,proto3,enum=budget.v1.TransactionType" json:"type,omitempty"`           // optional filter
+	MinMinorUnits        int64                  `protobuf:"varint,4,opt,name=min_minor_units,json=minMinorUnits,proto3" json:"min_minor_units,omitempty"` // optional amount filters (by original amount)
+	MaxMinorUnits        int64                  `protobuf:"varint,5,opt,name=max_minor_units,json=maxMinorUnits,proto3" json:"max_minor_units,omitempty"`
+	CurrencyCode         string                 `protobuf:"bytes,6,opt,name=currency_code,json=currencyCode,proto3" json:"currency_code,omitempty"` // optional filter by transaction currency
+	Search               string                 `protobuf:"bytes,7,opt,name=search,proto3" json:"search,omitempty"`                                 // comment search
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *GetTransactionsTotalsRequest) Reset() {
@@ -1146,6 +1155,13 @@ func (x *GetTransactionsTotalsRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetTransactionsTotalsRequest.ProtoReflect.Descriptor instead.
 func (*GetTransactionsTotalsRequest) Descriptor() ([]byte, []int) {
 	return file_budget_v1_transaction_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *GetTransactionsTotalsRequest) GetExcludeExtraordinary() bool {
+	if x != nil {
+		return x.ExcludeExtraordinary
+	}
+	return false
 }
 
 func (x *GetTransactionsTotalsRequest) GetTargetCurrencyCode() string {
@@ -1321,8 +1337,10 @@ const file_budget_v1_transaction_proto_rawDesc = "" +
 	"\x15GetTransactionRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"R\n" +
 	"\x16GetTransactionResponse\x128\n" +
-	"\vtransaction\x18\x01 \x01(\v2\x16.budget.v1.TransactionR\vtransaction\"\x8c\x03\n" +
-	"\x17ListTransactionsRequest\x120\n" +
+	"\vtransaction\x18\x01 \x01(\v2\x16.budget.v1.TransactionR\vtransaction\"\xc1\x03\n" +
+	"\x17ListTransactionsRequest\x123\n" +
+	"\x15exclude_extraordinary\x18\n" +
+	" \x01(\bR\x14excludeExtraordinary\x120\n" +
 	"\x14target_currency_code\x18\t \x01(\tR\x12targetCurrencyCode\x12*\n" +
 	"\x04page\x18\x01 \x01(\v2\x16.budget.v1.PageRequestR\x04page\x123\n" +
 	"\n" +
@@ -1357,8 +1375,9 @@ const file_budget_v1_transaction_proto_rawDesc = "" +
 	"requestKeyB\x13\n" +
 	"\x11_asset_account_id\"N\n" +
 	"\x1cCreatePurchaseRefundResponse\x12.\n" +
-	"\x06refund\x18\x01 \x01(\v2\x16.budget.v1.TransactionR\x06refund\"\xe5\x02\n" +
-	"\x1cGetTransactionsTotalsRequest\x120\n" +
+	"\x06refund\x18\x01 \x01(\v2\x16.budget.v1.TransactionR\x06refund\"\x9a\x03\n" +
+	"\x1cGetTransactionsTotalsRequest\x123\n" +
+	"\x15exclude_extraordinary\x18\t \x01(\bR\x14excludeExtraordinary\x120\n" +
 	"\x14target_currency_code\x18\b \x01(\tR\x12targetCurrencyCode\x123\n" +
 	"\n" +
 	"date_range\x18\x01 \x01(\v2\x14.budget.v1.DateRangeR\tdateRange\x12!\n" +

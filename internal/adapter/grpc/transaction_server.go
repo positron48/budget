@@ -143,6 +143,7 @@ func (s *TransactionServer) ListTransactions(ctx context.Context, req *budgetv1.
 	tenantID, _ := ctxutil.TenantIDFromContext(ctx)
 	var f txusecase.ListFilter
 	f.TargetCurrencyCode = req.GetTargetCurrencyCode()
+	f.ExcludeExtraordinary = req.GetExcludeExtraordinary()
 	if dr := req.GetDateRange(); dr != nil {
 		if dr.GetFrom() != nil {
 			t := dr.GetFrom().AsTime()
@@ -201,6 +202,7 @@ func (s *TransactionServer) GetTransactionsTotals(ctx context.Context, req *budg
 	tenantID, _ := ctxutil.TenantIDFromContext(ctx)
 	var f txusecase.ListFilter
 	f.TargetCurrencyCode = req.GetTargetCurrencyCode()
+	f.ExcludeExtraordinary = req.GetExcludeExtraordinary()
 	if dr := req.GetDateRange(); dr != nil {
 		if dr.GetFrom() != nil {
 			t := dr.GetFrom().AsTime()

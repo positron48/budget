@@ -5,6 +5,11 @@ package grpcadapter
 
 import (
 	"context"
+	"time"
+	_ "time/tzdata"
+
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	budgetv1 "github.com/positron48/budget/gen/go/budget/v1"
 	"github.com/positron48/budget/internal/pkg/ctxutil"
@@ -14,14 +19,14 @@ import (
 type ReportServer struct {
 	budgetv1.UnimplementedReportServiceServer
 	svc interface {
-		GetMonthlySummary(ctx context.Context, tenantID string, year int, month int, locale string, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (repuse.MonthlySummary, error)
+		GetMonthlySummary(ctx context.Context, tenantID string, from, to time.Time, locale, targetCurrencyCode string, excludeExtraordinary bool) (repuse.MonthlySummary, error)
 		GetSummaryReport(ctx context.Context, tenantID string, fromDate, toDate, locale, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (repuse.SummaryReport, error)
 		GetDateRange(ctx context.Context, tenantID string, locale string, tzOffsetMinutes int) (repuse.DateRange, error)
 	}
 }
 
 func NewReportServer(svc interface {
-	GetMonthlySummary(ctx context.Context, tenantID string, year int, month int, locale string, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (repuse.MonthlySummary, error)
+	GetMonthlySummary(ctx context.Context, tenantID string, from, to time.Time, locale, targetCurrencyCode string, excludeExtraordinary bool) (repuse.MonthlySummary, error)
 	GetSummaryReport(ctx context.Context, tenantID string, fromDate, toDate, locale, targetCurrencyCode string, tzOffsetMinutes int, excludeExtraordinary bool) (repuse.SummaryReport, error)
 	GetDateRange(ctx context.Context, tenantID string, locale string, tzOffsetMinutes int) (repuse.DateRange, error)
 },
@@ -31,7 +36,11 @@ func NewReportServer(svc interface {
 
 func (s *ReportServer) GetMonthlySummary(ctx context.Context, req *budgetv1.GetMonthlySummaryRequest) (*budgetv1.GetMonthlySummaryResponse, error) {
 	tenantID, _ := ctxutil.TenantIDFromContext(ctx)
-	sum, err := s.svc.GetMonthlySummary(ctx, tenantID, int(req.GetYear()), int(req.GetMonth()), req.GetLocale(), req.GetTargetCurrencyCode(), int(req.GetTimezoneOffsetMinutes()), req.GetExcludeExtraordinary())
+	from, to, err := monthlyBounds(req)
+	if err != nil {
+		return nil, err
+	}
+	sum, err := s.svc.GetMonthlySummary(ctx, tenantID, from, to, req.GetLocale(), req.GetTargetCurrencyCode(), req.GetExcludeExtraordinary())
 	if err != nil {
 		return nil, mapError(err)
 	}
@@ -49,6 +58,27 @@ func (s *ReportServer) GetMonthlySummary(ctx context.Context, req *budgetv1.GetM
 		TotalIncome:  &budgetv1.Money{CurrencyCode: sum.TotalIncome.CurrencyCode, MinorUnits: sum.TotalIncome.MinorUnits},
 		TotalExpense: &budgetv1.Money{CurrencyCode: sum.TotalExpense.CurrencyCode, MinorUnits: sum.TotalExpense.MinorUnits},
 	}, nil
+}
+
+// monthlyBounds returns a half-open interval between two local midnights.
+func monthlyBounds(req *budgetv1.GetMonthlySummaryRequest) (time.Time, time.Time, error) {
+	zone := time.FixedZone("client", -int(req.GetTimezoneOffsetMinutes())*60)
+	if name := req.GetTimeZone(); name != "" {
+		var err error
+		zone, err = time.LoadLocation(name)
+		if err != nil {
+			return time.Time{}, time.Time{}, status.Error(codes.InvalidArgument, "invalid time zone")
+		}
+	}
+	from := time.Date(int(req.GetYear()), time.Month(req.GetMonth()), 1, 0, 0, 0, 0, zone)
+	end := from.AddDate(0, 1, 0)
+	if day := int(req.GetThroughDay()); day != 0 {
+		if day < 1 || day > end.AddDate(0, 0, -1).Day() {
+			return time.Time{}, time.Time{}, status.Error(codes.InvalidArgument, "invalid day of month")
+		}
+		end = from.AddDate(0, 0, day)
+	}
+	return from.UTC(), end.UTC(), nil
 }
 
 func (s *ReportServer) GetSummaryReport(ctx context.Context, req *budgetv1.GetSummaryReportRequest) (*budgetv1.GetSummaryReportResponse, error) {

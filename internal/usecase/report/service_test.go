@@ -52,7 +52,7 @@ func TestReport_MonthlySummary(t *testing.T) {
 		{CategoryID: "books", Type: domain.TransactionTypeExpense, BaseAmount: domain.Money{CurrencyCode: "RUB", MinorUnits: 5000}, OccurredAt: time.Now()},
 	}
 	rep := Service{fx: fxRepoStub{}, tenants: tRepoStub{base: "RUB"}, cats: cRepoStub{}, txsvc: stubTxService{items: items}}
-	sum, err := rep.GetMonthlySummary(context.Background(), "t1", 2025, 2, "en", "", 0, false)
+	sum, err := rep.GetMonthlySummary(context.Background(), "t1", time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC), "en", "", false)
 	if err != nil {
 		t.Fatalf("summary: %v", err)
 	}
@@ -65,7 +65,7 @@ func TestReport_TargetDiffersFromBase(t *testing.T) {
 	// one expense in EUR base, target USD with fx 2.0
 	items := []domain.Transaction{{CategoryID: "rent", Type: domain.TransactionTypeExpense, BaseAmount: domain.Money{CurrencyCode: "EUR", MinorUnits: 10000}, OccurredAt: time.Now()}}
 	rep := Service{fx: fxRepoStub{}, tenants: tRepoStub{base: "EUR"}, cats: cRepoStub{}, txsvc: stubTxService{items: items}}
-	sum, err := rep.GetMonthlySummary(context.Background(), "t1", 2025, 2, "en", "USD", 0, false)
+	sum, err := rep.GetMonthlySummary(context.Background(), "t1", time.Date(2025, 2, 1, 0, 0, 0, 0, time.UTC), time.Date(2025, 3, 1, 0, 0, 0, 0, time.UTC), "en", "USD", false)
 	if err != nil {
 		t.Fatalf("summary: %v", err)
 	}
@@ -84,7 +84,7 @@ func TestReportsUseOriginalAmountAndPreserveSnapshot(t *testing.T) {
 		currency string
 		want     int64
 	}{{"EUR", 4000}, {"RUB", 322223}} {
-		monthly, err := rep.GetMonthlySummary(context.Background(), "t1", 2026, 10, "en", tc.currency, 0, false)
+		monthly, err := rep.GetMonthlySummary(context.Background(), "t1", time.Date(2026, 10, 1, 0, 0, 0, 0, time.UTC), time.Date(2026, 11, 1, 0, 0, 0, 0, time.UTC), "en", tc.currency, false)
 		if err != nil || monthly.TotalExpense.MinorUnits != tc.want {
 			t.Fatalf("monthly %+v %v", monthly, err)
 		}
@@ -108,7 +108,8 @@ func TestMonthlyAndSummaryShareLocalCalendarBounds(t *testing.T) {
 	for _, offset := range []int{-120, -180, 240} {
 		capture := &rangeCapture{}
 		svc := NewService(capture, fxRepoStub{}, tRepoStub{base: "RUB"}, cRepoStub{})
-		_, err := svc.GetMonthlySummary(context.Background(), "t1", 2026, 10, "en", "EUR", offset, false)
+		start := time.Date(2026, 10, 1, 0, 0, 0, 0, time.FixedZone("client", -offset*60))
+		_, err := svc.GetMonthlySummary(context.Background(), "t1", start, start.AddDate(0, 1, 0), "en", "EUR", false)
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -14,6 +14,8 @@ message MonthlyCategorySummaryItem {
 }
 
 message GetMonthlySummaryRequest {
+  int32 through_day = 7; // inclusive local day of the month; zero selects the entire month
+  string time_zone = 8; // IANA name; empty uses timezone_offset_minutes
   int32 year = 1;             // e.g., 2025
   int32 month = 2;            // 1..12
   string locale = 3;          // preferred translation

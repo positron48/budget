@@ -95,7 +95,7 @@ func TestTransactionSplit_PG(t *testing.T) {
 		t.Fatal("split journal filter")
 	}
 	reports := report.NewService(service, fx, tenants, cats)
-	month, err := reports.GetMonthlySummary(ctx, tenant, 2025, 8, "en", "EUR", 0, false)
+	month, err := reports.GetMonthlySummary(ctx, tenant, time.Date(2025, 8, 1, 0, 0, 0, 0, time.UTC), time.Date(2025, 9, 1, 0, 0, 0, 0, time.UTC), "en", "EUR", false)
 	must(err)
 	values := map[string]int64{}
 	for _, row := range month.Items {

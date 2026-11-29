@@ -12,6 +12,7 @@ interface ExportButtonProps {
   to: string;
   search: string;
   selectedCategoryIds: string[];
+  excludeExtraordinary?: boolean;
   disabled?: boolean;
 }
 
@@ -21,6 +22,7 @@ export default function ExportButton({
   to,
   search,
   selectedCategoryIds,
+  excludeExtraordinary,
   disabled = false
 }: ExportButtonProps) {
   const t = useTranslations("transactions");
@@ -40,6 +42,7 @@ export default function ExportButton({
     to,
     search,
     selectedCategoryIds,
+    excludeExtraordinary,
     enabled: showExportModal,
     locale
   });
