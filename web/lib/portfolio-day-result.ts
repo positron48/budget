@@ -56,7 +56,7 @@ export function livePortfolioDayResult(positions:readonly import('./portfolio-re
   const base=multiply(opening,close);
   before=add(before,base);after=add(after,current);
   profit=add(profit,current,negate(base),movement,negate(multiply(transfer,close)));count++;
-  if(!q?.previousClose||!rate)partial=true;
+  if(!q?.previousClose||!rate||p?.quoteSource==="estimate")partial=true;
  }
  // Unassigned fees/payouts have no quantity but still affect today's result.
  if(cashByKey.has('')){const amount=cashByKey.get('');if(amount)profit=add(profit,amount);else partial=true;}

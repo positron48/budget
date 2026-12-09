@@ -92,3 +92,18 @@ func TestSyncRefusesPartialWrongOrUnapprovedPublication(t *testing.T) {
 		})
 	}
 }
+
+func TestRefreshStartRequiresOverlapWithBothPairs(t *testing.T) {
+	today := time.Date(2026, 12, 9, 0, 0, 0, 0, time.UTC)
+	policyStart := today.AddDate(-5, 0, 0)
+	windowStart := today.AddDate(0, 0, -av.RecentHistoryDays)
+	usd := md.SavedFXPoint{FXPoint: md.FXPoint{From: "USD", To: "RUB", At: today.AddDate(0, 0, -2)}}
+	eur := md.SavedFXPoint{FXPoint: md.FXPoint{From: "EUR", To: "RUB", At: today.AddDate(0, 0, -4)}}
+	if got := refreshStart(policyStart, []md.SavedFXPoint{usd, eur}, today); !got.Equal(windowStart) {
+		t.Fatalf("recent window starts at %s, want %s", got, windowStart)
+	}
+	eur.At = windowStart
+	if got := refreshStart(policyStart, []md.SavedFXPoint{usd, eur}, today); !got.Equal(policyStart) {
+		t.Fatalf("catch-up window starts at %s, want %s", got, policyStart)
+	}
+}

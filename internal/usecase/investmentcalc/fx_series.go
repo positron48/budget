@@ -78,6 +78,16 @@ func NewFXSeries(fixings []FXFixing, policy string) (*FXSeries, error) {
 	return out, nil
 }
 func (s *FXSeries) At(at time.Time) (*FXResolver, error) {
+	return s.resolverAt(at, false)
+}
+
+// LastKnownAt is for indicative display. It retains expired evidence and its
+// original validity dates. A withdrawal still suppresses the pair.
+func (s *FXSeries) LastKnownAt(at time.Time) (*FXResolver, error) {
+	return s.resolverAt(at, true)
+}
+
+func (s *FXSeries) resolverAt(at time.Time, allowExpired bool) (*FXResolver, error) {
 	if s == nil || at.IsZero() {
 		return nil, fmt.Errorf("FX policy and cutoff required")
 	}
@@ -91,7 +101,7 @@ func (s *FXSeries) At(at time.Time) (*FXResolver, error) {
 			continue
 		}
 		f := entries[i].fixing
-		if !f.Withdrawn && at.Before(f.ValidUntil) {
+		if !f.Withdrawn && (allowExpired || at.Before(f.ValidUntil)) {
 			out.latest[pair] = f
 		}
 	}

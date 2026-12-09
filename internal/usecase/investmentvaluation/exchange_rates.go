@@ -61,6 +61,14 @@ func ReportingExchangeRates(fixings []calc.FXFixing, policy string, target strin
 	if e != nil {
 		return nil, e
 	}
+	series, e := calc.NewFXSeries(fixings, policy)
+	if e != nil {
+		return nil, e
+	}
+	lastKnown, e := series.LastKnownAt(now)
+	if e != nil {
+		return nil, e
+	}
 	out := make([]ExchangeRate, 0, len(sources)*len(days))
 	for _, date := range days {
 		at := now
@@ -70,17 +78,22 @@ func ReportingExchangeRates(fixings []calc.FXFixing, policy string, target strin
 				at = now
 			}
 		}
-		resolver, e := calc.NewFXResolver(fixings, policy, at)
+		resolver, e := series.At(at)
 		if e != nil {
 			return nil, e
 		}
 		for _, from := range sources {
 			point := ExchangeRate{Date: date, From: from}
-			if rate, ok := resolver.Resolve(from, target); ok {
+			rate, fresh := resolver.Resolve(from, target)
+			if fresh {
 				point.Rate = rate.Rate
 				if date == "" {
 					point.CurrentLegs = rate.Legs
 					point.PreviousRate, point.PreviousLegs = previousComparableFX(fixings, rate.Legs, now)
+				}
+			} else if date == "" {
+				if fallback, ok := lastKnown.Resolve(from, target); ok {
+					point.Rate, point.CurrentLegs = fallback.Rate, fallback.Legs
 				}
 			}
 			out = append(out, point)

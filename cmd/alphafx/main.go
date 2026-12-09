@@ -86,7 +86,7 @@ func run() error {
 		}
 		monitor.Observe(err)
 		if err != nil {
-			fmt.Fprintln(os.Stderr, "Alpha FX update failed; cache retained; retry governed by persistent quota")
+			fmt.Fprintf(os.Stderr, "Alpha FX update failed: stage=%s timeout=%t; cache retained; retry governed by persistent quota\n", result.Stage, errors.Is(err, av.ErrRequestTimeout))
 		} else {
 			fmt.Printf("Alpha retrospective FX checked: points=%d; freshness is reported separately\n", result.Points)
 		}

@@ -8,7 +8,7 @@ import (
 	calc "github.com/positron48/budget/internal/usecase/investmentcalc"
 )
 
-func TestReportingExchangeRatesUseDatedPolicyAndDoNotReviveExpiredRates(t *testing.T) {
+func TestReportingExchangeRatesUseLastKnownOnlyForCurrentDisplay(t *testing.T) {
 	at := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
 	points := []calc.FXFixing{
 		{ID: "old", Revision: 1, Policy: "market@1", From: "USD", To: "RUB", Rate: "80", At: at, AvailableAt: at, ValidUntil: at.Add(48 * time.Hour)},
@@ -32,7 +32,7 @@ func TestReportingExchangeRatesUseDatedPolicyAndDoNotReviveExpiredRates(t *testi
 			expected = "1"
 		case r.From == "USD" && r.Date == "2020-01-01":
 			expected = "80"
-		case r.From == "USD" && r.Date == "2020-01-02":
+		case r.From == "USD" && (r.Date == "2020-01-02" || r.Date == ""):
 			expected = "90"
 		}
 		if expected == "" {
@@ -98,8 +98,8 @@ func TestReportingCurrentFXEvidenceRetainsInverseAndCrossPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, rate := range expired {
-		if rate.Rate != nil || len(rate.CurrentLegs) != 0 {
-			t.Fatal("expired current evidence revived", rate)
+		if rate.Rate == nil || len(rate.CurrentLegs) != 1 || rate.CurrentLegs[0].ValidUntil.After(at.Add(96*time.Hour)) || rate.PreviousRate != nil {
+			t.Fatal("last-known FX must retain expiry and omit change", rate)
 		}
 	}
 }

@@ -17,7 +17,7 @@ export default function PortfolioFX({tenantId,policy,ru}:{tenantId:string;policy
  }});
  if(!policy)return null;
  const p=query.data,source=p?.source==="alphavantage"?"Alpha Vantage":p?.source==="cbr"?tr("Банк России","Bank of Russia"):p?.source;
- const rows=["USD","EUR"].map(from=>({from,value:currentFXRow(p,from),change:currentFXChange(p,from)}));
+ const rows=["USD","EUR"].map(from=>({from,value:currentFXRow(p,from,Date.now(),true),change:currentFXChange(p,from)}));
  const date=(seconds:bigint)=>new Date(Number(seconds)*1000).toISOString().replace("T"," ").replace(".000Z"," UTC");
  return <section aria-label={tr("Валютные курсы портфеля","Portfolio exchange rates")} className="rounded-2xl border border-slate-200 bg-[hsl(var(--card))] px-6 py-5 dark:border-slate-700/40 ">
  <h2 className="mb-4 font-semibold">{tr("Мои котировки","My quotes")}</h2>
@@ -25,6 +25,7 @@ export default function PortfolioFX({tenantId,policy,ru}:{tenantId:string;policy
  <span className="text-2xl" aria-hidden="true">{from==="USD"?"🇺🇸":"🇪🇺"}</span><span className="text-sm font-semibold">{from}RUB</span>
  <span className="tabular-nums">{query.isPending?"…":value?new Intl.NumberFormat(ru?"ru":"en",{maximumFractionDigits:4}).format(Number(positionDecimal(value.rate))):"—"} ₽</span>
  <span className={"text-sm tabular-nums "+(change?BigInt(change.change.numerator)>=0n?"text-emerald-500":"text-rose-500":"text-slate-400")}>{change?(BigInt(change.change.numerator)>=0n?"▲ ":"▼ ")+new Intl.NumberFormat(ru?"ru":"en",{style:"percent",maximumFractionDigits:2}).format(Math.abs(Number(positionDecimal(change.relative)))):"—"}</span>
+ {value?.stale&&<span className="text-xs text-amber-600">{tr("Устарел","Stale")}</span>}
  </div>)}</div>
  </section>;
 }

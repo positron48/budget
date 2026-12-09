@@ -22,6 +22,12 @@ describe("current reporting FX evidence",()=>{
   ];
   for(const change of changes){const p=fixture();change(p);expect(currentFXRow(p,"USD",now)).toBeUndefined();}
  });
+ it("marks an expired rate as stale only when requested for display",()=>{
+  const p=fixture();
+  p.currentFxLegs[0].validUntil!.seconds=at+86400n;
+  expect(currentFXRow(p,"USD",now,true)).toMatchObject({stale:true,rate:{numerator:"80"}});
+  expect(currentFXChange(p,"USD",now)).toBeUndefined();
+ });
  it("requires both ordered legs for a cross rate",()=>{const p=fixture();p.rates[1].rate!.numerator="120";const original=p.currentFxLegs[0];p.currentFxLegs=[create(GetInvestmentExchangeRatesResponseSchema,{currentFxLegs:[{...original,id:"usd-eur",toCurrency:"EUR",observedRate:create(InvestmentNAVAmountSchema,{numerator:"6",denominator:"5"})}]}).currentFxLegs[0],create(GetInvestmentExchangeRatesResponseSchema,{currentFxLegs:[{...original,id:"eur-rub",fromCurrency:"EUR",observedRate:create(InvestmentNAVAmountSchema,{numerator:"100",denominator:"1"})}]}).currentFxLegs[0]];expect(currentFXRow(p,"USD",now)?.rate.numerator).toBe("120");p.currentFxLegs.reverse();expect(currentFXRow(p,"USD",now)).toBeUndefined();});
 });
 

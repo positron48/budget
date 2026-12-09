@@ -26,6 +26,9 @@ export type ReportPosition = TrackerPosition & {incomeComplete: boolean;unrealiz
 export type ReportHolding = {ledgerId:string;key:string;quantity:Fraction;cost?:Fraction;value?:Fraction;priceCurrency?:string};
 export function portfolioReport(snapshots: InvestmentSnapshot[], operations: InvestmentOperation[], quotes: Map<string, TrackerQuote>, currency: string, fx?: GetInvestmentExchangeRatesResponse, include: (ledger: string, instrument: string) => boolean = () => true, originOperations:InvestmentOperation[] = []) {
   const rates = new Map((fx?.currency === currency ? fx.rates : []).map(r => [`${r.date}\0${r.fromCurrency}`, r.rate]));
+  const staleCurrencies = new Set((fx?.currentFxLegs || []).filter(leg => leg.validUntil && fx?.readAt &&
+    (leg.validUntil.seconds < fx.readAt.seconds || leg.validUntil.seconds === fx.readAt.seconds && leg.validUntil.nanos <= fx.readAt.nanos)).map(leg => leg.nativeCurrency));
+  let usesStaleFX = false;
   const holdingCosts: ReportHolding[]=[];
   const missingFX = new Set<string>(), positions = new Map<string, ReportPosition>();
   const cash = new Map<string, Fraction>(), economicCost = new Map<string, Fraction>();
@@ -38,6 +41,7 @@ export function portfolioReport(snapshots: InvestmentSnapshot[], operations: Inv
     if (date === undefined) {missingFX.add(`missing-date:${from}/${currency}`); return;}
     const rate = rates.get(`${date}\0${from}`);
     if (!rate || BigInt(rate.numerator) <= 0n || BigInt(rate.denominator) <= 0n) {missingFX.add(`${date || "current"}:${from}/${currency}`); return;}
+    if (!date && staleCurrencies.has(from)) usesStaleFX = true;
     return multiply(value, rate);
   };
   const get = (key: string) => {
@@ -149,7 +153,7 @@ export function portfolioReport(snapshots: InvestmentSnapshot[], operations: Inv
     if (!incompleteCash.has(p.key) && !incompleteEconomicCost.has(p.key)) p.realized = add(cash.get(p.key), economicCost.get(p.key), negate(p.income));
   }
   for(const h of holdingCosts){const p=positions.get(h.key);h.priceCurrency=p?.priceCurrency;h.value=p?.price?multiply(h.quantity,p.price):undefined;}
-  return {holdingCosts,positions: [...positions.values()], months: [...months].sort(([a], [b]) => a.localeCompare(b)).slice(-12), monthsComplete, missingFX: [...missingFX]};
+  return {holdingCosts,positions: [...positions.values()], months: [...months].sort(([a], [b]) => a.localeCompare(b)).slice(-12), monthsComplete, usesStaleFX, missingFX: [...missingFX]};
 }
 
 // Gain of currently held securities, on the same principal basis as Invested.

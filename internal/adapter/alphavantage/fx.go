@@ -10,6 +10,7 @@ import (
 	"errors"
 	"io"
 	"math/big"
+	"net"
 	"net/http"
 	"net/url"
 	"os/exec"
@@ -22,6 +23,9 @@ import (
 
 const KeychainService = "budget.alphavantage.readonly"
 const maxBody = 4 << 20
+const RecentHistoryDays = 30
+
+var ErrRequestTimeout = errors.New("alpha vantage request timed out")
 
 type Client struct {
 	token     string
@@ -88,8 +92,13 @@ func window(pair, from, to string, now time.Time) (time.Time, time.Time, error) 
 }
 func (c *Client) History(ctx context.Context, pair, from, to string) (Audit, error) {
 	now := time.Now().UTC()
-	if _, _, err := window(pair, from, to, now); err != nil {
+	first, last, err := window(pair, from, to, now)
+	if err != nil {
 		return Audit{}, err
+	}
+	outputSize := "full"
+	if !first.Before(now.Truncate(24*time.Hour).AddDate(0, 0, -RecentHistoryDays)) && last.Sub(first) < RecentHistoryDays*24*time.Hour {
+		outputSize = "compact"
 	}
 	u, err := url.Parse(c.endpoint)
 	if err != nil {
@@ -98,13 +107,17 @@ func (c *Client) History(ctx context.Context, pair, from, to string) (Audit, err
 	parts := strings.Split(pair, "/")
 	// The provider documents authentication in the query. It remains exclusively
 	// inside this HTTP process; URL-bearing transport/provider errors never escape.
-	u.RawQuery = url.Values{"function": {"FX_DAILY"}, "from_symbol": {parts[0]}, "to_symbol": {parts[1]}, "outputsize": {"full"}, "datatype": {"json"}, "apikey": {c.token}}.Encode()
+	u.RawQuery = url.Values{"function": {"FX_DAILY"}, "from_symbol": {parts[0]}, "to_symbol": {parts[1]}, "outputsize": {outputSize}, "datatype": {"json"}, "apikey": {c.token}}.Encode()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return Audit{}, errors.New("cannot build FX request")
 	}
 	response, err := c.http.Do(req)
 	if err != nil {
+		var timeout net.Error
+		if errors.As(err, &timeout) && timeout.Timeout() {
+			return Audit{}, ErrRequestTimeout
+		}
 		return Audit{}, errors.New("alpha vantage request failed; diagnostics suppressed")
 	}
 	defer func() { _ = response.Body.Close() }()
@@ -113,10 +126,14 @@ func (c *Client) History(ctx context.Context, pair, from, to string) (Audit, err
 	}
 	raw, err := io.ReadAll(io.LimitReader(response.Body, maxBody+1))
 	defer clear(raw)
+	var timeout net.Error
+	if errors.As(err, &timeout) && timeout.Timeout() {
+		return Audit{}, ErrRequestTimeout
+	}
 	if err != nil || len(raw) > maxBody {
 		return Audit{}, errors.New("invalid or oversized Alpha Vantage response")
 	}
-	return Parse(raw, pair, from, to, now)
+	return parse(raw, pair, from, to, now, outputSize == "compact")
 }
 
 // Reject duplicate JSON keys before decoding the date-keyed time series. A map
@@ -166,6 +183,10 @@ func uniqueJSONDepth(dec *json.Decoder, depth int) error {
 }
 
 func Parse(raw []byte, pair, from, to string, now time.Time) (Audit, error) {
+	return parse(raw, pair, from, to, now, false)
+}
+
+func parse(raw []byte, pair, from, to string, now time.Time, compact bool) (Audit, error) {
 	first, last, err := window(pair, from, to, now)
 	if err != nil {
 		return Audit{}, err
@@ -198,8 +219,9 @@ func Parse(raw []byte, pair, from, to string, now time.Time) (Audit, error) {
 	if metadataField(payload.Meta, "From Symbol") != parts[0] || metadataField(payload.Meta, "To Symbol") != parts[1] {
 		return Audit{}, errors.New("unverified FX currency pair identity")
 	}
-	if metadataField(payload.Meta, "Output Size") != "Full size" {
-		return Audit{}, errors.New("FX response does not confirm full history")
+	size := strings.ToLower(metadataField(payload.Meta, "Output Size"))
+	if size != "full size" && !(compact && size == "compact") {
+		return Audit{}, errors.New("FX response does not confirm the requested history size")
 	}
 	if metadataField(payload.Meta, "Time Zone") != "UTC" {
 		return Audit{}, errors.New("FX response does not confirm UTC timezone")
@@ -209,16 +231,23 @@ func Parse(raw []byte, pair, from, to string, now time.Time) (Audit, error) {
 	}
 	sum := sha256.Sum256(raw)
 	a := Audit{Source: "alphavantage", Pair: pair, From: from, To: to, Timezone: "UTC", LastRefreshed: metadataField(payload.Meta, "Last Refreshed"), BodySHA256: hex.EncodeToString(sum[:]), RetrievedAt: now.UTC()}
+	coversStart := false
 	for date, values := range payload.Series {
 		at, err := time.Parse(time.DateOnly, date)
 		if err != nil {
 			return Audit{}, errors.New("invalid FX date")
+		}
+		if !at.After(first) {
+			coversStart = true
 		}
 		if at.Before(first) || at.After(last) {
 			a.ExcludedOutsideWindow++
 			continue
 		}
 		a.Bars = append(a.Bars, Bar{date, values.Open, values.High, values.Low, values.Close})
+	}
+	if size == "compact" && !coversStart {
+		return Audit{}, errors.New("FX compact response does not cover the requested start")
 	}
 	sort.Slice(a.Bars, func(i, j int) bool { return a.Bars[i].Date < a.Bars[j].Date })
 	if _, err = a.Validate(); err != nil {

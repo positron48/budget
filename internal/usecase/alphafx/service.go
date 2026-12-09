@@ -27,22 +27,25 @@ type Service struct {
 type Result struct {
 	Deferred bool
 	Points   int
+	Stage    string
 }
 
 func (s Service) Sync(ctx context.Context, now time.Time) (Result, error) {
-	var result Result
-	p, _, err := s.Store.ReadFXSnapshot(ctx, s.Tenant, s.Key, now, time.Time{})
+	result := Result{Stage: "policy"}
+	p, points, err := s.Store.ReadFXSnapshot(ctx, s.Tenant, s.Key, now, time.Time{})
 	if err != nil {
 		return result, err
 	}
 	if p.Alpha == nil || md.ValidateFXPolicy(p.FXPolicy) != nil {
 		return result, md.ErrInvalid
 	}
-	from := p.Alpha.From.Format(time.DateOnly)
-	to := now.UTC().Truncate(24 * time.Hour).Add(-24 * time.Hour).Format(time.DateOnly)
+	today := now.UTC().Truncate(24 * time.Hour)
+	from := refreshStart(p.Alpha.From, points, today).Format(time.DateOnly)
+	to := today.AddDate(0, 0, -1).Format(time.DateOnly)
 	if to < from {
 		return result, md.ErrInvalid
 	}
+	result.Stage = "quota"
 	admitted, err := s.Source.BeginBatch(ctx)
 	if err != nil {
 		return result, err
@@ -53,6 +56,7 @@ func (s Service) Sync(ctx context.Context, now time.Time) (Result, error) {
 	}
 	var audits []av.Audit
 	for i, pair := range []string{"USD/RUB", "EUR/RUB"} {
+		result.Stage = pair
 		if i > 0 {
 			pause := s.pause
 			if pause == nil {
@@ -74,9 +78,30 @@ func (s Service) Sync(ctx context.Context, now time.Time) (Result, error) {
 		}
 		audits = append(audits, audit)
 	}
+	result.Stage = "publish"
 	result.Points, err = s.Store.SaveAlphaFX(ctx, s.Tenant, s.Key, p.Version, audits)
 	return result, err
 }
+
+// A recent window overlaps both stored series. Bootstrap and catch-up after
+// longer outages still request the full history.
+func refreshStart(policyStart time.Time, points []md.SavedFXPoint, today time.Time) time.Time {
+	start := today.AddDate(0, 0, -av.RecentHistoryDays)
+	if !start.After(policyStart) {
+		return policyStart
+	}
+	covered := map[string]bool{}
+	for _, point := range points {
+		if !point.Withdrawn && point.To == "RUB" && !point.At.Before(start.AddDate(0, 0, 1)) {
+			covered[point.From] = true
+		}
+	}
+	if covered["USD"] && covered["EUR"] {
+		return start
+	}
+	return policyStart
+}
+
 func waitBetweenRequests(ctx context.Context) error {
 	timer := time.NewTimer(15 * time.Second)
 	defer timer.Stop()
@@ -89,7 +114,7 @@ func waitBetweenRequests(ctx context.Context) error {
 }
 
 // Run polls hourly; the database gate permits a batch only once per six hours.
-// Every admitted batch fetches full history, recovering outages and corrections.
+// Admitted batches refresh overlapping history and backfill after longer outages.
 func (s Service) Run(ctx context.Context, report func(Result, error)) {
 	ticker := time.NewTicker(time.Hour)
 	defer ticker.Stop()
