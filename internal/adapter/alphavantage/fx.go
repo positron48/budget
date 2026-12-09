@@ -220,7 +220,7 @@ func parse(raw []byte, pair, from, to string, now time.Time, compact bool) (Audi
 		return Audit{}, errors.New("unverified FX currency pair identity")
 	}
 	size := strings.ToLower(metadataField(payload.Meta, "Output Size"))
-	if size != "full size" && !(compact && size == "compact") {
+	if size != "full size" && (!compact || size != "compact") {
 		return Audit{}, errors.New("FX response does not confirm the requested history size")
 	}
 	if metadataField(payload.Meta, "Time Zone") != "UTC" {
