@@ -494,6 +494,13 @@
     "errChangePassword": "Failed to change password"
   },
   "assets": {
+    "balanceChartTitle": "Savings over time",
+    "balanceChartDescription": "Month-end balance and monthly change · {currency}. The current month shows the latest balance.",
+    "balanceChartChange": "Change {amount}",
+    "balanceChartUnavailable": "No balance data",
+    "balanceChartIncomplete": "Months with incomplete valuations are omitted.",
+    "balanceChartError": "Could not load savings history",
+    "balanceChartLoading": "Loading savings history…",
     "convertedValue": "Value in selected currency",
     "originalBalances": "Original balances",
     "cbr": "Bank of Russia",

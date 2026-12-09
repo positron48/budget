@@ -91,7 +91,15 @@ func (r *AssetRepo) ListAccounts(ctx context.Context, tenant string, archived bo
 	})
 }
 func (r *AssetRepo) listAccountsAt(ctx context.Context, tenant string, archived bool, at time.Time) ([]domain.AssetAccount, error) {
-	rows, err := r.pool.query(ctx).Query(ctx, `SELECT `+accountColumns+` FROM asset_accounts WHERE tenant_id=$1 AND ($2 OR NOT archived) ORDER BY archived,kind,institution,name,id`, tenant, archived)
+	rows, err := r.pool.query(ctx).Query(ctx, `
+        SELECT `+accountColumns+`
+        FROM asset_accounts
+        WHERE tenant_id=$1 AND ($2 OR NOT COALESCE((
+            SELECT h.archived FROM asset_archive_history h
+            WHERE h.account_id=asset_accounts.id AND h.changed_at <= $3
+            ORDER BY h.changed_at DESC,h.account_version DESC LIMIT 1
+        ),false))
+        ORDER BY CASE WHEN $2 THEN archived ELSE false END,kind,institution,name,id`, tenant, archived, at)
 	if err != nil {
 		return nil, err
 	}
@@ -101,6 +109,10 @@ func (r *AssetRepo) listAccountsAt(ctx context.Context, tenant string, archived 
 		if e != nil {
 			rows.Close()
 			return nil, e
+		}
+		if !archived {
+			// The query selected accounts that were active at the requested time.
+			a.Archived = false
 		}
 		out = append(out, a)
 	}

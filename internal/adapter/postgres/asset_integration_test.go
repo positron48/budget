@@ -652,3 +652,74 @@ func TestAssetsMigrationPreservesLegacy_PG(t *testing.T) {
 		t.Fatalf("legacy exchanges changed: %+v", exchanges)
 	}
 }
+
+func TestAssetOverviewArchiveHistory_PG(t *testing.T) {
+	pool, cleanup := withPg(t)
+	defer cleanup()
+	ctx := context.Background()
+	repo := NewAssetRepo(pool)
+	service := asset.NewService(repo, NewFxRepo(pool), NewTenantRepo(pool))
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	var tenant string
+	must(pool.DB.QueryRow(ctx, `INSERT INTO tenants(name,default_currency_code) VALUES('Archive history','RUB') RETURNING id`).Scan(&tenant))
+	beforeArchive := time.Now().Add(-time.Hour)
+	account, err := service.CreateAccount(ctx, domain.AssetAccount{
+		TenantID: tenant, Name: "Property", Kind: "property", FixedCurrencyCode: "RUB",
+	}, []domain.AssetSnapshot{{
+		TenantID: tenant,
+		Amount:   domain.Money{CurrencyCode: "RUB", MinorUnits: 10000},
+		AsOf:     beforeArchive.Add(-time.Hour),
+	}}, "")
+	must(err)
+
+	assertOverview := func(at time.Time, want int64) {
+		t.Helper()
+		overview, err := service.GetOverview(ctx, tenant, "RUB", at)
+		must(err)
+		if overview.Total.MinorUnits != want {
+			t.Fatalf("total at %v = %d, want %d", at, overview.Total.MinorUnits, want)
+		}
+		if want == 0 && len(overview.Accounts) != 0 ||
+			want != 0 && (len(overview.Accounts) != 1 || overview.Accounts[0].Archived) {
+			t.Fatalf("unexpected accounts at %v: %+v", at, overview.Accounts)
+		}
+	}
+	assertOverview(beforeArchive, 10000)
+	account, err = repo.SetArchived(ctx, tenant, account.ID, account.Version, true)
+	must(err)
+	var archivedAt time.Time
+	must(pool.DB.QueryRow(ctx, `SELECT changed_at FROM asset_archive_history WHERE account_id=$1 AND archived`, account.ID).Scan(&archivedAt))
+	assertOverview(archivedAt.Add(-time.Microsecond), 10000)
+	assertOverview(archivedAt, 0)
+	assertOverview(time.Time{}, 0)
+	all, err := service.ListAccounts(ctx, tenant, true)
+	must(err)
+	if len(all) != 1 || !all[0].Archived {
+		t.Fatalf("archived account not returned by the full listing: %+v", all)
+	}
+
+	_, err = repo.SetArchived(ctx, tenant, account.ID, account.Version, false)
+	must(err)
+	assertOverview(beforeArchive, 10000)
+	assertOverview(archivedAt, 0)
+	assertOverview(time.Time{}, 10000)
+
+	// A database upgraded with an already archived account has no original date.
+	down, err := migrations.FS.ReadFile("0069_asset_archive_history.down.sql")
+	must(err)
+	_, err = pool.DB.Exec(ctx, string(down))
+	must(err)
+	_, err = pool.DB.Exec(ctx, `UPDATE asset_accounts SET archived=true WHERE id=$1`, account.ID)
+	must(err)
+	up, err := migrations.FS.ReadFile("0069_asset_archive_history.up.sql")
+	must(err)
+	_, err = pool.DB.Exec(ctx, string(up))
+	must(err)
+	assertOverview(beforeArchive, 10000)
+	assertOverview(time.Time{}, 0)
+}

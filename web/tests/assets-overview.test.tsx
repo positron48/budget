@@ -28,8 +28,10 @@ vi.mock("@/lib/auth/store", () => ({
   AUTH_CHANGED_EVENT: "auth-changed",
 }));
 vi.mock("next-intl", () => ({
-  useTranslations: () => (key: string) =>
-    key.split(".").reduce((v: any, k) => v?.[k], en.assets) || key,
+  useTranslations: () => (key: string, values: Record<string, string> = {}) => {
+    const message = key.split(".").reduce((v: any, k) => v?.[k], en.assets) || key;
+    return message.replace(/\{(\w+)\}/g, (placeholder: string, name: string) => values[name] ?? placeholder);
+  },
   useLocale: () => "en-US",
 }));
 vi.mock("@/components/assets/AssetDialogs", () => ({ default: () => null }));
@@ -112,6 +114,52 @@ afterEach(() => {
 });
 
 describe("savings display currency", () => {
+  it("keeps historical points when every account is now archived", async () => {
+    const currentDate = new Date(2026, 11, 9, 12);
+    getOverview.mockImplementation(async ({ asOf }) => asOf ? {
+      accounts: [accounts[0]],
+      rates: [{ fromCurrencyCode: "USD", rateDecimal: "90" }],
+    } : {
+      accounts: [],
+      rates: [],
+      total: { currencyCode: "RUB", minorUnits: 0n },
+      asOf: { seconds: BigInt(currentDate.getTime() / 1000) },
+    });
+    mount();
+    const chart = await screen.findByRole("group", { name: "Savings over time" });
+    expect(within(chart).getByRole("img", { name: /2026-11 · RUB\s9,000\.00/ })).toBeInTheDocument();
+    expect(within(chart).getByRole("img", { name: /2026-12 · RUB\s0\.00 · Change -RUB\s9,000\.00/ })).toBeInTheDocument();
+  });
+  it("uses historical rates and leaves a gap when a month cannot be valued", async () => {
+    const currentDate = new Date(2026, 11, 9, 12);
+    const property = { ...accounts[0], id: "car", name: "Car", kind: "property" };
+    const rate = (rateDecimal: string) => [{ fromCurrencyCode: "USD", rateDecimal }];
+    getOverview.mockImplementation(async ({ asOf }) => {
+      if (!asOf) return {
+        accounts: [accounts[0], property],
+        total: { currencyCode: "RUB", minorUnits: 2000000n },
+        rates: rate("100"),
+        asOf: { seconds: BigInt(currentDate.getTime() / 1000) },
+      };
+      const date = new Date(Number(asOf.seconds) * 1000);
+      expect(date.getDate()).toBe(new Date(date.getFullYear(), date.getMonth() + 1, 0).getDate());
+      return {
+        accounts: [accounts[0], property],
+        rates: date.getMonth() === 9 ? [] : rate("90"),
+      };
+    });
+
+    mount();
+    const chart = await screen.findByRole("group", { name: "Savings over time" });
+    const december = within(chart).getByRole("img", { name: /2026-12 · RUB\s20,000\.00/ });
+    expect(december).toHaveAccessibleName(/Change RUB\s2,000\.00/);
+    expect(within(chart).getByRole("img", { name: "2026-10 · No balance data" })).toBeInTheDocument();
+    expect(within(chart).getByRole("img", { name: /^2026-11 · RUB\s18,000\.00$/ })).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("checkbox", { name: "Include property in the total" }));
+    expect(december).toHaveAccessibleName(/RUB\s10,000\.00 · Change RUB\s1,000\.00/);
+    expect(getOverview).toHaveBeenCalledTimes(13);
+  });
   it("excludes property from the total without hiding it and remembers the choice", async () => {
     const property = {
       id: "car",

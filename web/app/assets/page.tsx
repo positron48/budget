@@ -19,6 +19,7 @@ import {
   useAssetIncludeProperty,
   valueAssetAccounts,
 } from "@/lib/assets";
+import AssetBalanceChart from "@/components/assets/AssetBalanceChart";
 import AssetAccountCard from "@/components/assets/AssetAccountCard";
 import DefaultTransactionAccounts from "@/components/assets/DefaultTransactionAccounts";
 import AssetDialogs, { AssetAction } from "@/components/assets/AssetDialogs";
@@ -223,6 +224,15 @@ function AssetsOverview() {
           </p>
         )}
       </section>
+      {tenant && propertyReady && overview.data && !overview.error && (
+        <AssetBalanceChart
+          key={tenant}
+          tenant={tenant}
+          currency={currency}
+          includeProperty={includeProperty}
+          overview={overview.data}
+        />
+      )}
       <div className="my-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {summaries.map((s) => (
           <button

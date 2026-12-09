@@ -494,6 +494,13 @@
     "errChangePassword": "Не удалось изменить пароль"
   },
   "assets": {
+    "balanceChartTitle": "Динамика накоплений",
+    "balanceChartDescription": "Остаток на конец месяца и изменение за месяц · {currency}. За текущий месяц — на сегодня.",
+    "balanceChartChange": "Изменение {amount}",
+    "balanceChartUnavailable": "Нет данных об остатке",
+    "balanceChartIncomplete": "Месяцы с неполной оценкой пропущены.",
+    "balanceChartError": "Не удалось загрузить историю накоплений",
+    "balanceChartLoading": "Загружаем историю накоплений…",
     "convertedValue": "В выбранной валюте",
     "originalBalances": "Исходные остатки",
     "cbr": "ЦБ РФ",
