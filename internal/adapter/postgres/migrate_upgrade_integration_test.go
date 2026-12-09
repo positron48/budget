@@ -24,7 +24,7 @@ func TestMigrationUpgradeFromProduction11_PG(t *testing.T) {
 	if os.Getenv("PG_INTEGRATION") != "1" {
 		t.Skip("set PG_INTEGRATION=1")
 	}
-	const expectedSchema = 68
+	const expectedSchema = 69
 	ctx := context.Background()
 	c, err := tcpostgres.Run(ctx, "postgres:15-alpine", tcpostgres.WithDatabase("budget"), tcpostgres.WithUsername("budget"), tcpostgres.WithPassword("budget"), tcpostgres.BasicWaitStrategies())
 	if err != nil {
