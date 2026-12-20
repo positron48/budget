@@ -6,10 +6,11 @@ import { useSearchParams } from "next/navigation";
 import { calendarDate, transactionDateRange } from "@/lib/transaction-period";
 import { useClients } from "@/app/providers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useMemo, useState, useCallback, useEffect } from "react";
+import { Fragment, Suspense, useMemo, useState, useCallback, useEffect } from "react";
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { useTranslations, useLocale } from "next-intl";
-import { Icon, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
+import { Ellipsis, Pencil, RotateCcw, SlidersHorizontal, Split, Trash2, Undo2, ArrowUpRight, ArrowDownLeft } from "lucide-react";
+import { Icon, Input, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
 import { formatDateLocal } from "@/lib/utils";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import { assetAmountInput, parseAssetAmount, assetMoney } from "@/lib/assets";
@@ -29,6 +30,8 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   const { transaction, category } = useClients();
   const t = useTranslations("transactions");
   const tc = useTranslations("common");
+  const home = useTranslations("home");
+  const labels = useTranslations("categories");
   const locale = useLocale();
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
@@ -191,24 +194,19 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   }, [type, excludeExtraordinary, search, selectedCategoryIds, from, to]);
 
   const filtersProps = useMemo(() => ({
-    type,
     from,
     to,
-    search,
     selectedCategoryIds,
     categoriesLoading,
     categoriesData,
     excludeExtraordinary, onExcludeExtraordinaryChange: (value: boolean) => { setExcludeExtraordinary(value); setPage(1); },
-    onTypeChange: setTypeCallback,
     onFromChange: setFromCallback,
     onToChange: setToCallback,
-    onSearchChange: setSearchCallback,
     onCategoryIdsChange: setSelectedCategoryIdsCallback,
-  }), [excludeExtraordinary, type, from, to, search, selectedCategoryIds, categoriesLoading, categoriesData, setTypeCallback, setFromCallback, setToCallback, setSearchCallback, setSelectedCategoryIdsCallback]);
+  }), [excludeExtraordinary, from, to, selectedCategoryIds, categoriesLoading, categoriesData, setFromCallback, setToCallback, setSelectedCategoryIdsCallback]);
 
   return (
     <div className="page-body space-y-4">
-      <section className="card journal-tools">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <QuickFilters from={from} to={to} onFromChange={setFromCallback} onToChange={setToCallback} />
           <div className="flex flex-wrap items-center gap-2">
@@ -238,16 +236,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
               </Button>
             </div>
         </div>
-        <div className="mt-3 flex items-center gap-3">
-          <button type="button" className="flex items-center gap-2 text-sm font-medium"
-            onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
-            <Icon name="filter" size={15} />{t("filters")}
-            <Icon name={showFilters ? "chevron-up" : "chevron-down"} size={14} />
-          </button>
-          {hasActiveFilters && <button className="text-xs text-primary hover:underline" onClick={clearFilters}>{t("clearFilters")}</button>}
-        </div>
-        {showFilters && <FiltersForm {...filtersProps} />}
-      </section>
       {showCreate && <CreateTransactionDialog key={tenant} onClose={() => setShowCreate(false)} onSaved={() => setPage(1)} />}
       <div>
         {totalsError && <p role="alert" className="mb-4 text-destructive">{locale === "ru" ? "Не удалось пересчитать итоги в выбранную валюту." : "Could not convert totals to the selected currency."}</p>}
@@ -263,7 +251,31 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
           </div>
         )}
 
-
+        <section className="card journal-tools">
+          <div className="journal-query">
+            <div className="segment" role="group" aria-label={t("type")}>
+              {[[0, labels("all")], [TransactionType.INCOME, home("income")], [TransactionType.EXPENSE, home("expenses")]].map(([value,label])=>(
+                <button key={value} type="button" aria-pressed={type===value} onClick={()=>setTypeCallback(Number(value))}>{label}</button>
+              ))}
+            </div>
+            <div className="journal-search">
+              <Input aria-label={t("search")} value={search} onChange={e=>setSearchCallback(e.target.value)}
+                placeholder={t("searchPlaceholder")} rightIcon="search" className="w-full"/>
+            </div>
+            <button type="button" className="filter-toggle" onClick={()=>setShowFilters(!showFilters)} aria-expanded={showFilters}>
+              <SlidersHorizontal size={15}/>{t("filters")}
+            </button>
+            <button type="button" className="filter-reset" aria-label={t("clearFilters")} title={t("clearFilters")}
+              disabled={!hasActiveFilters && sort==="occurred_at desc"} onClick={clearFilters}>
+              <RotateCcw size={15}/>{t("resetShort")}
+            </button>
+          </div>
+          {showFilters && <FiltersForm {...filtersProps} />}
+          {!showFilters && <div className="mt-3 text-xs text-muted-foreground">
+            {[from,to].filter(Boolean).join(" — ")}{selectedCategoryIds.map(id=>" · "+(categoriesData?.categories.find(c=>c.id===id)?.code||t("category")))}
+            {excludeExtraordinary && " · "+t("noExtras")}
+          </div>}
+        </section>
 
         {/* Content */}
         {isLoading && (
@@ -298,10 +310,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 onDelete={(id: string) => deleteMut.mutate(id)}
                 isDeleting={deleteMut.isPending}
                 onChanged={refetchListAndTotals}
-                showFilters={showFilters}
-                setShowFilters={setShowFilters}
-                hasActiveFilters={hasActiveFilters}
-                clearFilters={clearFilters}
                 currentSort={sort}
                 onSort={handleSort}
               />
@@ -397,10 +405,6 @@ function TransactionTable({
   onDelete,
   isDeleting,
   onChanged,
-  showFilters,
-  setShowFilters,
-  hasActiveFilters,
-  clearFilters,
   currentSort,
   onSort,
 }: {
@@ -410,10 +414,6 @@ function TransactionTable({
   onDelete: (id: string) => void;
   isDeleting: boolean;
   onChanged: () => void;
-  showFilters: boolean;
-  setShowFilters: (show: boolean) => void;
-  hasActiveFilters: boolean | string | number;
-  clearFilters: () => void;
   currentSort: string;
   onSort: (field: string, direction: "asc" | "desc" | null) => void;
 }) {
@@ -424,6 +424,8 @@ function TransactionTable({
   const tableCardClass = "journal-table overflow-hidden";
   const inlineInputClass =
     "w-full px-2 py-1 rounded-md border border-border bg-background/80 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent";
+  const common = useTranslations("common");
+  const [expanded, setExpanded] = useState<string | null>(null);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editComment, setEditComment] = useState<string>("");
   const [editAmount, setEditAmount] = useState<string>("");
@@ -559,34 +561,13 @@ function TransactionTable({
               >
                 {t("extraordinaryShort")}
               </SortableHeader>
-              <th className="px-4 py-3 text-right text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                <div className="flex items-center justify-end space-x-2">
-                  {hasActiveFilters && (
-                    <button
-                      onClick={clearFilters}
-                      className="inline-flex items-center p-1 text-xs text-[hsl(var(--negative))] hover:text-[hsl(var(--negative)/0.7)] transition-colors duration-200"
-                      title={t("clearFilters")}
-                    >
-                      <Icon name="trash" size={14} />
-                    </button>
-                  )}
-                  <button
-                    onClick={() => setShowFilters(!showFilters)}
-                    className="relative inline-flex items-center p-1 text-xs text-muted-foreground hover:text-[hsl(var(--primary))] transition-colors duration-200"
-                    title={t("toggleFilters")}
-                  >
-                    <Icon name="filter" size={14} />
-                    {hasActiveFilters && (
-                      <span className="absolute -top-1 -right-1 w-2 h-2 bg-[hsl(var(--primary))] rounded-full"></span>
-                    )}
-                  </button>
-                </div>
-              </th>
+              <th scope="col" aria-label={t("rowActions")} />
             </tr>
           </thead>
           <tbody className="divide-y divide-border/60">
             {items.map((tx: any) => (
-              <tr key={tx?.id} className="hover:bg-secondary/30 transition-colors">
+              <Fragment key={tx.id}>
+              <tr data-editing={editingId===tx.id} className={expanded===tx.id ? "journal-entry selected" : "journal-entry"}>
                 <td className="px-4 py-3">
                   <div
                     className={`inline-flex items-center px-2 py-1 text-xs font-medium ${
@@ -595,11 +576,7 @@ function TransactionTable({
                         : "text-[hsl(var(--positive))]"
                     }`}
                   >
-                    <Icon
-                      name={tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "trending-down" : "trending-up"}
-                      size={12}
-                      className="mr-1"
-                    />
+                    {tx.refundOf ? <Undo2 size={15} /> : tx.type===TransactionType.EXPENSE ? <ArrowUpRight size={15}/> : <ArrowDownLeft size={15}/>}
                     {tx.refundOf ? t("refund") : tx?.type === TransactionType.EXPENSE ? t("expense") : t("income")}
                   </div>
                 </td>
@@ -681,8 +658,6 @@ function TransactionTable({
                       <li>{categoryLabel(categories,tx.categoryId,locale)} · {assetMoney(tx.amount.minorUnits - tx.categoryParts.reduce((sum: bigint,p: { minorUnits: bigint }) => sum+p.minorUnits,0n),tx.amount.currencyCode,locale)}</li>
                       {tx.categoryParts.map((p: { categoryId:string; minorUnits:bigint }) => <li key={p.categoryId}>{categoryLabel(categories,p.categoryId,locale)} · {assetMoney(p.minorUnits,tx.amount.currencyCode,locale)}</li>)}
                     </ul>}
-                    {tx.type === TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits > 1n &&
-                      <button className="block mt-1 text-sm text-primary underline" onClick={() => setSplitPurchase(tx)}>{t("splitAction")}</button>}
                   </>}
                 </td>
                 <td className="px-4 py-3 text-right">
@@ -769,11 +744,21 @@ function TransactionTable({
                       </Button>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-center space-x-1">
-                      {tx.type === TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits > (tx.refundedMinorUnits ?? 0n) &&
-                        <Button size="sm" variant="outline" onClick={() => setRefundPurchase(tx)}>{t("recordRefund")}</Button>}
+                    <button className="journal-more" type="button" aria-label={t("rowActions")+" · "+(tx.comment || t("noComment"))}
+                      aria-expanded={expanded===tx.id} aria-controls={expanded===tx.id?"actions-"+tx.id:undefined}
+                      onClick={()=>setExpanded(expanded===tx.id?null:tx.id)}>
+                      <Ellipsis size={18}/>
+                    </button>
+                  )}
+                </td>
+              </tr>
+              {expanded===tx.id && editingId!==tx.id && (
+                <tr className="journal-options">
+                  <td colSpan={7}>
+                    <div className="entry-actions" id={"actions-"+tx.id}>
                       <button
                         onClick={() => {
+                          setExpanded(null);
                           setEditingId(tx?.id);
                           setEditComment(tx?.comment ?? "");
                           setEditAssetAccount(tx?.assetAccountId || "");
@@ -786,31 +771,35 @@ function TransactionTable({
                           };
                           setEditDate(tx?.occurredAt?.seconds ? toLocalInput(new Date(Number(tx.occurredAt.seconds) * 1000)) : "");
                         }}
-                        className="p-1 text-[hsl(var(--primary))] hover:text-[hsl(var(--primary)/0.8)] transition-colors	duration-200"
                         disabled={Boolean(tx.refundOf || tx.refundedMinorUnits > 0n)}
                         title={tx.refundedMinorUnits > 0n ? t("refundLocked") : t("edit")}
                       >
-                        <Icon name="edit" size={16} />
+                        <Pencil size={14}/>{common("edit")}
                       </button>
+                      {tx.type===TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits>1n &&
+                        <button onClick={()=>setSplitPurchase(tx)}><Split size={14}/>{t("splitAction")}</button>}
+                      {tx.type===TransactionType.EXPENSE && !tx.refundOf && tx.amount?.minorUnits>(tx.refundedMinorUnits ?? 0n) &&
+                        <button onClick={()=>setRefundPurchase(tx)} title={t("recordRefund")}><Undo2 size={14}/>{t("refund")}</button>}
                       <button
                         onClick={() => {
                           if (isDeleting) return;
                           setDeleteTarget(tx?.id || null);
                         }}
                         disabled={isDeleting || tx.refundedMinorUnits > 0n}
-                        className="p-1 text-[hsl(var(--negative))] hover:text-[hsl(var(--negative)/0.7)] transition-colors	duration-200 disabled:opacity-50"
+                        className="entry-delete"
                         title={tx.refundedMinorUnits > 0n ? t("refundLocked") : t("delete")}
                       >
                         {isDeleting ? (
                           <div className="w-4 h-4 border-2 border-[hsl(var(--negative)/0.5)] border-t-[hsl(var(--negative))] rounded-full animate-spin" />
                         ) : (
-                          <Icon name="trash" size={16} />
-                        )}
+                          <Trash2 size={14}/>
+                         )}{common("delete")}
                       </button>
                     </div>
-                  )}
-                </td>
-              </tr>
+                  </td>
+                </tr>
+              )}
+              </Fragment>
             ))}
             {items.length === 0 && (
               <tr>

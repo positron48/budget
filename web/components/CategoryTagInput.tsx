@@ -1,3 +1,4 @@
+import CategoryIcon from "@/components/CategoryIcon";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
@@ -145,7 +146,7 @@ export default function CategoryTagInput({
               key={cat.id}
               className="inline-flex max-w-full items-center rounded-md px-2 py-1 text-xs font-medium bg-[hsl(var(--primary)/0.15)] text-[hsl(var(--primary))]"
             >
-              <span className="truncate">{getCategoryName(cat)}</span>
+              <span className="flex items-center gap-1.5 truncate"><CategoryIcon name={getCategoryName(cat)} size={14}/>{getCategoryName(cat)}</span>
               <button
                 type="button" aria-label={t("clearCategory") + " · " + getCategoryName(cat)}
                 onClick={() => removeCategory(cat.id)}
@@ -200,7 +201,7 @@ export default function CategoryTagInput({
                 >
                   <div className="flex-1">
                     <div className="text-sm font-medium text-foreground">
-                      <span className="truncate">{getCategoryName(cat)}</span>
+                      <span className="flex items-center gap-1.5 truncate"><CategoryIcon name={getCategoryName(cat)} size={14}/>{getCategoryName(cat)}</span>
                     </div>
                     {cat.code !== getCategoryName(cat) && (
                       <div className="text-xs text-muted-foreground">

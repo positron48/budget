@@ -1,6 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import CategoryIcon from "@/components/CategoryIcon";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { donutLayout } from "@/lib/donut-layout";
 import Link from "next/link";
 import { chartPalettes } from "@/lib/theme/colors";
 
@@ -23,7 +25,7 @@ interface DonutChartProps {
 
 export default function DonutChart({
   data,
-  size = 220,
+  size = 260,
   strokeWidth,
   centerLabel,
   centerSubLabel,
@@ -44,49 +46,30 @@ export default function DonutChart({
     return () => observer.disconnect();
   }, []);
 
-  const total = data.reduce((sum, item) => sum + Math.max(0, item.value), 0);
-  const compact = width < 505;
-  const radius = Math.min(size / 2, width * 0.19);
+  const { parts, radius, height, dot, compact } = useMemo(() => {
+    const items = data.filter((item) => item.value > 0).sort((a, b) => b.value - a.value);
+    const layout = donutLayout(
+      items.map((item) => item.value),
+      width,
+      size,
+    );
+    const parts = layout.parts.map((p) => {
+      const item = items[p.index];
+      const percent = (item.value / layout.total) * 100;
+      return {
+        ...p,
+        ...item,
+        color: item.color || chartPalettes.mixed[p.index % chartPalettes.mixed.length],
+        percent: percent < 1 ? "<1%" : Math.round(percent) + "%",
+      };
+    });
+    return { ...layout, parts };
+  }, [data, size, width]);
+  const total = parts.reduce((sum, p) => sum + p.value, 0);
   const stroke = strokeWidth ?? radius * 0.24;
   const r = radius - stroke / 2;
-  const lead = compact ? 8 : 13;
-  const dot = radius + lead + Math.min(width * 0.045, 31);
-  const step = compact ? 40 : 32;
-  const cx = width / 2;
-  let start = -Math.PI * 0.75;
-  const parts = data
-    .filter((item) => item.value > 0)
-    .map((item, index) => {
-      const fraction = item.value / total;
-      const angle = 2 * Math.PI * fraction;
-      const mid = start + angle / 2;
-      const side = Math.cos(mid) >= 0 ? 1 : -1;
-      const part = {
-        ...item,
-        index,
-        start,
-        mid,
-        angle,
-        side,
-        color: item.color || chartPalettes.mixed[index % chartPalettes.mixed.length],
-        percent: Math.round(fraction * 100) + "%",
-        y: (radius + lead) * Math.sin(mid),
-      };
-      start += angle;
-      return part;
-    });
-  const sides = [-1, 1].map((side) => parts.filter((item) => item.side === side).sort((a, b) => a.y - b.y));
-  // Reserve a row for every label even if many small categories share the same quadrant.
-  const height = Math.ceil(Math.max(160, (radius + lead) * 2 + step, ...sides.map((rows) => rows.length * step)));
-  const cy = height / 2;
-  for (const rows of sides) {
-    let next = step / 2;
-    rows.forEach((part, i) => {
-      const limit = height - (rows.length - i - 0.5) * step;
-      part.y = Math.min(limit, Math.max(next, cy + part.y));
-      next = part.y + step;
-    });
-  }
+  const cx = width / 2,
+    cy = height / 2;
   const active = parts[hover ?? selected ?? -1];
   const value = active ? valueFormatter(active.value) : (centerSubLabel ?? valueFormatter(total));
   const inner = 2 * (radius - stroke) - 6;
@@ -94,8 +77,6 @@ export default function DonutChart({
     <div className={`donut ${className}`} ref={box} style={{ height }}>
       <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
         {parts.map((p) => {
-          const point = (distance: number) =>
-            [cx + Math.cos(p.mid) * distance, cy + Math.sin(p.mid) * distance].join(",");
           const x = cx + p.side * dot;
           const gap = parts.length === 1 ? 0 : Math.min(0.022, p.angle * 0.15);
           const arc = (
@@ -111,10 +92,11 @@ export default function DonutChart({
                 transform={`rotate(${((p.start + gap / 2) * 180) / Math.PI} ${cx} ${cy})`}
               />
               <polyline
-                points={`${point(radius)} ${point(radius + lead)} ${x},${p.y}`}
+                points={p.points.map((pair) => pair.join(",")).join(" ")}
                 fill="none"
                 stroke="currentColor"
-                strokeOpacity={0.65}
+                strokeOpacity={active === p ? 1 : 0.48}
+                strokeLinejoin="round"
               />
               <circle cx={x} cy={p.y} r={2.6} fill={p.color} />
             </>
@@ -159,7 +141,10 @@ export default function DonutChart({
         };
         const content = (
           <>
-            <span>{p.label}</span>
+            <span>
+              <CategoryIcon name={p.label} size={15} />
+              <b>{p.label}</b>
+            </span>
             <small>
               {compact ? "" : " · "}
               {p.percent}

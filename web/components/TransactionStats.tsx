@@ -25,6 +25,7 @@ export default function TransactionStats({
   const home = useTranslations("home");
   const net = totalIncome - totalExpenses;
   const spent = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : null;
+  const over = totalIncome > 0 && net < 0;
   const metrics = [
     { type: undefined, label: netLabel ?? t("netIncome"), amount: net },
     { type: "income", label: home("income"), amount: totalIncome },
@@ -62,14 +63,20 @@ export default function TransactionStats({
           )}
           {spent !== null && (
             <>
-              <div className="balance-meter" aria-hidden="true">
-                <div style={{ width: Math.min(100, Math.max(0, spent)) + "%" }} />
+              <div className={over ? "balance-meter over" : "balance-meter"} aria-hidden="true">
+                <div style={{ width: (over ? 100 * totalIncome / totalExpenses : Math.max(0, spent)) + "%" }} />
               </div>
               <span>
                 {home("spent")} <b>{spent}%</b> {home("ofIncome")}
               </span>
             </>
           )}
+        </div>
+      )}
+      {over && (
+        <div className="balance-key">
+          <span>{t("covered")} <b>{formatCurrency(totalIncome, currencyCode)}</b></span>
+          <span>{t("excess")} <b>{formatCurrency(-net, currencyCode)}</b></span>
         </div>
       )}
     </section>

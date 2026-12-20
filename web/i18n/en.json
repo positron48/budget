@@ -208,7 +208,12 @@
     "showing": "Showing {count} of {total}"
   },
   "transactions": {
-    "splitAction": "Split",
+    "resetShort": "Reset",
+    "noExtras": "Excluding one-offs",
+    "rowActions": "Actions",
+    "covered": "Covered by income",
+    "excess": "Over income",
+    "splitAction": "Split receipt",
     "splitReceipt": "Split receipt",
     "splitOtherCategory": "Other category",
     "chooseSplitCategory": "Select category",

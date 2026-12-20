@@ -1,4 +1,5 @@
-import Icon from "./Icon";
+import CategoryIcon from "@/components/CategoryIcon";
+import { useLocale } from "next-intl";
 import { useTranslations } from "next-intl";
 
 interface CategoryBadgeProps {
@@ -19,34 +20,22 @@ export default function CategoryBadge({
   className = "" 
 }: CategoryBadgeProps) {
   const t = useTranslations("transactions");
+  const locale = useLocale();
   if (!categoryId && !categoryName && !categoryCode) {
     return (
       <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium text-muted-foreground rounded-lg ${className}`}>
-        <Icon name="tag" size={10} className="mr-1" />
+        <CategoryIcon name="" />
         {t("noCategory")}
       </span>
     );
   }
 
-  const colors =
-    type === "expense"
-      ? {
-          bg: "bg-[hsl(var(--negative)/0.15)]",
-          text: "text-[hsl(var(--negative))]",
-          border: "border-[hsl(var(--negative)/0.3)]",
-        }
-      : {
-          bg: "bg-[hsl(var(--positive)/0.15)]",
-          text: "text-[hsl(var(--positive))]",
-          border: "border-[hsl(var(--positive)/0.3)]",
-        };
-
   // Получаем название категории из переводов или используем переданное название
   const getCategoryName = () => {
     if (categoryName) return categoryName;
     if (categoryTranslations) {
-      const ruTranslation = categoryTranslations.find(t => t.locale === 'ru');
-      if (ruTranslation) return ruTranslation.name;
+      const localized = categoryTranslations.find(t => t.locale === locale);
+      if (localized) return localized.name;
       const enTranslation = categoryTranslations.find(t => t.locale === 'en');
       if (enTranslation) return enTranslation.name;
       if (categoryTranslations.length > 0) return categoryTranslations[0].name;
@@ -54,11 +43,11 @@ export default function CategoryBadge({
     return null;
   };
 
-  const displayName = categoryCode || getCategoryName() || t("noCategory");
+  const displayName = getCategoryName() || categoryCode || t("noCategory");
 
   return (
-    <span className={`inline-flex items-center px-2 py-0.5 text-xs font-medium border rounded-lg ${colors.bg} ${colors.text} ${colors.border} ${className}`}>
-      <Icon name="tag" size={10} className="mr-1" />
+    <span className={`inline-flex items-center gap-2 text-sm ${className}`}>
+      <CategoryIcon name={displayName} income={type==="income"} />
       {displayName}
     </span>
   );

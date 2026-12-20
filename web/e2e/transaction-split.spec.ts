@@ -40,7 +40,8 @@ test("разделение сохранённой покупки из журна
   });
   await page.goto("/transactions");
   const row = page.getByRole("row").filter({ hasText: "Магазин" });
-  await row.getByRole("button",{name:"Разделить", exact:true}).click();
+  await row.getByRole("button",{name:/Действия/}).click();
+  await page.getByRole("button",{name:"Разделить чек", exact:true}).click();
   const dialog = page.getByRole("dialog", { name: "Разделение чека" });
   await dialog.getByRole("combobox").selectOption("house");
   await dialog.getByRole("textbox").fill("15");

@@ -1,3 +1,4 @@
+import CategoryIcon from "@/components/CategoryIcon";
 import { useMemo, useState, type ReactNode } from "react";
 import { DailyExpenses, monthHref, MonthTotals } from "./PeriodDetails";
 import Link from "next/link";
@@ -190,7 +191,7 @@ function Breakdown({
                 <th scope="row" className="py-2 text-left font-normal">
                   <Link href={href(item.id)} className="flex items-center gap-2 hover:underline">
                     <i className="size-2 shrink-0 rounded-full" style={{ background: item.color }} />
-                    {item.name}
+                    <CategoryIcon name={item.name} income={type==="income"}/> {item.name}
                   </Link>
                 </th>
                 <td className="px-2 text-muted-foreground">

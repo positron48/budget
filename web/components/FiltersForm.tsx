@@ -1,7 +1,6 @@
-import { memo, useMemo, useRef, useState, useEffect } from "react";
+import { memo, useRef, useState, useEffect } from "react";
 import { useTranslations } from "next-intl";
-import { TransactionType } from "@/proto/budget/v1/common_pb";
-import { Icon, CategoryTagInput, Select, Input } from "@/components";
+import { Icon, CategoryTagInput } from "@/components";
 
 const DATE_INPUT_CLASS = "input text-sm rounded-lg";
 
@@ -68,82 +67,41 @@ function DateInputField({
 interface FiltersFormProps {
   excludeExtraordinary: boolean;
   onExcludeExtraordinaryChange: (value: boolean) => void;
-  type: number;
   from: string;
   to: string;
-  search: string;
   selectedCategoryIds: string[];
   categoriesLoading: boolean;
   categoriesData: any;
-  onTypeChange: (value: number) => void;
   onFromChange: (value: string) => void;
   onToChange: (value: string) => void;
-  onSearchChange: (value: string) => void;
   onCategoryIdsChange: (value: string[]) => void;
 }
 
 const FiltersForm = memo(function FiltersForm({
-  type,
   from,
   to,
-  search,
   selectedCategoryIds,
   categoriesLoading,
   categoriesData,
-  onTypeChange,
   onFromChange,
   onToChange,
-  onSearchChange,
   onCategoryIdsChange,
   excludeExtraordinary,
   onExcludeExtraordinaryChange,
 }: FiltersFormProps) {
   const t = useTranslations("transactions");
   const report = useTranslations("reports");
-  const inputClass = DATE_INPUT_CLASS;
-
-  const typeOptions = useMemo(
-    () => [
-      { value: "0", label: t("allTypes") },
-      { value: String(TransactionType.EXPENSE), label: t("expense") },
-      { value: String(TransactionType.INCOME), label: t("income") },
-    ],
-    [t]
-  );
-
   return (
     <div className="mt-3 space-y-3">
       <div className="journal-fields">
-        <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("type")}</label>
-          <Select
-            value={String(type)}
-            onChange={(value) => onTypeChange(Number(value))}
-            options={typeOptions}
-            className="w-full"
-          />
-        </div>
-
         <DateInputField label={t("from")} value={from} onChange={onFromChange} />
 
         <DateInputField label={t("to")} value={to} onChange={onToChange} />
 
         <div className="space-y-1">
-          <label className="text-xs font-medium text-muted-foreground">{t("search")}</label>
-          <Input
-            aria-label={t("search")}
-            value={search}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={t("searchPlaceholder") as string}
-            rightIcon="search"
-            className="w-full"
-          />
-        </div>
-
-        <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">{t("category")}</label>
           {categoriesLoading ? (
-            <div className={`${inputClass} w-full text-muted-foreground`}>{t("loadingCategories")}</div>
+            <div className={`${DATE_INPUT_CLASS} w-full text-muted-foreground`}>{t("loadingCategories")}</div>
           ) : (
             <CategoryTagInput
               categories={categoriesData?.categories || []}

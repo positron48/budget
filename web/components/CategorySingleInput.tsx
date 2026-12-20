@@ -1,3 +1,4 @@
+import CategoryIcon from "@/components/CategoryIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations, useLocale } from "next-intl";
@@ -182,7 +183,7 @@ export default function CategorySingleInput({
                 onMouseDown={(e) => { e.preventDefault(); selectCategory(cat.id); }}
               >
                 <div>
-                  <div className="text-sm font-medium text-foreground">{getCategoryDisplayName(cat, locale)}</div>
+                  <div className="flex items-center gap-2 text-sm font-medium text-foreground"><CategoryIcon name={getCategoryDisplayName(cat, locale)} />{getCategoryDisplayName(cat, locale)}</div>
                   {cat.code !== getCategoryDisplayName(cat, locale) && (
                     <div className="text-xs text-muted-foreground">{cat.code}</div>
                   )}

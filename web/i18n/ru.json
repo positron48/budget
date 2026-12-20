@@ -208,7 +208,12 @@
     "showing": "Показано {count} из {total}"
   },
   "transactions": {
-    "splitAction": "Разделить",
+    "resetShort": "Сбросить",
+    "noExtras": "Без разовых операций",
+    "rowActions": "Действия",
+    "covered": "В пределах дохода",
+    "excess": "Сверх дохода",
+    "splitAction": "Разделить чек",
     "splitReceipt": "Разделение чека",
     "splitOtherCategory": "Другая категория",
     "chooseSplitCategory": "Выберите категорию",

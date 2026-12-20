@@ -1,5 +1,6 @@
 "use client";
 
+import CategoryIcon from "@/components/CategoryIcon";
 import React, { useState } from "react";
 import { useAssetTenant } from "@/lib/assets";
 import { useClients } from "@/app/providers";
@@ -188,10 +189,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
                   : "bg-[hsl(var(--positive)/0.15)] text-[hsl(var(--positive))]"
               } ${!c?.isActive ? "opacity-50" : ""}`}
             >
-              <Icon 
-                name={c?.kind === 2 ? "trending-down" : "trending-up"} 
-                size={12} 
-              />
+              <CategoryIcon name={c.code || ""} income={c.kind===1} />
             </div>
             <div className="flex-1 min-w-0">
               {editingId === c?.id ? (

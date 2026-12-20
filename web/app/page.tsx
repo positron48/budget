@@ -1,4 +1,5 @@
 "use client";
+import CategoryIcon from "@/components/CategoryIcon";
 import { useDisplayCurrency } from "@/lib/display-currency";
 
 import PaymentsOverview from "@/components/payments/PaymentsOverview";
@@ -193,25 +194,27 @@ function DashboardInner() {
               <ul className="divide-y divide-border/60">
                 {recentItems.map((tx) => {
                   const isExpense = tx?.type === TransactionType.EXPENSE && !tx.refundOf;
+                  const category = items.find(item=>item.categoryId===tx.categoryId)?.categoryName;
                   const amount = Math.abs(Number(tx?.amount?.minorUnits ?? 0));
                   return (
                     <li key={tx?.id} className="flex items-center justify-between gap-3 py-3">
                       <div className="min-w-0 flex items-center gap-2">
                         <span
-                          className={`inline-flex items-center justify-center w-7 h-7 rounded-full shrink-0 ${
+                          className={`inline-flex items-center justify-center size-9 rounded-lg shrink-0 ${
                             isExpense
                               ? "bg-[hsl(var(--negative)/0.15)] text-[hsl(var(--negative))]"
                               : "bg-[hsl(var(--positive)/0.15)] text-[hsl(var(--positive))]"
                           }`}
                         >
-                          <Icon name={isExpense ? "trending-down" : "trending-up"} size={14} />
+                          <CategoryIcon name={category || tx.comment || ""} income={!isExpense} size={18} />
                         </span>
                         <div className="min-w-0">
                           <p className="text-sm text-foreground truncate">
                             {tx.refundOf && tt("refund") + " · "}
-                            {tx?.comment || tt("noComment")}
+                            {tx?.comment || category || tt("noComment")}
                           </p>
                           <p className="text-xs text-muted-foreground">
+                            {tx.comment && category && tx.comment !== category && category+" · "}
                             {tx?.occurredAt?.seconds
                               ? new Date(Number(tx.occurredAt.seconds) * 1000).toLocaleDateString(locale)
                               : ""}
