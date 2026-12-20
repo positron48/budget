@@ -119,7 +119,6 @@ test("год, сводный отчёт и журнал сохраняют пе�
           .filter((c) => c.type === input.kind)
           .map((c) => ({ id: c.categoryId, code: c.categoryName, kind: c.type, isActive: true })),
       };
-    if (method.name === "GetTransactionsTotals") data = totals;
     if (method.name === "ListTransactions") {
       const rows = categories
         .filter(
@@ -200,7 +199,7 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await page.getByRole("tab", { name: "Год", exact: true }).click();
   await page.getByRole("button", { name: "Предыдущий год" }).click();
   await page.getByLabel("Учитывать разовые операции").uncheck();
-  await expect(page.locator(".month-links a")).toHaveCount(12);
+  await expect(page.locator(".month-axis-link")).toHaveCount(12);
   await expect
     .poll(() => last("GetSummaryReport"))
     .toMatchObject({
@@ -212,8 +211,25 @@ test("год, сводный отчёт и журнал сохраняют пе�
   const totals = await page.locator(".balance-panel").innerText();
   await expect(page.locator(".report-breakdown tr").filter({ hasText: "Возвраты" })).toContainText("—");
   await expect(page.locator(".report-breakdown tr").filter({ hasText: "Возвраты" })).toContainText("-25");
+  await expect(page.locator("details summary").filter({hasText:"Итоги по категориям"})).toHaveCount(0);
+  await expect(page.locator(".report-breakdown h2")).toHaveCount(2);
   await capture("year");
+  if (process.env.E2E_SCREENSHOT_DIR) await page.locator(".report-breakdown").screenshot({path:process.env.E2E_SCREENSHOT_DIR+"/breakdown.png"});
+  await page.locator(".series-switch").getByRole("button", {name:"Доходы"}).click();
+  await expect(page.locator(".report-breakdown h2")).toHaveCount(1);
+  await expect(page.locator(".report-breakdown")).toContainText("Зарплата");
+  await expect(page.locator(".month-totals thead th")).toHaveCount(2);
+  await expect(page.locator(".month-totals thead")).toContainText("Доходы");
+  await expect(page.locator(".month-totals .panel-heading a")).toHaveAttribute("href", /type=income/);
   await page.getByRole("button", { name: "Расходы", exact: true }).click();
+  await expect(page.locator(".report-breakdown h2")).toHaveCount(1);
+  await expect(page.locator(".report-breakdown")).not.toContainText("Зарплата");
+  await expect(page.locator(".month-totals thead")).toContainText("Расходы");
+  await expect(page.locator(".month-totals .panel-heading a")).toHaveAttribute("href", /type=expense/);
+  const rent = page.getByRole("button", { name: "Жильё", exact: true });
+  await rent.click();
+  await expect(rent).toHaveAttribute("aria-pressed", "false");
+  await rent.click();
   await page.getByRole("button", { name: "Области", exact: true }).click();
   await page.getByRole("button", { name: "Среднее", exact: true }).click();
   await expect(page.getByRole("button", { name: "Среднее", exact: true })).toHaveAttribute(
@@ -221,9 +237,11 @@ test("год, сводный отчёт и журнал сохраняют пе�
     "true",
   );
   await page.getByRole("button", { name: "Общий", exact: true }).click();
+  await expect(page.locator(".report-breakdown h2")).toHaveCount(2);
+  await expect(page.locator(".month-totals thead th")).toHaveCount(5);
   await page.getByRole("button", { name: "Накопительная чистая прибыль" }).click();
   await expect(page.getByTestId("cumulative-net-line")).toBeVisible();
-  await page.locator(".month-links a").nth(6).click();
+  await page.locator(".month-axis-link").nth(6).click();
   await expect(page.getByRole("combobox", { name: "Месяц" })).toHaveValue("7");
   await page.locator("summary").filter({ hasText: "Расходы по дням" }).click();
   await expect(page.locator(".daily-plot a")).toHaveCount(31);
@@ -246,18 +264,17 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await page.locator(".donut-label").filter({ hasText: "Зарплата" }).click();
   await expect(page).toHaveURL(/transactions\?.*type=income/);
   await expect(page.locator(".journal-table").getByRole("row").filter({ hasText: "Зарплата" })).toBeVisible();
-  for (const method of ["ListTransactions", "GetTransactionsTotals"]) {
-    await expect.poll(() => last(method)?.targetCurrencyCode).toBe("EUR");
-    const input = last(method);
-    expect(input).toMatchObject({
-      type: 1,
-      categoryIds: ["salary"],
-      excludeExtraordinary: true,
-      targetCurrencyCode: "EUR",
-    });
-    expect(Number(input.dateRange.from.seconds) * 1000).toBe(Date.parse("2025-01-01T00:00:00+01:00"));
-    expect(Number(input.dateRange.to.seconds) * 1000).toBe(Date.parse("2026-01-01T00:00:00+01:00"));
-  }
+  await expect(page.locator(".balance-panel")).toHaveCount(0);
+  expect(last("GetTransactionsTotals")).toBeUndefined();
+  const input = last("ListTransactions");
+  expect(input).toMatchObject({
+    type: 1,
+    categoryIds: ["salary"],
+    excludeExtraordinary: true,
+    targetCurrencyCode: "EUR",
+  });
+  expect(Number(input.dateRange.from.seconds) * 1000).toBe(Date.parse("2025-01-01T00:00:00+01:00"));
+  expect(Number(input.dateRange.to.seconds) * 1000).toBe(Date.parse("2026-01-01T00:00:00+01:00"));
   await page.setViewportSize({ width: 320, height: 970 });
   await capture("journal-mobile");
   await fit(320);
@@ -288,7 +305,7 @@ test("год, сводный отчёт и журнал сохраняют пе�
   }
   await expect.poll(() => last("ListTransactions")?.categoryIds).toEqual(["food", "cafe"]);
   await page.getByRole("textbox", { name: "Поиск", exact: true }).fill("Тест");
-  await expect.poll(() => last("GetTransactionsTotals")?.search).toBe("Тест");
+  await expect.poll(() => last("ListTransactions")?.search).toBe("Тест");
   dense = true;
   await page.goto("/");
   await fit(1680);
@@ -297,7 +314,8 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await expect(page.locator(".donut-label .category-symbol")).toHaveCount(13);
   await expect(page.locator(".balance-ratio")).toContainText("489%");
   await expect(page.locator(".balance-key")).toContainText("Сверх дохода");
-  const covered = await page.locator(".balance-meter.over div").evaluate((el) => parseFloat(el.style.width));
+  await expect(page.locator(".balance-meter.over")).toHaveCSS("mask-image", /repeating-linear-gradient/);
+  const covered = await page.locator(".balance-meter.over div").evaluate((el) => parseFloat(el.style.getPropertyValue("--fill")));
   expect(covered).toBeCloseTo((100 * 67200.75) / 328436.52);
   for (const width of [1680, 1024, 520, 390, 320]) {
     await fit(width);
@@ -318,7 +336,6 @@ test("год, сводный отчёт и журнал сохраняют пе�
     await tabs.nth(type).click();
     await expect(tabs.nth(type)).toHaveAttribute("aria-pressed", "true");
     await expect.poll(() => last("ListTransactions")?.type).toBe(type);
-    await expect.poll(() => last("GetTransactionsTotals")?.type).toBe(type);
   }
   await page.locator(".journal-more").first().click();
   await expect(page.locator(".entry-actions")).toContainText("Разделить чек");

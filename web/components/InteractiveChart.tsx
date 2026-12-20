@@ -617,40 +617,22 @@ const InteractiveChart = memo(function InteractiveChart({
         </div>
 
         {/* Interactive Legend */}
-        <div className="pt-4 border-t border-border/70">
-          <h4 className="text-sm font-medium text-foreground mb-3">{t("categoryTotals")}</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
-            {categories
-              .sort((a, b) => b.total - a.total) // Sort by total descending (largest first)
-              .map((category) => {
-                const isVisible = visibleCategories.has(category.id);
-                const baseClass = isVisible
-                  ? "bg-card/70 border border-border/70"
-                  : "bg-secondary/40 border border-border/40 text-muted-foreground opacity-70";
-                return (
-                  <button
-                    type="button"
-                    key={category.id}
-                    aria-pressed={isVisible}
-                    className={`flex items-center justify-between text-sm cursor-pointer p-2 rounded-lg transition-colors text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${baseClass}`}
-                    onClick={() => toggleCategory(category.id)}
-                  >
-                    <div className="flex items-center gap-2">
-                      <div
-                        className="w-3 h-3 rounded-full"
-                        style={{ backgroundColor: isVisible ? category.color : 'hsl(var(--muted-foreground))' }}
-                      />
-                      <span className={isVisible ? "text-foreground" : "text-muted-foreground"}>
-                        {category.name}
-                      </span>
-                    </div>
-                    <span className="font-medium text-muted-foreground">
-                      {formatAmountWithSpaces(category.total)} {currencyCode}
-                    </span>
-                  </button>
-                );
-              })}
-          </div>
+        <div className="flex flex-wrap gap-2 border-t border-border/70 pt-3">
+          {[...categories].sort((a, b) => b.total - a.total).map((category) => {
+            const visible = visibleCategories.has(category.id);
+            return (
+              <button
+                type="button"
+                key={category.id}
+                aria-pressed={visible}
+                className="inline-flex items-center gap-2 rounded-md px-2 py-1 text-sm hover:bg-secondary aria-[pressed=false]:text-muted-foreground aria-[pressed=false]:line-through"
+                onClick={() => toggleCategory(category.id)}
+              >
+                <span className="size-2.5 rounded-full" style={{ backgroundColor: visible ? category.color : 'hsl(var(--muted-foreground))' }} />
+                {category.name}
+              </button>
+            );
+          })}
         </div>
       </CardContent>
     </Card>

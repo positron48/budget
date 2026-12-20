@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { memo, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -202,19 +201,26 @@ const CombinedChart = memo(function CombinedChart({
   );
 
   const renderMonthLabels = (barWidth?: number, barSpacing?: number) =>
-    months.map((month, index) => (
-      <text
-        key={month}
-        x={barWidth && barSpacing ? getBarX(index, months.length, barWidth, barSpacing) + barWidth / 2 : getX(index, months.length)}
-        y={height - 10}
-        textAnchor="middle"
-        fontSize="12"
-        fill="currentColor"
-        opacity="0.6"
-      >
-        {month.split(" ")[0]}
-      </text>
-    ));
+    months.map((month, index) => {
+      const label = (
+        <text
+          x={barWidth && barSpacing ? getBarX(index, months.length, barWidth, barSpacing) + barWidth / 2 : getX(index, months.length)}
+          y={height - 10}
+          textAnchor="middle"
+          fontSize="12"
+          fill="currentColor"
+          opacity="0.8"
+        >
+          {month.split(" ")[0]}
+        </text>
+      );
+      return monthLinks?.[index] ? (
+        <a key={month} className="month-axis-link" href={monthLinks[index]} aria-label={month}>
+          <title>{month}</title>
+          {label}
+        </a>
+      ) : <g key={month}>{label}</g>;
+    });
 
   const renderLineSeries = (label: string, keyPrefix: string, color: string, values: number[], range = mainRange, dashed = false) => {
     const active = tooltip?.key.startsWith(keyPrefix);
@@ -423,10 +429,6 @@ const CombinedChart = memo(function CombinedChart({
     </svg>
   );
 
-  const totalExpenses = expenses.reduce((sum, cat) => sum + cat.total, 0);
-  const totalIncomes = incomes.reduce((sum, cat) => sum + cat.total, 0);
-  const netIncome = totalIncomes - totalExpenses;
-
   return (
     <Card className={className}>
       <CardHeader>
@@ -466,15 +468,6 @@ const CombinedChart = memo(function CombinedChart({
           <div className="overflow-x-auto">
             {chartType === "cumulative" ? renderCumulativeChart() : chartType === "line" ? renderLineChart() : renderBarChart()}
           </div>
-          {monthLinks && <div className="month-links">
-            {months.map((label, index) => (
-              <Link key={monthLinks[index]} href={monthLinks[index]} title={label}>
-                {label}
-                <span className="money">{formatValue(chartType === "cumulative"
-                  ? cumulativeByMonth[index].cumulativeNet : totalByMonth[index].net, currencyCode)}</span>
-              </Link>
-            ))}
-          </div>}
           {tooltip && (
             <div
               role="tooltip"
@@ -489,29 +482,6 @@ const CombinedChart = memo(function CombinedChart({
           )}
         </div>
 
-        <details className="mt-3 pt-3 border-t border-border/70">
-          <summary className="text-sm font-medium text-muted-foreground">{t("categoryTotals")}</summary>
-          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="text-center">
-              <div className="text-lg font-bold text-[hsl(var(--negative))]">
-                {formatValue(totalExpenses, currencyCode)}
-              </div>
-              <div className="text-xs text-muted-foreground">{t("totalExpenses")}</div>
-            </div>
-            <div className="text-center">
-              <div className="text-lg font-bold text-[hsl(var(--positive))]">
-                {formatValue(totalIncomes, currencyCode)}
-              </div>
-              <div className="text-xs text-muted-foreground">{t("totalIncome")}</div>
-            </div>
-            <div className="text-center">
-              <div className={`text-lg font-bold ${netIncome >= 0 ? "text-[hsl(var(--positive))]" : "text-[hsl(var(--negative))]"}`}>
-                {formatValue(netIncome, currencyCode)}
-              </div>
-              <div className="text-xs text-muted-foreground">{t("netIncome")}</div>
-            </div>
-          </div>
-        </details>
       </CardContent>
     </Card>
   );

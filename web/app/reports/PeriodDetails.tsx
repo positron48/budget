@@ -17,10 +17,12 @@ export function monthHref(month: string, period: JournalPeriod) {
 }
 
 export function MonthTotals({
+  type,
   data,
   period,
   currency,
 }: {
+  type?: "income" | "expense";
   data: GetSummaryReportResponse;
   period: JournalPeriod;
   currency: string;
@@ -28,6 +30,8 @@ export function MonthTotals({
   const t = useTranslations("reports");
   const home = useTranslations("home");
   const locale = useLocale();
+  const columns = type ? [type] : (["income", "expense", "net", "cumulative"] as const);
+  const titles = { income: home("income"), expense: home("expenses"), net: home("net"), cumulative: t("accumulated") };
   let cumulative = 0n;
   const rows = data.months.map((month, i) => {
     let income = 0n;
@@ -42,20 +46,17 @@ export function MonthTotals({
     return { month, income, expense, net, cumulative };
   });
   return (
-    <section className="card p-4 sm:p-5">
+    <section className="card p-4 sm:p-5 month-totals">
       <div className="panel-heading mb-3">
         <h2 className="text-[17px] font-semibold">{t("monthTotals")}</h2>
-        <Link href={journalHref(period)}>{home("transactions.title")} ↗</Link>
+        <Link href={journalHref(period, type)}>{home("transactions.title")} ↗</Link>
       </div>
       <div className="overflow-x-auto">
         <table className="w-full whitespace-nowrap text-right text-sm">
           <thead className="text-muted-foreground">
             <tr>
               <th className="py-2 text-left">{t("month")}</th>
-              <th>{home("income")}</th>
-              <th>{home("expenses")}</th>
-              <th>{home("net")}</th>
-              <th>{t("accumulated")}</th>
+              {columns.map(key => <th key={key}>{titles[key]}</th>)}
             </tr>
           </thead>
           <tbody>
@@ -70,7 +71,7 @@ export function MonthTotals({
                     ›
                   </Link>
                 </th>
-                {(["income", "expense", "net", "cumulative"] as const).map((key) => (
+                {columns.map((key) => (
                   <td key={key} className={`money pl-4 ${row[key] < 0n ? "text-[hsl(var(--negative))]" : ""}`}>
                     {assetMoney(row[key], currency, locale)}
                   </td>

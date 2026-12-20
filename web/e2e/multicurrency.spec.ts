@@ -40,7 +40,6 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
     if (method.name==="ListInvestmentValuationProfiles") data={fxProfiles:[{key:"market",mode:"market",version:1n}]};
     if (method.name==="GetInvestmentExchangeRates") data={currency:input.currency,fxPolicyKey:"market",policyVersion:1n,mode:"market"};
     if (method.name==="ListTransactions") data={transactions:[{id:"euro-expense",type:2,categoryId:"food",comment:"Euro lunch",occurredAt:{seconds:1791417600n},amount:{currencyCode:"EUR",minorUnits:2000n},displayAmount:expense}],page:{page:1,pageSize:20,totalItems:1n,totalPages:1}};
-    if (method.name==="GetTransactionsTotals") data={totalIncome:zero,totalExpense:expense};
     if (method.name==="GetMonthlySummary") data={totalIncome:zero,totalExpense:expense,items:[{categoryId:"food",categoryName:"Food",type:2,total:expense}]};
     if (method.name==="GetSummaryReport") data={totalIncome:zero,totalExpense:expense,months:["2026-10"],categories:[{categoryId:"food",categoryName:"Food",type:2,total:expense,monthlyTotals:[expense]}]};
     if (method.name==="GetDateRange") data={earliestDate:"2026-10-01",latestDate:"2026-10-31"};
@@ -86,9 +85,10 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
   await selector.selectOption("EUR");
   await expect.poll(()=>seen.some(q=>q.method==="GetMonthlySummary"&&q.currency==="EUR")).toBe(true);
   await expect(page.getByText("Euro lunch")).toBeVisible();
+  const beforeJournal = seen.length;
   await page.goto("/transactions");
   await expect(selector).toHaveValue("EUR");
-  await expect.poll(()=>seen.some(q=>q.method==="GetTransactionsTotals"&&q.currency==="EUR")).toBe(true);
+  await expect.poll(()=>seen.slice(beforeJournal).some(q=>q.method==="ListTransactions"&&q.currency==="EUR")).toBe(true);
   await expect(page.getByText("Euro lunch")).toBeVisible();
   await page.goto("/reports");
   await expect(selector).toHaveValue("EUR");

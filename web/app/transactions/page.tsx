@@ -10,7 +10,7 @@ import { Fragment, Suspense, useMemo, useState, useCallback, useEffect } from "r
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { useTranslations, useLocale } from "next-intl";
 import { Ellipsis, Pencil, RotateCcw, SlidersHorizontal, Split, Trash2, Undo2, ArrowUpRight, ArrowDownLeft } from "lucide-react";
-import { Icon, Input, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
+import { Icon, Input, Button, Card, CardContent, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
 import { formatDateLocal } from "@/lib/utils";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import { assetAmountInput, parseAssetAmount, assetMoney } from "@/lib/assets";
@@ -87,15 +87,14 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   
 
 
-  const totalsRequest = useMemo(() => ({
+  const request = {
     targetCurrencyCode: currency, excludeExtraordinary,
     ...(type && { type }),
     ...((from || to) && { dateRange: transactionDateRange(from, to) }),
     ...(debouncedSearch && { search: debouncedSearch }),
     ...(selectedCategoryIds.length > 0 && { categoryIds: selectedCategoryIds }),
-  }), [currency, excludeExtraordinary, type, from, to, debouncedSearch, selectedCategoryIds]);
-
-  const request = { ...totalsRequest, page: { page, pageSize, sort } };
+    page: { page, pageSize, sort },
+  };
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["transactions", tenant, request],
@@ -107,22 +106,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
     refetchOnMount: false,
     gcTime: 600000, // 10 минут
 
-  });
-
-  // Totals for full filtered period via RPC (ignores pagination)
-  const { data: totalsData, isLoading: totalsLoading, error: totalsError } = useQuery({
-    queryKey: ["transactionsTotals", tenant, totalsRequest],
-    queryFn: async () => {
-      const resp = await transaction.getTransactionsTotals(totalsRequest as any);
-      return {
-        totalIncome: Number(resp?.totalIncome?.minorUnits || 0),
-        totalExpenses: Number(resp?.totalExpense?.minorUnits || 0),
-        currencyCode: resp?.totalIncome?.currencyCode || resp?.totalExpense?.currencyCode || "RUB",
-      };
-    },
-    retry: false,
-    refetchOnWindowFocus: false,
-    staleTime: 300000,
   });
 
   // Загружаем категории для фильтров и отображения
@@ -160,13 +143,13 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
     staleTime: 5 * 60 * 1000, // 5 минут
   });
 
-  const refetchListAndTotals = useCallback(() => {
+  const refreshViews = useCallback(() => {
     void refreshTransactionViews(qc);
   }, [qc]);
 
   const deleteMut = useMutation({
     mutationFn: async (id: string) => await transaction.deleteTransaction({ id } as any),
-    onSuccess: () => refetchListAndTotals(),
+    onSuccess: () => refreshViews(),
   });
 
   const clearFilters = useCallback(() => {
@@ -238,19 +221,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
         </div>
       {showCreate && <CreateTransactionDialog key={tenant} onClose={() => setShowCreate(false)} onSaved={() => setPage(1)} />}
       <div>
-        {totalsError && <p role="alert" className="mb-4 text-destructive">{locale === "ru" ? "Не удалось пересчитать итоги в выбранную валюту." : "Could not convert totals to the selected currency."}</p>}
-        {/* Statistics (full filtered period, ignores pagination) */}
-        {!isLoading && !error && Number(data?.page?.totalItems || 0) > 0 && !totalsLoading && !totalsError && totalsData && (
-          <div className="mb-4">
-            <TransactionStats
-              totalIncome={totalsData.totalIncome}
-              totalExpenses={totalsData.totalExpenses}
-              currencyCode={totalsData.currencyCode || "RUB"}
-              period={t("periodCurrent") as string}
-            />
-          </div>
-        )}
-
         <section className="card journal-tools">
           <div className="journal-query">
             <div className="segment" role="group" aria-label={t("type")}>
@@ -309,7 +279,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 categoriesLoading={categoriesLoading}
                 onDelete={(id: string) => deleteMut.mutate(id)}
                 isDeleting={deleteMut.isPending}
-                onChanged={refetchListAndTotals}
+                onChanged={refreshViews}
                 currentSort={sort}
                 onSort={handleSort}
               />
@@ -331,7 +301,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                   onCompleted={(_inserted) => {
                     setShowImport(false);
                     setPage(1);
-                    refetchListAndTotals();
+                    refreshViews();
                   }}
                 />
               </Modal>

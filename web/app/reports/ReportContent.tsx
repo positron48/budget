@@ -56,7 +56,7 @@ export default function ReportContent({
   ] as const;
   const [view, setView] = useState("all");
   const home = useTranslations("home");
-  const chart = groups.find((group) => group.type === view && group.items.length > 0);
+  const chart = months.length ? groups.find((group) => group.type === view && group.items.length > 0) : undefined;
   const empty = !expenses.length && !incomes.length;
   return (
     <div className="space-y-4">
@@ -120,13 +120,13 @@ export default function ReportContent({
             </div>
           )}
           <div className="report-breakdown">
-            {groups.map(
+            {(chart ? [chart] : groups).map(
               ({ type, title, items }) =>
                 items.length > 0 && <Breakdown key={type} {...{ type, title, items, period }} currency={code} />,
             )}
           </div>
           {"months" in data ? (
-            <MonthTotals data={data} period={period} currency={code} />
+            <MonthTotals type={chart?.type} data={data} period={period} currency={code} />
           ) : (
             expenses.length > 0 && (
               <DailyExpenses period={period} currency={code} expected={data.totalExpense?.minorUnits ?? 0n} />

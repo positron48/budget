@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -26,6 +27,7 @@ export default function TransactionStats({
   const net = totalIncome - totalExpenses;
   const spent = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : null;
   const over = totalIncome > 0 && net < 0;
+  const fill = over ? 100 * totalIncome / totalExpenses : Math.max(0, spent ?? 0);
   const metrics = [
     { type: undefined, label: netLabel ?? t("netIncome"), amount: net },
     { type: "income", label: home("income"), amount: totalIncome },
@@ -64,7 +66,7 @@ export default function TransactionStats({
           {spent !== null && (
             <>
               <div className={over ? "balance-meter over" : "balance-meter"} aria-hidden="true">
-                <div style={{ width: (over ? 100 * totalIncome / totalExpenses : Math.max(0, spent)) + "%" }} />
+                <div style={{ "--fill": fill + "%" } as CSSProperties} />
               </div>
               <span>
                 {home("spent")} <b>{spent}%</b> {home("ofIncome")}

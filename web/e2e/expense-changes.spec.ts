@@ -36,7 +36,7 @@ test("из сравнения расходов открываются опера
       data = { totalExpense: money(amount), items: [{ type: 2, categoryName: "Продукты", categoryId: "food", total: money(amount) }] };
     }
     if (method.name === "ListCategories" && input.kind === 2) data = { categories: [{ id: "food", kind: 2, code: "Продукты", isActive: true }] };
-    if (method.name === "ListTransactions" || method.name === "GetTransactionsTotals") {
+    if (method.name === "ListTransactions") {
       expect(input.categoryIds).toEqual(["food"]);
       expect(input.type).toBe(2);
       expect(input.excludeExtraordinary).toBe(true);
@@ -47,11 +47,10 @@ test("из сравнения расходов открываются опера
       expect(to).toBe(previous ? "2026-02-28T23:00:00.000Z" : "2026-03-28T23:00:00.000Z");
       checked.add(method.name + (previous ? "February" : "March"));
       const amount = money(previous ? 500n : 1750n);
-      if (method.name === "ListTransactions") data = {
+      data = {
         transactions: [{ id: "purchase", type: 2, categoryId: "food", amount, comment: "Mercado", occurredAt: input.dateRange.from }],
         page: { page: 1, totalItems: 1n, totalPages: 1 },
       };
-      else data = { totalExpense: amount };
     }
     const body = Buffer.from(toBinary(method.output, create(method.output, data)));
     const trailer = Buffer.from("grpc-status: 0\r\n");
@@ -69,6 +68,6 @@ test("из сравнения расходов открываются опера
     await page.getByRole("link", { name: /Продукты.*открыть операции/ }).nth(index).click();
     await expect(page.getByText("Mercado")).toBeVisible();
     await expect(page.getByRole("checkbox", { name: "Учитывать разовые операции" })).not.toBeChecked();
-    await expect.poll(() => checked.has("ListTransactions" + month) && checked.has("GetTransactionsTotals" + month)).toBe(true);
+    await expect.poll(() => checked.has("ListTransactions" + month)).toBe(true);
   }
 });
