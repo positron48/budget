@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/positron48/budget/internal/domain"
@@ -24,6 +25,7 @@ type TxRepo interface {
 	Update(ctx context.Context, tx domain.Transaction) (domain.Transaction, error)
 	Delete(ctx context.Context, id string) error
 	Get(ctx context.Context, id string) (domain.Transaction, error)
+	// Amount-sorted pages include the DisplayAmount used for sorting when a target is requested.
 	List(ctx context.Context, tenantID string, filter ListFilter) ([]domain.Transaction, int64, error)
 	Totals(ctx context.Context, tenantID string, filter ListFilter) (totalIncomeMinor int64, totalExpenseMinor int64, baseCurrency string, err error)
 	GetDateRange(ctx context.Context, tenantID string) (earliest, latest time.Time, err error)
@@ -55,6 +57,19 @@ type ListFilter struct {
 	Page                 int
 	PageSize             int
 	Sort                 string // e.g. "occurred_at desc", "amount_numeric asc", "comment asc"
+}
+
+// AmountSortDirection selects the signed journal amount in the display currency,
+// or the tenant currency when the client omits the display currency.
+func (f ListFilter) AmountSortDirection() string {
+	switch strings.ToLower(f.Sort) {
+	case "amount_numeric", "amount_numeric asc":
+		return "ASC"
+	case "amount_numeric desc":
+		return "DESC"
+	default:
+		return ""
+	}
 }
 
 type Service struct {
@@ -136,7 +151,7 @@ func (s *Service) Get(ctx context.Context, id string) (domain.Transaction, error
 
 func (s *Service) List(ctx context.Context, tenantID string, filter ListFilter) ([]domain.Transaction, int64, error) {
 	items, total, err := s.txs.List(ctx, tenantID, filter)
-	if err != nil || filter.TargetCurrencyCode == "" {
+	if err != nil || filter.TargetCurrencyCode == "" || filter.AmountSortDirection() != "" {
 		return items, total, err
 	}
 	converter := transactionfx.New(s.fx)
@@ -184,7 +199,7 @@ func SumTransactionPages(ctx context.Context, repo TxRepo, fx FxRepo, tenantID s
 	currency := target
 	converter := transactionfx.New(fx)
 	filter.TargetCurrencyCode = ""
-	filter.Page, filter.PageSize = 1, 500
+	filter.Page, filter.PageSize, filter.Sort = 1, 500, ""
 	var income, expense int64
 	for {
 		items, total, err := repo.List(ctx, tenantID, filter)

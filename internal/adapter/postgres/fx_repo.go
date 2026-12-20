@@ -101,6 +101,27 @@ func (r *FxRepo) UpsertRate(ctx context.Context, from, to, rateDecimal string, a
 	return row, err
 }
 
+// historicalRatesSQL resolves one FX calendar day. The outer fx row supplies codes, target and day.
+const historicalRatesSQL = `WITH bases AS (
+ SELECT DISTINCT ON (from_currency_code) from_currency_code AS code, rate, as_of
+ FROM fx_rates WHERE provider='cbr' AND to_currency_code='RUB' AND as_of <= fx.day
+ AND (from_currency_code = ANY(fx.codes) OR from_currency_code=fx.target) AND rate > 0
+ ORDER BY from_currency_code, as_of DESC
+), rub_bases AS (
+ SELECT * FROM bases UNION ALL SELECT 'RUB',1::numeric,fx.day
+), candidates AS (
+ SELECT from_currency_code,to_currency_code,rate,as_of,provider
+ FROM fx_rates WHERE from_currency_code=ANY(fx.codes) AND to_currency_code=fx.target AND as_of <= fx.day AND rate > 0
+ UNION ALL
+ SELECT a.code,fx.target,round(a.rate/b.rate,8),LEAST(a.as_of,b.as_of),'cbr'
+ FROM rub_bases a CROSS JOIN rub_bases b WHERE a.code=ANY(fx.codes) AND b.code=fx.target
+ UNION ALL
+ SELECT fx.target,fx.target,1::numeric,fx.day,'identity' WHERE fx.target=ANY(fx.codes)
+)
+SELECT DISTINCT ON (from_currency_code) from_currency_code,to_currency_code,rate,as_of,provider
+FROM candidates WHERE rate > 0
+ORDER BY from_currency_code,as_of DESC,(provider='identity') DESC,(provider='manual') DESC,provider`
+
 // BatchGetRates returns nearest rates for multiple source currencies to the same target as of date
 func (r *FxRepo) BatchGetRates(ctx context.Context, fromCurrencies []string, to string, asOf time.Time) ([]struct {
 	From     string
@@ -111,25 +132,9 @@ func (r *FxRepo) BatchGetRates(ctx context.Context, fromCurrencies []string, to 
 }, error,
 ) {
 	rows, err := r.pool.query(ctx).Query(ctx,
-		`WITH bases AS (
- SELECT DISTINCT ON (from_currency_code) from_currency_code AS code, rate, as_of
- FROM fx_rates WHERE provider='cbr' AND to_currency_code='RUB' AND as_of <= $3::date
- AND (from_currency_code = ANY($1) OR from_currency_code=$2) AND rate > 0
- ORDER BY from_currency_code, as_of DESC
-), rub_bases AS (
- SELECT * FROM bases UNION ALL SELECT 'RUB',1::numeric,$3::date
-), candidates AS (
- SELECT from_currency_code,to_currency_code,rate,as_of,provider
- FROM fx_rates WHERE from_currency_code=ANY($1) AND to_currency_code=$2 AND as_of <= $3::date AND rate > 0
- UNION ALL
- SELECT a.code,$2,round(a.rate/b.rate,8),LEAST(a.as_of,b.as_of),'cbr'
- FROM rub_bases a CROSS JOIN rub_bases b WHERE a.code=ANY($1) AND b.code=$2
- UNION ALL
- SELECT $2,$2,1::numeric,$3::date,'identity' WHERE $2=ANY($1)
-)
-SELECT DISTINCT ON (from_currency_code) from_currency_code,to_currency_code,rate::text,as_of,provider
-FROM candidates WHERE rate > 0
-ORDER BY from_currency_code,as_of DESC,(provider='identity') DESC,(provider='manual') DESC,provider`,
+		`SELECT r.from_currency_code,r.to_currency_code,r.rate::text,r.as_of,r.provider
+		 FROM (SELECT $1::varchar[] AS codes, $2::varchar AS target, $3::date AS day) fx
+		 CROSS JOIN LATERAL (`+historicalRatesSQL+`) r`,
 		fromCurrencies, to, fximport.MoscowDate(asOf),
 	)
 	if err != nil {

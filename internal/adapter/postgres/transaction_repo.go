@@ -91,13 +91,14 @@ const transactionColumns = `t.id,t.tenant_id,t.user_id,t.category_id,t.type::tex
      WHERE ref.tenant_id=t.tenant_id AND ref.refund_of=t.id),0)) ORDER BY p.category_id)
    FROM transaction_category_parts p WHERE p.tenant_id=t.tenant_id AND p.transaction_id=t.id),'[]'::jsonb)`
 
-func scanTransaction(row interface{ Scan(...any) error }) (domain.Transaction, error) {
+func scanTransaction(row interface{ Scan(...any) error }, extra ...any) (domain.Transaction, error) {
 	var t domain.Transaction
 	var amountDec, baseDec string
 	var typ string
 	var fxRate, fxProvider *string
 	var fxAsOf *time.Time
-	err := row.Scan(&t.ID, &t.TenantID, &t.UserID, &t.CategoryID, &typ, &amountDec, &t.Amount.CurrencyCode, &baseDec, &t.BaseAmount.CurrencyCode, &fxRate, &fxProvider, &fxAsOf, &t.OccurredAt, &t.Comment, &t.CreatedAt, &t.IsExtraordinary, &t.AssetAccountID, &t.PaymentOccurrenceID, &t.AssetAccountName, &t.RefundOf, &t.RefundedMinorUnits, &t.SplitVersion, &t.CategoryParts)
+	columns := []any{&t.ID, &t.TenantID, &t.UserID, &t.CategoryID, &typ, &amountDec, &t.Amount.CurrencyCode, &baseDec, &t.BaseAmount.CurrencyCode, &fxRate, &fxProvider, &fxAsOf, &t.OccurredAt, &t.Comment, &t.CreatedAt, &t.IsExtraordinary, &t.AssetAccountID, &t.PaymentOccurrenceID, &t.AssetAccountName, &t.RefundOf, &t.RefundedMinorUnits, &t.SplitVersion, &t.CategoryParts}
+	err := row.Scan(append(columns, extra...)...)
 	if err != nil {
 		return domain.Transaction{}, err
 	}
@@ -167,6 +168,14 @@ func (r *TransactionRepo) List(ctx context.Context, tenantID string, filter txus
 		return nil, 0, err
 	}
 
+	if direction := filter.AmountSortDirection(); direction != "" {
+		items, err := r.listByAmount(ctx, clause, args, filter.TargetCurrencyCode, direction, offset, size)
+		if err != nil {
+			return nil, 0, err
+		}
+		return items, total, nil
+	}
+
 	// OFFSET/LIMIT placeholders
 	offIdx := len(args) + 1
 	limIdx := len(args) + 2
@@ -179,9 +188,6 @@ func (r *TransactionRepo) List(ctx context.Context, tenantID string, filter txus
 			"occurred_at":           "occurred_at",
 			"occurred_at asc":       "occurred_at ASC",
 			"occurred_at desc":      "occurred_at DESC",
-			"amount_numeric":        "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END",
-			"amount_numeric asc":    "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END ASC",
-			"amount_numeric desc":   "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END DESC",
 			"comment":               "comment",
 			"comment asc":           "comment ASC",
 			"comment desc":          "comment DESC",

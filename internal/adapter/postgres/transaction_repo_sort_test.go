@@ -1,6 +1,8 @@
 package postgres
 
 import (
+	"errors"
+	"slices"
 	"testing"
 
 	txusecase "github.com/positron48/budget/internal/usecase/transaction"
@@ -70,110 +72,92 @@ func TestTransactionRepo_DefaultSort(t *testing.T) {
 	}
 }
 
-func TestTransactionRepo_SortFieldMapping(t *testing.T) {
-	// Test that sort fields are properly mapped to database columns
-	sortMappings := map[string]string{
-		"occurred_at":         "occurred_at",
-		"occurred_at asc":     "occurred_at ASC",
-		"occurred_at desc":    "occurred_at DESC",
-		"amount_numeric":      "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END",
-		"amount_numeric asc":  "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END ASC",
-		"amount_numeric desc": "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END DESC",
-		"comment":             "comment",
-		"comment asc":         "comment ASC",
-		"comment desc":        "comment DESC",
-		"type":                "type",
-		"type asc":            "type ASC",
-		"type desc":           "type DESC",
-		"created_at":          "created_at",
-		"created_at asc":      "created_at ASC",
-		"created_at desc":     "created_at DESC",
-		"category_code":         "c.code", // This gets replaced in the actual query
-		"category_code asc":     "c.code ASC",
-		"category_code desc":    "c.code DESC",
-		"is_extraordinary":      "is_extraordinary",
-		"is_extraordinary asc":  "is_extraordinary ASC",
-		"is_extraordinary desc": "is_extraordinary DESC",
+func TestTransactionAmountSort_PG(t *testing.T) {
+	pool, done := withPg(t)
+	defer done()
+	ctx, tenant, user := acceptanceOwner(t, pool)
+	if _, err := pool.DB.Exec(ctx, `INSERT INTO categories(tenant_id,kind,code) VALUES($1,'expense','shop'),($1,'income','salary')`, tenant); err != nil {
+		t.Fatal(err)
 	}
-
-	// This simulates the validation logic from the repository
-	validSortFields := map[string]string{
-		"occurred_at":           "occurred_at",
-		"occurred_at asc":       "occurred_at ASC",
-		"occurred_at desc":      "occurred_at DESC",
-		"amount_numeric":        "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END",
-		"amount_numeric asc":    "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END ASC",
-		"amount_numeric desc":   "CASE WHEN type = 'expense' THEN -amount_numeric ELSE amount_numeric END DESC",
-		"comment":               "comment",
-		"comment asc":           "comment ASC",
-		"comment desc":          "comment DESC",
-		"type":                  "type",
-		"type asc":              "type ASC",
-		"type desc":             "type DESC",
-		"created_at":            "created_at",
-		"created_at asc":        "created_at ASC",
-		"created_at desc":       "created_at DESC",
-		"category_code":         "c.code", // This gets replaced in the actual query
-		"category_code asc":     "c.code ASC",
-		"category_code desc":    "c.code DESC",
-		"is_extraordinary":      "is_extraordinary",
-		"is_extraordinary asc":  "is_extraordinary ASC",
-		"is_extraordinary desc": "is_extraordinary DESC",
+	_, err := pool.DB.Exec(ctx, `INSERT INTO fx_rates(from_currency_code,to_currency_code,rate,as_of,provider) VALUES
+		('EUR','RUB',100,'2025-01-01','cbr'), ('USD','RUB',50,'2025-01-01','cbr'),
+		('USD','RUB',200,'2025-01-02','cbr'), ('USD','RUB',10,'2025-01-03','cbr')`)
+	if err != nil {
+		t.Fatal(err)
 	}
-
-	for input, expected := range sortMappings {
-		if validSort, exists := validSortFields[input]; exists {
-			if validSort != expected {
-				t.Errorf("For input %s, expected %s, got %s", input, expected, validSort)
-			}
-		} else {
-			t.Errorf("Input %s should be valid but was not found", input)
-		}
+	// The USD purchase and refund fall on January 2 on the FX calendar.
+	_, err = pool.DB.Exec(ctx, `INSERT INTO transactions
+		(id,tenant_id,user_id,category_id,comment,type,amount_numeric,currency_code,base_amount_numeric,base_currency_code,fx_rate,occurred_at,refund_of)
+		SELECT ('00000000-0000-0000-0000-' || lpad(n::text,12,'0'))::uuid,$1,$2,c.id,label,data.kind::transaction_type,
+		       amount,data.code,base,'RUB',rate,at::timestamptz,refund::uuid FROM (VALUES
+		(1,'rub','expense',499.99,'RUB',499.99,NULL,'2025-01-01T10:00Z',NULL),
+		(2,'eur','expense',10,'EUR',1000,100,'2025-01-01T10:00Z',NULL),
+		(3,'usd','expense',6,'USD',300,50,'2025-01-01T22:00Z',NULL),
+		(4,'tie','expense',5,'EUR',500,100,'2025-01-01T10:00Z',NULL),
+		(5,'refund','expense',-4,'USD',-200,50,'2025-01-01T22:00Z','00000000-0000-0000-0000-000000000003'),
+		(6,'income','income',6,'EUR',600,100,'2025-01-01T10:00Z',NULL)
+		) AS data(n,label,kind,amount,code,base,rate,at,refund)
+		JOIN categories c ON c.tenant_id=$1 AND c.kind=data.kind::category_kind`, tenant, user)
+	if err != nil {
+		t.Fatal(err)
 	}
-}
-
-func TestTransactionRepo_AmountSortingLogic(t *testing.T) {
-	// Test the logic of amount sorting with expense/income consideration
-	// This simulates what would happen in a real database query
-
-	// Test cases: (type, amount, expected_sort_value)
-	testCases := []struct {
-		txType            string
-		amount            string
-		expectedSortValue string
+	svc := txusecase.NewService(NewTransactionRepo(pool), NewFxRepo(pool), NewTenantRepo(pool), NewCategoryRepo(pool))
+	for _, tc := range []struct {
+		currency, sort string
+		want           []string
 	}{
-		{"income", "1000", "1000"},   // Income 1000 -> sort as 1000
-		{"expense", "1000", "-1000"}, // Expense 1000 -> sort as -1000
-		{"income", "500", "500"},     // Income 500 -> sort as 500
-		{"expense", "500", "-500"},   // Expense 500 -> sort as -500
-		{"income", "2000", "2000"},   // Income 2000 -> sort as 2000
-		{"expense", "2000", "-2000"}, // Expense 2000 -> sort as -2000
+		{"EUR", "amount_numeric asc", []string{"usd", "eur", "rub", "tie", "income", "refund"}},
+		{"EUR", "amount_numeric DESC", []string{"refund", "income", "rub", "tie", "eur", "usd"}},
+		{"RUB", "amount_numeric", []string{"eur", "tie", "rub", "usd", "refund", "income"}},
+		{"", "amount_numeric desc", []string{"income", "refund", "usd", "rub", "tie", "eur"}},
+	} {
+		t.Run(tc.currency+"/"+tc.sort, func(t *testing.T) {
+			var got []string
+			const size = 3 // the equal EUR values straddle two pages
+			for page := 1; page <= 3; page++ {
+				items, total, err := svc.List(ctx, tenant, txusecase.ListFilter{TargetCurrencyCode: tc.currency, Sort: tc.sort, Page: page, PageSize: size})
+				if err != nil || total != int64(len(tc.want)) || len(items) != min(size, len(tc.want)-(page-1)*size) {
+					t.Fatalf("page %d: items %d, total %d, err %v", page, len(items), total, err)
+				}
+				for _, item := range items {
+					got = append(got, item.Comment)
+					if tc.currency == "" && item.DisplayAmount != nil {
+						t.Fatalf("unexpected display amount: %+v", item.DisplayAmount)
+					}
+					if tc.currency == "EUR" {
+						want := map[string]int64{"usd": 1200, "eur": 1000, "rub": 500, "tie": 500, "income": 600, "refund": -800}
+						if item.DisplayAmount == nil || item.DisplayAmount.CurrencyCode != "EUR" || item.DisplayAmount.MinorUnits != want[item.Comment] {
+							t.Fatalf("%s display amount: %+v", item.Comment, item.DisplayAmount)
+						}
+					}
+				}
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Fatalf("got %v, want %v", got, tc.want)
+			}
+		})
 	}
 
-	for _, tc := range testCases {
-		// Simulate the CASE WHEN logic
-		var sortValue string
-		if tc.txType == "expense" {
-			sortValue = "-" + tc.amount
-		} else {
-			sortValue = tc.amount
-		}
-
-		if sortValue != tc.expectedSortValue {
-			t.Errorf("For type=%s, amount=%s: expected sort value %s, got %s",
-				tc.txType, tc.amount, tc.expectedSortValue, sortValue)
-		}
+	if _, err := pool.DB.Exec(ctx, `UPDATE tenants SET default_currency_code='EUR' WHERE id=$1`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	first, _, err := svc.List(ctx, tenant, txusecase.ListFilter{Sort: "amount_numeric asc", PageSize: 1})
+	if err != nil || len(first) != 1 || first[0].Comment != "usd" || first[0].DisplayAmount != nil {
+		t.Fatalf("sort after tenant currency change: %+v, err %v", first, err)
 	}
 
-	// Test that expenses are properly ordered as negative values
-	// This ensures that when sorting by amount ASC, expenses come before incomes
-	// and when sorting by amount DESC, incomes come before expenses
-	expenseAmount := "-1000"
-	incomeAmount := "500"
-
-	// For ASC sorting: -1000 (expense) should come before 500 (income)
-	if expenseAmount >= incomeAmount {
-		t.Errorf("Expense amount %s should be less than income amount %s for proper ASC sorting",
-			expenseAmount, incomeAmount)
+	// A row without an eligible quote prevents global ordering, even outside the requested page.
+	if _, err := pool.DB.Exec(ctx, `UPDATE transactions SET occurred_at='2024-12-01' WHERE tenant_id=$1 AND comment='usd'`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	f := txusecase.ListFilter{TargetCurrencyCode: "EUR", Sort: "amount_numeric asc", Page: 1, PageSize: 1}
+	if _, _, err := svc.List(ctx, tenant, f); !errors.Is(err, txusecase.ErrFxRateNotFound) {
+		t.Fatalf("missing historical rate: %v", err)
+	}
+	search := "income"
+	f.Search = &search
+	items, total, err := svc.List(ctx, tenant, f)
+	if err != nil || total != 1 || len(items) != 1 || items[0].Comment != search {
+		t.Fatalf("filtered amount sort: %+v, total %d, err %v", items, total, err)
 	}
 }
