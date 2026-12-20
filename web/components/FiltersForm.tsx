@@ -30,6 +30,7 @@ function DateInputField({
           ref={inputRef}
           className={`${DATE_INPUT_CLASS} w-full pr-12 date-input`}
           type="date"
+          aria-label={label}
           value={localValue}
           onChange={(e) => setLocalValue(e.target.value)}
           onBlur={(e) => {
@@ -46,6 +47,7 @@ function DateInputField({
         />
         <button
           type="button"
+          aria-label={label}
           onClick={() => {
             if (!inputRef.current) return;
             if (typeof inputRef.current.showPicker === "function") {
@@ -110,8 +112,8 @@ const FiltersForm = memo(function FiltersForm({
   );
 
   return (
-    <div className="rounded-lg border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60 px-4 py-4 space-y-3">
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-3">
+    <div className="mt-3 space-y-3">
+      <div className="journal-fields">
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">{t("type")}</label>
           <Select
@@ -129,6 +131,7 @@ const FiltersForm = memo(function FiltersForm({
         <div className="space-y-1">
           <label className="text-xs font-medium text-muted-foreground">{t("search")}</label>
           <Input
+            aria-label={t("search")}
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
             placeholder={t("searchPlaceholder") as string}

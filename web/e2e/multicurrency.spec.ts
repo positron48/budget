@@ -52,7 +52,7 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
   });
   await page.goto("/");
   await page.setViewportSize({width:1440,height:1000});
-  const stats=page.locator(".card-content").filter({has:page.locator(".text-2xl.font-bold")});
+  const stats=page.locator(".balance-panel .balance-metric");
   await expect(stats).toHaveCount(3);
   for (const card of await stats.all()) {
     const padding=await card.evaluate(el=>{const s=getComputedStyle(el);return [s.paddingTop,s.paddingBottom];});
@@ -63,8 +63,8 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
     expect(await page.locator("header").first().evaluate(el=>el.scrollWidth<=el.clientWidth)).toBe(true);
   }
   await page.setViewportSize({width:1440,height:1000});
-  await page.locator("header summary").filter({hasText:locale==="ru"?"Бюджет":"Budget"}).click();
-  await expect(page.getByRole("link",{name:locale==="ru"?"Отчеты":"Reports",exact:true}).first()).toBeVisible();
+  await expect(page.locator("header nav").getByRole("heading",{name:locale==="ru"?"Бюджет":"Budget", exact:true})).toBeVisible();
+  await expect(page.getByRole("link",{name:locale==="ru"?"Отчёты":"Reports",exact:true}).first()).toBeVisible();
   await page.keyboard.press("Escape");
   await page.screenshot({path:info.outputPath(`home-${locale}.png`),fullPage:true});
   const selector=page.getByRole("combobox",{name:locale==="ru"?"Валюта отображения":"Display currency"});
@@ -117,7 +117,8 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
   await expect(investmentMenu.getByRole("link",{name:locale==="ru"?"Портфель":"Portfolio",exact:true})).not.toHaveAttribute("aria-current","page");
   await investmentMenu.getByRole("link",{name:locale==="ru"?"Портфель":"Portfolio",exact:true}).click();
   await page.screenshot({path:info.outputPath(`investments-${locale}.png`),fullPage:true});
-  await page.getByRole("button",{name:locale==="ru"?"Переключить тему":"Toggle theme"}).click();
+  await page.getByRole("button",{name:locale==="ru"?"Светлая тема":"Light theme"}).click();
+  await expect(page.locator("html")).not.toHaveClass(/dark/);
   await page.screenshot({path:info.outputPath(`investments-${locale}-theme.png`),fullPage:true});
   await page.goto("/investments/calendar");
   await expect.poll(()=>seen.some(q=>q.method==="GetInvestmentForecast"&&q.currency==="USD")).toBe(true);
@@ -128,7 +129,7 @@ for (const locale of ["en", "ru"]) test(`shared display currency ${locale}`, asy
   await page.screenshot({path:info.outputPath(`currency-${locale}-mobile.png`)});
   await page.getByRole("button",{name:locale==="ru"?"Основная навигация":"Main navigation"}).click();
   await expect(page.getByRole("heading",{name:locale==="ru"?"Бюджет":"Budget",exact:true})).toBeVisible();
-  await page.getByRole("link",{name:locale==="ru"?"Главная":"Home",exact:true}).click();
+  await page.getByRole("link",{name:locale==="ru"?"Обзор":"Overview",exact:true}).click();
   for (const route of ["/", "/reports", "/assets", "/investments", "/investments/analytics"]) {
     await page.goto(route);
     await expect(selector).toBeVisible();

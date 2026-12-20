@@ -18,20 +18,20 @@ export default function ThemeToggle() {
     return () => window.removeEventListener(THEME_CHANGED_EVENT, onChange);
   }, []);
 
-  const onToggle = () => setTheme(themeStore.toggle());
-
-  // Avoid hydration mismatch: render a stable placeholder until mounted.
-  const isDark = mounted ? theme === "dark" : true;
-
   return (
-    <button
-      type="button"
-      onClick={onToggle}
-      aria-label={t("toggleTheme")}
-      title={t("toggleTheme")}
-      className="inline-flex items-center justify-center w-9 h-9 rounded-md bg-muted text-muted-foreground hover:text-foreground transition-colors"
-    >
-      <Icon name={isDark ? "sun" : "moon"} size={18} />
-    </button>
+    <div role="group" aria-label={t("toggleTheme")} className="segment">
+      {(["light", "dark"] as const).map((mode) => (
+        <button
+          key={mode}
+          type="button"
+          onClick={() => themeStore.set(mode)}
+          aria-pressed={mounted && theme === mode}
+          aria-label={t(mode)}
+          title={t(mode)}
+        >
+          <Icon name={mode === "light" ? "sun" : "moon"} size={15} />
+        </button>
+      ))}
+    </div>
   );
 }

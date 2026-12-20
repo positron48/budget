@@ -1,14 +1,15 @@
 "use client";
 
 import React, { useState } from "react";
-import { ClientsProvider, useClients } from "@/app/providers";
+import { useAssetTenant } from "@/lib/assets";
+import { useClients } from "@/app/providers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { LoadingSpinner, Icon, Button, ConfirmDialog, useToast } from "@/components";
 
 // enums are numeric in TS output; 2 = EXPENSE, 1 = INCOME
 
-function CategoriesInner() {
+function CategoriesInner({tenant}: {tenant: string}) {
   const { category } = useClients();
   const qc = useQueryClient();
   const t = useTranslations("categories");
@@ -17,11 +18,11 @@ function CategoriesInner() {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const expenseInputRef = React.useRef<HTMLInputElement | null>(null);
   const incomeInputRef = React.useRef<HTMLInputElement | null>(null);
-  const surfaceCard = "border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60";
+  const surfaceCard = "border border-border bg-card";
   
   // Get all categories (both expense and income)
   const { data, error, isLoading } = useQuery({
-    queryKey: ["categories", "all"],
+    queryKey: ["categories", "all", tenant],
     queryFn: async () => {
       const [expenseCategories, incomeCategories] = await Promise.all([
         category.listCategories({ kind: 2, includeInactive: true } as any),
@@ -57,13 +58,13 @@ function CategoriesInner() {
 
   // Create mutations
   const createExpenseMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (code: string) => {
       // Check for duplicates
-      const isDuplicate = expenseCategories.some(cat => cat.code.toLowerCase() === newExpenseCode.toLowerCase());
+      const isDuplicate = expenseCategories.some(cat => cat.code.toLowerCase() === code.toLowerCase());
       if (isDuplicate) {
         throw new Error(t("errDuplicate"));
       }
-      return await category.createCategory({ kind: 2, code: newExpenseCode, isActive: true } as any);
+      return await category.createCategory({ kind: 2, code, isActive: true } as any);
     },
     onSuccess: async () => {
       setNewExpenseCode("");
@@ -74,13 +75,13 @@ function CategoriesInner() {
   });
 
   const createIncomeMut = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (code: string) => {
       // Check for duplicates
-      const isDuplicate = incomeCategories.some(cat => cat.code.toLowerCase() === newIncomeCode.toLowerCase());
+      const isDuplicate = incomeCategories.some(cat => cat.code.toLowerCase() === code.toLowerCase());
       if (isDuplicate) {
         throw new Error(t("errDuplicate"));
       }
-      return await category.createCategory({ kind: 1, code: newIncomeCode, isActive: true } as any);
+      return await category.createCategory({ kind: 1, code, isActive: true } as any);
     },
     onSuccess: async () => {
       setNewIncomeCode("");
@@ -173,13 +174,13 @@ function CategoriesInner() {
   const CategoryCard = ({ c }: { c: any }) => (
     <div
       key={c?.id}
-      className={`group rounded-md border border-border bg-card/70 hover:border-primary/40 transition-all duration-200 ${
+      className={`group hover:bg-secondary/60 transition-colors ${
         !c?.isActive ? "opacity-60" : ""
       }`}
     >
-      <div className="px-3 py-2">
+      <div className="px-1 py-2">
         <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-2 flex-1">
+          <div className="flex min-w-0 items-center space-x-2 flex-1">
             <div
               className={`w-6 h-6 rounded-md flex items-center justify-center ${
                 c?.kind === 2
@@ -247,16 +248,16 @@ function CategoriesInner() {
             </div>
           </div>
           
-          <div className="flex items-center space-x-0.5 opacity-0 group-hover:opacity-100 transition-opacity duration-200">
+          <div className="flex items-center gap-1 text-muted-foreground">
             <button
-              className="h-5 w-5 p-0 text-muted-foreground hover:text-foreground flex items-center justify-center"
+              className="size-8 sm:size-7 rounded-md hover:bg-secondary hover:text-foreground flex items-center justify-center"
               onClick={() => startEdit(c)}
               title={tc("edit")}
             >
-              <Icon name="edit" size={10} />
+              <Icon name="edit" size={14} />
             </button>
             <button
-              className="h-5 w-5 p-0 text-muted-foreground hover:text-[hsl(var(--negative))] flex items-center justify-center"
+              className="size-8 sm:size-7 rounded-md hover:bg-secondary hover:text-[hsl(var(--negative))] flex items-center justify-center"
               onClick={() => setDeleteTargetId(c?.id)}
               title={tc("delete")}
               disabled={deleteMut.isPending}
@@ -264,11 +265,11 @@ function CategoriesInner() {
               {deleteMut.isPending ? (
                 <div className="w-2.5 h-2.5 border border-muted-foreground/60 border-t-transparent rounded-full animate-spin" />
               ) : (
-                <Icon name="trash" size={10} />
+                <Icon name="trash" size={14} />
               )}
             </button>
             <button
-              className="h-5 w-5 p-0 text-muted-foreground hover:text-[hsl(var(--positive))] flex items-center justify-center"
+              className="size-8 sm:size-7 rounded-md hover:bg-secondary hover:text-[hsl(var(--positive))] flex items-center justify-center"
               onClick={() => toggleActiveMut.mutate({ id: c.id, isActive: !c.isActive })}
               disabled={toggleActiveMut.isPending}
               title={c?.isActive ? t("deactivate") : t("activate")}
@@ -276,7 +277,7 @@ function CategoriesInner() {
               {toggleActiveMut.isPending ? (
                 <div className="w-2.5 h-2.5 border border-muted-foreground/60 border-t-transparent rounded-full animate-spin" />
               ) : (
-                <Icon name={c?.isActive ? "eye-off" : "eye"} size={10} />
+                <Icon name={c?.isActive ? "eye-off" : "eye"} size={14} />
               )}
             </button>
           </div>
@@ -311,8 +312,8 @@ function CategoriesInner() {
     const handleSubmit = (e: React.FormEvent) => {
       e.preventDefault();
       if (localCode.trim()) {
-        setCode(localCode);
-        mutation.mutate();
+        setCode(localCode.trim());
+        mutation.mutate(localCode.trim());
       }
     };
 
@@ -334,11 +335,7 @@ function CategoriesInner() {
             <Button
               type="submit"
               loading={mutation.isPending}
-              className={`px-2 py-1.5 text-xs font-medium ${
-                kind === 2
-                  ? "bg-[hsl(var(--negative))] hover:bg-[hsl(var(--negative)/0.85)] text-[hsl(var(--negative-foreground))]"
-                  : "bg-[hsl(var(--positive))] hover:bg-[hsl(var(--positive)/0.85)] text-[hsl(var(--positive-foreground))]"
-              }`}
+              className="px-3 text-xs"
               disabled={!localCode.trim()}
               onMouseDown={(e: any) => e.preventDefault()}
             >
@@ -372,10 +369,10 @@ function CategoriesInner() {
     emptyDescription: string;
     quickAddForm: React.ReactNode;
   }) => (
-    <div className="space-y-3">
+    <div className="card space-y-3 p-4 sm:p-5">
       <div className="flex items-center space-x-2">
         <div className={`w-6 h-6 rounded-md flex items-center justify-center ${iconColor}`}>
-          <Icon name={icon} size={14} className="text-white" />
+          <Icon name={icon} size={14} className="text-card" />
         </div>
         <div>
           <h2 className="text-base font-semibold text-foreground">{title}</h2>
@@ -385,7 +382,7 @@ function CategoriesInner() {
         </div>
       </div>
       
-      <div className="space-y-1">
+      <div className="divide-y divide-border">
         {categories.length === 0 ? (
           <div className={`${surfaceCard} text-center p-4`}>
             <div className="w-8 h-8 mx-auto mb-2 rounded-full bg-[hsl(var(--muted)/0.6)] flex items-center justify-center">
@@ -409,10 +406,7 @@ function CategoriesInner() {
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-4">
         {/* Header */}
-        <div className="mb-6">
-          <h1 className="text-xl font-bold text-foreground mb-1">
-            {t("title")}
-          </h1>
+        <div className="mb-4">
           <p className="text-sm text-muted-foreground">
             {t("description")}
           </p>
@@ -435,7 +429,7 @@ function CategoriesInner() {
         )}
 
         {!isLoading && !error && (
-          <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
             {/* Expense Categories */}
             <CategorySection
               title={t("expenseCategories")}
@@ -490,11 +484,6 @@ function CategoriesInner() {
 }
 
 export default function CategoriesPage() {
-  return (
-    <ClientsProvider>
-      <CategoriesInner />
-    </ClientsProvider>
-  );
+  const tenant = useAssetTenant();
+  return tenant ? <CategoriesInner key={tenant} tenant={tenant} /> : null;
 }
-
-

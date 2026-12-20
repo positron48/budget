@@ -3,10 +3,10 @@
 import { FormEvent, useMemo, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ClientsProvider, useClients } from "@/app/providers";
+import { useClients } from "@/app/providers";
 import { Button, Card, CardContent, ConfirmDialog, Icon, Modal } from "@/components";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
-import { assetAmountInput, parseAssetAmount, assetMoney, localAssetTime } from "@/lib/assets";
+import { assetAmountInput, parseAssetAmount, assetMoney, localAssetTime, useAssetTenant } from "@/lib/assets";
 
 const CURRENCIES = ["RUB", "USD", "EUR", "GBP", "KZT", "CNY", "TRY", "GEL", "AMD", "RSD"];
 const QUICK_CURRENCIES = ["RUB", "USD", "EUR"];
@@ -71,7 +71,7 @@ function displayRate(exchange: any) {
   return { from: fromCurrency, to: toCurrency, rate: String(toAmount / fromAmount) };
 }
 
-function CurrencyExchangesInner() {
+function CurrencyExchangesInner({tenant}: {tenant: string}) {
   const { currencyExchange } = useClients();
   const t = useTranslations("currencyExchanges");
   const tc = useTranslations("common");
@@ -96,7 +96,7 @@ function CurrencyExchangesInner() {
 
   const request = useMemo(() => ({ page: { page, pageSize } }), [page]);
   const { data, isLoading, error } = useQuery({
-    queryKey: ["currency-exchanges", request],
+    queryKey: ["currency-exchanges", tenant, request],
     queryFn: async () => await currencyExchange.listCurrencyExchanges(request as any),
     retry: false,
     refetchOnWindowFocus: false,
@@ -190,10 +190,9 @@ function CurrencyExchangesInner() {
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
             <p className="mt-1 text-muted-foreground">{t("description")}</p>
           </div>
           <Button icon="plus" onClick={openCreate}>{t("create")}</Button>
@@ -248,13 +247,13 @@ function CurrencyExchangesInner() {
                           <td className="whitespace-nowrap px-4 py-3 text-sm text-muted-foreground">
                             {date && new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date)}
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold">
+                          <td className="money whitespace-nowrap px-4 py-3 text-right text-sm font-medium">
                             {assetMoney(exchange.fromAmount?.minorUnits ?? 0n, exchange.fromAmount?.currencyCode, locale)}
                           </td>
                           <td className="py-3 text-center">
                             <Icon name="arrow-right" size={16} className="text-muted-foreground" />
                           </td>
-                          <td className="whitespace-nowrap px-4 py-3 text-right text-sm font-semibold">
+                          <td className="money whitespace-nowrap px-4 py-3 text-right text-sm font-medium">
                             {assetMoney(exchange.toAmount?.minorUnits ?? 0n, exchange.toAmount?.currencyCode, locale)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-primary">
@@ -371,5 +370,6 @@ function CurrencyExchangesInner() {
 }
 
 export default function CurrencyExchangesPage() {
-  return <ClientsProvider><CurrencyExchangesInner /></ClientsProvider>;
+  const tenant = useAssetTenant();
+  return tenant ? <CurrencyExchangesInner key={tenant} tenant={tenant} /> : null;
 }

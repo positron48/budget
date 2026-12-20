@@ -81,7 +81,7 @@ export default function Modal({ open, title, onClose, children, footer, maxWidth
         aria-modal="true"
         aria-labelledby={title ? titleId : undefined}
         tabIndex={-1}
-        className={`relative w-full ${maxWidthClass} rounded-lg bg-[hsl(var(--card))] text-foreground border border-border shadow-2xl overflow-hidden animate-in`}
+        className={`relative flex flex-col max-h-[calc(100dvh-1.5rem)] w-full ${maxWidthClass} rounded-xl bg-[hsl(var(--card))] text-foreground border border-border shadow-2xl overflow-hidden animate-in`}
       >
         <div className="px-4 sm:px-5 py-3 border-b border-border flex items-center justify-between bg-[hsl(var(--card))]">
           <h3 id={titleId} className="text-lg font-semibold">{title}</h3>
@@ -93,12 +93,12 @@ export default function Modal({ open, title, onClose, children, footer, maxWidth
             <Icon name="close" size={16} />
           </button>
         </div>
-        <div className="px-4 sm:px-5 py-3 max-h-[75vh] overflow-y-auto">
+        <div className="px-4 sm:px-5 py-3 min-h-0 overflow-y-auto">
           {children}
         </div>
         {footer && (
           <div className="px-4 sm:px-5 py-3 border-t border-border bg-[hsl(var(--card))]">
-            <div className="flex items-center justify-end gap-2">{footer}</div>
+            <div className="flex flex-wrap items-center justify-end gap-2">{footer}</div>
           </div>
         )}
       </div>

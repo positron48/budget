@@ -11,13 +11,13 @@ interface SortableHeaderProps {
   defaultDirection?: SortDirection; // Direction for first click
 }
 
-export function SortableHeader({ 
-  children, 
-  field, 
-  currentSort, 
-  onSort, 
+export function SortableHeader({
+  children,
+  field,
+  currentSort,
+  onSort,
   className = "",
-  defaultDirection = "desc" // Default fallback
+  defaultDirection = "desc", // Default fallback
 }: SortableHeaderProps) {
   const getCurrentDirection = (): SortDirection => {
     if (currentSort === `${field} asc`) return "asc";
@@ -28,7 +28,7 @@ export function SortableHeader({
   const handleClick = () => {
     const currentDirection = getCurrentDirection();
     let newDirection: SortDirection;
-    
+
     if (currentDirection === null) {
       // First click: use field-specific default direction
       newDirection = defaultDirection;
@@ -39,18 +39,20 @@ export function SortableHeader({
       // Third click: remove sorting (reset to default sort)
       newDirection = null;
     }
-    
+
     onSort(field, newDirection);
   };
 
   const currentDirection = getCurrentDirection();
 
   return (
-    <th 
+    <th
       className={`px-4 py-3 text-left text-xs font-medium text-muted-foreground uppercase tracking-wider cursor-pointer hover:bg-secondary/40 transition-colors duration-200 ${className}`}
+      scope="col"
       onClick={handleClick}
+      aria-sort={currentDirection === "asc" ? "ascending" : currentDirection === "desc" ? "descending" : "none"}
     >
-      <div className="flex items-center space-x-1">
+      <button type="button" className="flex w-full items-center gap-1">
         <span>{children}</span>
         <div className="flex flex-col">
           {currentDirection === "asc" ? (
@@ -64,7 +66,7 @@ export function SortableHeader({
             </div>
           )}
         </div>
-      </div>
+      </button>
     </th>
   );
 }

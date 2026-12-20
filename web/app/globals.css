@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./theme.css";
+@import "./terminal.css";
 
 /* Use class-based dark mode (.dark on <html>) instead of prefers-color-scheme,
    so the in-app theme toggle drives all dark: utilities. */
@@ -25,8 +26,8 @@
   --color-border: hsl(var(--border));
   --color-input: hsl(var(--input));
   --color-ring: hsl(var(--ring));
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --font-sans: "Onest Variable", system-ui, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
 }
 
 
@@ -37,8 +38,11 @@
 body {
   background: hsl(var(--background));
   color: hsl(var(--foreground));
-  font-family: var(--font-sans), system-ui, sans-serif;
-  line-height: 1.6;
+  font-family: "Onest Variable", system-ui, sans-serif;
+  font-size: 14px;
+  font-weight: 450;
+  letter-spacing: -.014em;
+  line-height: 1.45;
   min-height: 100vh;
 }
 
@@ -79,11 +83,11 @@ select.input:focus-visible {
 }
 
 .btn-primary {
-  @apply bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md;
+  @apply bg-[hsl(var(--lime))] text-[#18250e] font-semibold hover:brightness-95;
 }
 
 .btn-secondary {
-  @apply bg-secondary text-secondary-foreground hover:bg-secondary/80 shadow-sm hover:shadow-md;
+  @apply bg-secondary text-secondary-foreground hover:bg-accent;
 }
 
 .btn-destructive {
@@ -91,7 +95,7 @@ select.input:focus-visible {
 }
 
 .btn-outline {
-  @apply border border-input bg-background hover:bg-accent hover:text-accent-foreground shadow-sm hover:shadow-md;
+  @apply border border-input bg-card hover:bg-secondary hover:text-accent-foreground;
 }
 
 .btn-ghost {
@@ -103,7 +107,7 @@ select.input:focus-visible {
 }
 
 .btn-md {
-  @apply h-10 px-4 py-2;
+  @apply h-9 px-3.5 py-2 text-[13px];
 }
 
 .btn-lg {
@@ -112,7 +116,7 @@ select.input:focus-visible {
 
 /* Input styles */
 .input {
-  @apply flex h-10 w-full rounded-md border border-border bg-secondary px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-background disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-200 shadow-sm;
+  @apply flex h-9 min-w-0 w-full rounded-md border border-border bg-card px-3 py-2 text-sm file:border-0 file:bg-transparent file:text-sm file:font-medium placeholder:text-muted-foreground focus:outline-none focus:border-primary focus:bg-card disabled:cursor-not-allowed disabled:opacity-50 transition-colors duration-200;
 }
 
 /* Remove Tailwind ring shadow if any utility sneaks in */
@@ -138,15 +142,15 @@ input.date-input::-webkit-calendar-picker-indicator {
 
 /* Card styles */
 .card {
-  @apply rounded-lg border bg-card text-card-foreground shadow-sm;
+  @apply rounded-[11px] border bg-card text-card-foreground shadow-[0_1px_3px_#1e2b4506] min-w-0;
 }
 
 .card-header {
-  @apply flex flex-col space-y-1.5 p-6;
+  @apply flex flex-col space-y-1 p-4 sm:p-5 pb-3 sm:pb-3;
 }
 
 .card-title {
-  @apply text-2xl font-semibold leading-none tracking-tight;
+  @apply text-[17px] font-semibold leading-tight tracking-[-.035em];
 }
 
 .card-description {
@@ -154,11 +158,11 @@ input.date-input::-webkit-calendar-picker-indicator {
 }
 
 .card-content {
-  @apply px-6 pb-6;
+  @apply px-4 pb-4 sm:px-5 sm:pb-5;
 }
 
 :where(.card-content:first-child) {
-  padding-top: 1.5rem;
+  padding-top: var(--panel-padding);
 }
 
 .card-footer {
@@ -220,15 +224,15 @@ input.date-input::-webkit-calendar-picker-indicator {
 /* Savings: original-currency balances stay prominent; valuations carry their dates. */
 .asset-total-panel {
   border: 1px solid hsl(var(--border));
-  border-radius: 1rem;
-  padding: 1.75rem;
-  background: linear-gradient(120deg, hsl(var(--primary) / .075), hsl(var(--card)) 64%);
+  border-radius: 11px;
+  padding: var(--panel-padding);
+  background: hsl(var(--card));
 }
 .asset-account-card {
   display: flex;
   flex-direction: column;
   border: 1px solid hsl(var(--border));
-  border-radius: .875rem;
+  border-radius: 11px;
   padding: 1.25rem;
   background: hsl(var(--card));
   transition: border-color .18s, box-shadow .18s;
@@ -239,11 +243,11 @@ input.date-input::-webkit-calendar-picker-indicator {
 .asset-kind-deposit { color: hsl(var(--chart-cool-4)); background: hsl(var(--chart-cool-4) / .1); }
 .asset-kind-investment { color: hsl(var(--chart-cool-3)); background: hsl(var(--chart-cool-3) / .1); }
 .asset-kind-property { color: hsl(var(--chart-cool-2)); background: hsl(var(--chart-cool-2) / .1); }
-.asset-summary { display: flex; align-items: center; gap: .75rem; text-align: left; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: .875rem; background: hsl(var(--card)); cursor: pointer; }
+.asset-summary { display: flex; align-items: center; gap: .75rem; text-align: left; padding: 1rem; border: 1px solid hsl(var(--border)); border-radius: 11px; background: hsl(var(--card)); cursor: pointer; }
 .asset-summary:hover, .asset-summary-selected { border-color: hsl(var(--primary) / .6); background: hsl(var(--primary) / .04); }
 .asset-tag { display: inline-block; border-radius: .4rem; padding: .2rem .5rem; font-size: .75rem; color: hsl(var(--muted-foreground)); background: hsl(var(--secondary)); }
 .asset-empty { display: flex; flex-direction: column; align-items: center; text-align: center; padding: 3.5rem 1.5rem; border: 1px dashed hsl(var(--border)); border-radius: 1rem; }
-.asset-history-list { overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: .875rem; background: hsl(var(--card)); }
+.asset-history-list { overflow: hidden; border: 1px solid hsl(var(--border)); border-radius: 11px; background: hsl(var(--card)); }
 .asset-history-row { display: flex; align-items: flex-start; gap: .875rem; padding: 1rem 1.25rem; }
 .asset-history-row + .asset-history-row { border-top: 1px solid hsl(var(--border)); }
 .asset-history-icon { display: flex; flex: 0 0 auto; align-items: center; justify-content: center; width: 2.25rem; height: 2.25rem; border-radius: 50%; color: hsl(var(--primary)); background: hsl(var(--primary) / .08); }

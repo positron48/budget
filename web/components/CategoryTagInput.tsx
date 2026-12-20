@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import Icon from "./Icon";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 
 interface Category {
   id: string;
@@ -25,6 +25,7 @@ export default function CategoryTagInput({
   placeholder,
   className = ""
 }: CategoryTagInputProps) {
+  const locale = useLocale();
   const t = useTranslations("transactions");
   const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState("");
@@ -74,8 +75,8 @@ export default function CategoryTagInput({
 
   const getCategoryName = (cat: Category) => {
     if (cat.translations) {
-      const ruTranslation = cat.translations.find(t => t.locale === 'ru');
-      if (ruTranslation) return ruTranslation.name;
+      const translation = cat.translations.find(item => item.locale === locale);
+      if (translation) return translation.name;
       const enTranslation = cat.translations.find(t => t.locale === 'en');
       if (enTranslation) return enTranslation.name;
       if (cat.translations.length > 0) return cat.translations[0].name;
@@ -136,16 +137,17 @@ export default function CategoryTagInput({
   };
 
   return (
-    <div className={`relative ${className}`} ref={dropdownRef} style={{ zIndex: 9999999 }}>
-      <div className="w-full min-h-[40px] px-3 py-2 border border-border rounded-lg bg-secondary/60 text-foreground focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-transparent transition-all duration-200 text-sm">
+    <div className={`relative ${className}`} ref={dropdownRef}>
+      <div className="w-full min-h-9 px-3 py-1.5 border border-border rounded-md bg-card text-foreground focus-within:ring-2 focus-within:ring-primary/40 focus-within:border-transparent transition-all duration-200 text-sm">
         <div className="flex items-center flex-wrap gap-1">
           {selectedCategories.map(cat => (
             <span
               key={cat.id}
-              className="inline-flex items-center px-2 py-1 text-xs font-medium bg-[hsl(var(--primary)/0.15)] text-[hsl(var(--primary))]"
+              className="inline-flex max-w-full items-center rounded-md px-2 py-1 text-xs font-medium bg-[hsl(var(--primary)/0.15)] text-[hsl(var(--primary))]"
             >
-              {getCategoryName(cat)}
+              <span className="truncate">{getCategoryName(cat)}</span>
               <button
+                type="button" aria-label={t("clearCategory") + " · " + getCategoryName(cat)}
                 onClick={() => removeCategory(cat.id)}
                 className="ml-1 hover:text-foreground w-4 h-4 flex items-center justify-center"
               >
@@ -156,6 +158,7 @@ export default function CategoryTagInput({
           <input
             ref={inputRef}
             type="text"
+            aria-label={t("category")}
             value={inputValue}
             onChange={(e) => handleInputChange(e.target.value)}
             onKeyDown={handleInputKeyDown}
@@ -164,7 +167,7 @@ export default function CategoryTagInput({
               updateDropdownPosition();
             }}
             placeholder={selectedCategories.length === 0 ? resolvedPlaceholder : ""}
-            className="flex-1 min-w-[120px] bg-transparent outline-none placeholder:text-muted-foreground"
+            className="flex-1 min-w-[60px] bg-transparent outline-none placeholder:text-muted-foreground"
             autoComplete="off"
           />
         </div>
@@ -176,11 +179,11 @@ export default function CategoryTagInput({
           className="fixed border border-border shadow-xl max-h-60 overflow-hidden rounded-lg backdrop-blur supports-[backdrop-filter]:bg-card/70"
           style={{
             backgroundColor: "hsl(var(--card) / 0.95)",
-            zIndex: 9999999,
+            zIndex: 70,
             top: dropdownPosition.top,
             left: dropdownPosition.left,
             width: dropdownPosition.width || "auto",
-            minWidth: "200px",
+            maxWidth: "calc(100vw - 24px)",
           }}
           onClick={(e) => e.stopPropagation()}
         >
@@ -197,7 +200,7 @@ export default function CategoryTagInput({
                 >
                   <div className="flex-1">
                     <div className="text-sm font-medium text-foreground">
-                      {getCategoryName(cat)}
+                      <span className="truncate">{getCategoryName(cat)}</span>
                     </div>
                     {cat.code !== getCategoryName(cat) && (
                       <div className="text-xs text-muted-foreground">

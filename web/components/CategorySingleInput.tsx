@@ -60,7 +60,7 @@ export default function CategorySingleInput({
     return categories.filter(c =>
       getCategoryDisplayName(c, locale).toLowerCase().includes(term) || c.code.toLowerCase().includes(term)
     );
-  }, [categories, searchTerm]);
+  }, [categories, searchTerm, locale]);
 
   const updateDropdownPosition = () => {
     if (!containerRef.current) return;

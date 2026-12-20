@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
-import { ClientsProvider, useClients } from "@/app/providers";
+import { useClients } from "@/app/providers";
 import { Button, Icon, ConfirmDialog, Protected } from "@/components";
 import type {
   AssetAccount,
@@ -598,9 +598,7 @@ function AssetAccountDetail() {
 export default function AssetAccountPage() {
   return (
     <Protected>
-      <ClientsProvider>
-        <AssetAccountDetail />
-      </ClientsProvider>
+      <AssetAccountDetail />
     </Protected>
   );
 }

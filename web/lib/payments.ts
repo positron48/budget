@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
+import { refreshTransactionViews } from "./transaction-queries";
 export function localPaymentMonth(now = new Date()) {
   return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
 }
@@ -26,17 +27,6 @@ export function usePaymentMonth() {
 export function useRefreshPayments() {
   const qc = useQueryClient();
   return async () => {
-    await Promise.all(
-      [
-        "payments",
-        "transactions",
-        "transactionsTotals",
-        "assets",
-        "dashboard-monthly",
-        "dashboard-recent",
-        "monthly",
-        "summary",
-      ].map((key) => qc.invalidateQueries({ queryKey: [key] })),
-    );
+    await refreshTransactionViews(qc);
   };
 }

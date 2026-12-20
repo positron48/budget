@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import "@fontsource-variable/onest";
 import "./globals.css";
 import Protected from "@/components/Protected";
 import HeaderNav from "@/components/HeaderNav";
@@ -7,16 +7,6 @@ import { ClientsProvider } from "./providers";
 import { ToastProvider } from "@/components/Toast";
 import { NextIntlClientProvider } from "next-intl";
 import { cookies } from "next/headers";
-
-const geistSans = Geist({
-  variable: "--font-geist-sans",
-  subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
-});
 
 const titles: Record<string, string> = {
   en: "Budget Manager — Personal Finance Management",
@@ -52,13 +42,13 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   const messages = (await import(`../i18n/${locale}.json`)).default as any;
   return (
     <html lang={locale} className={`h-full${theme === "dark" ? " dark" : ""}`}>
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased min-h-full bg-background text-foreground`}>
+      <body className="antialiased min-h-full bg-background text-foreground">
         <NextIntlClientProvider messages={messages} locale={locale}>
           <ClientsProvider>
             <ToastProvider>
-              <div className="min-h-screen flex flex-col">
+              <div className="app-shell">
                 <HeaderNav investmentsEnabled={process.env.INVESTMENTS_ENABLED === "true"} />
-                <main className="flex-1">
+                <main className="app-content">
                   <Protected>{children}</Protected>
                 </main>
               </div>

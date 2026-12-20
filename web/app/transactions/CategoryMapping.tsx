@@ -42,7 +42,7 @@ export default function CategoryMapping({ missingNames, allCategories, suggested
           <div key={name} className="flex items-center gap-2">
             <div className="w-56 truncate" title={name}>{name}</div>
             <select
-              className="min-w-[240px] border rounded px-2 py-1 bg-white dark:bg-slate-700"
+              className="min-w-[240px] border rounded px-2 py-1 bg-card"
               value={map[name.toLowerCase()] || ""}
               onChange={(e) => setMap((m) => ({ ...m, [name.toLowerCase()]: e.target.value }))}
             >

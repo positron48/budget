@@ -30,9 +30,9 @@ export default function PaymentsOverview() {
     refetchOnWindowFocus: true,
   });
   return (
-    <section className="rounded-xl border border-border bg-card p-4 space-y-3">
-      <div className="flex flex-wrap justify-between gap-2">
-        <h2 className="text-base font-semibold">{t("remainingThisMonth")}</h2>
+    <section className="card payment-overview space-y-3">
+      <div className="panel-heading flex-wrap">
+        <h2 className="text-[17px] font-semibold">{t("remainingThisMonth")}</h2>
         <Link
           className="text-sm font-medium text-primary hover:underline"
           href={`/payments?month=${month}`}

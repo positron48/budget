@@ -9,6 +9,7 @@ import { useClients } from "@/app/providers";
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { Icon, CategorySingleInput } from "@/components";
 import { useTransactionAccounts } from "@/lib/transaction-accounts";
+import { refreshTransactionViews } from "@/lib/transaction-queries";
 import { parseAssetAmount, localAssetTime } from "@/lib/assets";
 import { useTranslations } from "next-intl";
 
@@ -95,9 +96,7 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
       else payload.assetAccountId = v.assetAccountId || "";
       payload.requestKey = requestKey.current;
       await transaction.createTransaction(payload as any);
-      qc.invalidateQueries({ queryKey: ["payments"] });
-      qc.invalidateQueries({ queryKey: ["transactions"] });
-      qc.invalidateQueries({ queryKey: ["assets"] });
+      void refreshTransactionViews(qc);
       requestKey.current = crypto.randomUUID();
   }, [transaction, qc, amountInput]);
 

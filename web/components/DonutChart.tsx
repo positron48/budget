@@ -1,17 +1,19 @@
 "use client";
 
-import React, { useMemo, useRef, useState } from "react";
-import { chartPalettes, themeColors } from "@/lib/theme/colors";
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { chartPalettes } from "@/lib/theme/colors";
 
 export type DonutDatum = {
   label: string;
   value: number;
   color?: string;
+  href?: string;
 };
 
 interface DonutChartProps {
   data: DonutDatum[];
-  size?: number; // svg width/height
+  size?: number;
   strokeWidth?: number;
   centerLabel?: string;
   centerSubLabel?: string;
@@ -22,285 +24,175 @@ interface DonutChartProps {
 export default function DonutChart({
   data,
   size = 220,
-  strokeWidth = 22,
+  strokeWidth,
   centerLabel,
   centerSubLabel,
   className = "",
-  valueFormatter,
+  valueFormatter = String,
 }: DonutChartProps) {
-  const hoverGrow = 6;
-  const margin = 6;
-  const maxStroke = strokeWidth + hoverGrow;
-  const radius = (size - maxStroke - margin * 2) / 2;
-  const circumference = 2 * Math.PI * radius;
-  // Рассчитываем горизонтальный padding для подписей (только слева и справа)
-  // labelColumnOffset = radius + strokeWidth/2 + size*0.4
-  // Максимальное расстояние от центра до конца текста = labelColumnOffset + labelOffset (10) + текст (~150px)
-  const labelColumnOffset = radius + strokeWidth / 2 + size * 0.4;
-  const labelOffset = 10;
-  const estimatedTextWidth = 150; // примерная максимальная ширина текста с процентом
-  // Горизонтальный padding нужен только для подписей слева и справа
-  // Центр находится в (size/2 + horizontalPadding, size/2)
-  // Нужно: size/2 + horizontalPadding >= labelColumnOffset + labelOffset + estimatedTextWidth
-  // horizontalPadding >= labelColumnOffset + labelOffset + estimatedTextWidth - size/2
-  const horizontalPadding = Math.max(40, labelColumnOffset + labelOffset + estimatedTextWidth - size / 2);
-  const verticalPadding = 20; // минимальный вертикальный padding
-  const canvasWidth = size + horizontalPadding * 2;
-  const canvasHeight = size + verticalPadding * 2;
-  const centerX = size / 2 + horizontalPadding;
-  const centerY = size / 2 + verticalPadding;
-  const containerRef = useRef<HTMLDivElement>(null);
-  const [hovered, setHovered] = useState<number | null>(null);
-  const [tooltip, setTooltip] = useState<{ x: number; y: number; text: string } | null>(null);
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
-
-  const palette = chartPalettes.mixed;
-
-  const processed = useMemo(() => {
-    const total = data.reduce((s, d) => s + Math.max(0, d.value), 0);
-    let offset = 0;
-    let startAngle = 0; // radians
-    const segments = data.map((d, i) => {
-      const value = Math.max(0, d.value);
-      const frac = total > 0 ? value / total : 0;
-      const length = frac * circumference;
-      const angle = frac * Math.PI * 2;
-      const endAngle = startAngle + angle;
-      const seg = {
-        label: d.label,
-        value,
-        frac,
-        length,
-        dasharray: `${length} ${circumference - length}`,
-        dashoffset: circumference - offset,
-        color: d.color || palette[i % palette.length],
-        startAngle,
-        endAngle,
-        midAngle: startAngle + angle / 2,
-      };
-      offset += length;
-      startAngle = endAngle;
-      return seg;
+  const box = useRef<HTMLDivElement>(null);
+  const [width, setWidth] = useState(540);
+  const [hover, setHover] = useState<number>();
+  const [selected, setSelected] = useState<number>();
+  useEffect(() => {
+    const node = box.current;
+    if (!node || typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 0) setWidth(entry.contentRect.width);
     });
-    return { total, segments };
-  }, [data, circumference, palette]);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
-  const outerR = radius + strokeWidth / 2; // outer bound for wedge
-  const START_ANGLE = (3 * Math.PI) / 4;
-  const toXY = (r: number, angle: number) => {
-    const shifted = angle - START_ANGLE;
-    return { x: Math.cos(shifted) * r, y: Math.sin(shifted) * r };
-  };
-  const arcPath = (a0: number, a1: number, r: number) => {
-    const p0 = toXY(r, a0);
-    const p1 = toXY(r, a1);
-    const large = a1 - a0 > Math.PI ? 1 : 0;
-    return `M 0 0 L ${p0.x.toFixed(3)} ${p0.y.toFixed(3)} A ${r} ${r} 0 ${large} 1 ${p1.x.toFixed(3)} ${p1.y.toFixed(3)} Z`;
-  };
-  const connectorLead = Math.max(14, size * 0.06);
-  const minLabelGap = 18;
-
-  type CalloutLayout = {
-    idx: number;
-    direction: 1 | -1;
-    connectorStart: { x: number; y: number };
-    radialPoint: { x: number; y: number };
-    labelX: number;
-    baseY: number;
-    adjustedY: number;
-  };
-
-  const getTooltipText = (segmentIndex: number) => {
-    const seg = processed.segments[segmentIndex];
-    const formattedValue = valueFormatter ? valueFormatter(seg.value) : String(seg.value);
-    const percent = Math.round((seg.frac || 0) * 100);
-    return `${seg.label}: ${formattedValue} (${percent}%)`;
-  };
-
-  const showTooltip = (segmentIndex: number, event: React.MouseEvent<Element, MouseEvent>) => {
-    setHovered(segmentIndex);
-    const rect = containerRef.current?.getBoundingClientRect();
-    const x = event.clientX - (rect?.left || 0);
-    const y = event.clientY - (rect?.top || 0);
-    setTooltip({ x, y, text: getTooltipText(segmentIndex) });
-  };
-
-  const moveTooltip = (event: React.MouseEvent<Element, MouseEvent>) => {
-    if (!tooltip) return;
-    const rect = containerRef.current?.getBoundingClientRect();
-    const x = event.clientX - (rect?.left || 0);
-    const y = event.clientY - (rect?.top || 0);
-    setTooltip((prev) => (prev ? { ...prev, x, y } : prev));
-  };
-
-  const clearTooltip = () => {
-    setHovered(null);
-    setTooltip(null);
-  };
-
-  const calloutLayout = useMemo(() => {
-    const base = processed.segments.map((s, idx) => {
-      const connectorStart = toXY(radius + strokeWidth / 2, s.midAngle);
-      const radialPoint = toXY(radius + strokeWidth / 2 + connectorLead, s.midAngle);
-      const direction = radialPoint.x >= 0 ? 1 : -1;
-      const columnX = direction === 1 ? labelColumnOffset : -labelColumnOffset;
-      return {
-        idx,
-        direction: direction as 1 | -1,
-        connectorStart,
-        radialPoint,
-        labelX: columnX,
-        baseY: radialPoint.y,
-        adjustedY: radialPoint.y,
+  const total = data.reduce((sum, item) => sum + Math.max(0, item.value), 0);
+  const compact = width < 505;
+  const radius = Math.min(size / 2, width * 0.19);
+  const stroke = strokeWidth ?? radius * 0.24;
+  const r = radius - stroke / 2;
+  const lead = compact ? 8 : 13;
+  const dot = radius + lead + Math.min(width * 0.045, 31);
+  const step = compact ? 40 : 32;
+  const cx = width / 2;
+  let start = -Math.PI * 0.75;
+  const parts = data
+    .filter((item) => item.value > 0)
+    .map((item, index) => {
+      const fraction = item.value / total;
+      const angle = 2 * Math.PI * fraction;
+      const mid = start + angle / 2;
+      const side = Math.cos(mid) >= 0 ? 1 : -1;
+      const part = {
+        ...item,
+        index,
+        start,
+        mid,
+        angle,
+        side,
+        color: item.color || chartPalettes.mixed[index % chartPalettes.mixed.length],
+        percent: Math.round(fraction * 100) + "%",
+        y: (radius + lead) * Math.sin(mid),
       };
+      start += angle;
+      return part;
     });
-
-    const adjustSide = (items: typeof base) => {
-      const sorted = [...items].sort((a, b) => a.baseY - b.baseY);
-      let prevY = -Infinity;
-      return sorted.map((item) => {
-        const adjustedY = Math.max(item.baseY, prevY + minLabelGap);
-        prevY = adjustedY;
-        return { ...item, adjustedY };
-      });
-    };
-
-    const left = adjustSide(base.filter((it) => it.direction === -1));
-    const right = adjustSide(base.filter((it) => it.direction === 1));
-    const map = new Map<number, CalloutLayout>();
-    [...left, ...right].forEach((item) => map.set(item.idx, item as CalloutLayout));
-    return map;
-  }, [processed, radius, strokeWidth, labelColumnOffset]);
-
+  const sides = [-1, 1].map((side) => parts.filter((item) => item.side === side).sort((a, b) => a.y - b.y));
+  // Reserve a row for every label even if many small categories share the same quadrant.
+  const height = Math.ceil(Math.max(160, (radius + lead) * 2 + step, ...sides.map((rows) => rows.length * step)));
+  const cy = height / 2;
+  for (const rows of sides) {
+    let next = step / 2;
+    rows.forEach((part, i) => {
+      const limit = height - (rows.length - i - 0.5) * step;
+      part.y = Math.min(limit, Math.max(next, cy + part.y));
+      next = part.y + step;
+    });
+  }
+  const active = parts[hover ?? selected ?? -1];
+  const value = active ? valueFormatter(active.value) : (centerSubLabel ?? valueFormatter(total));
+  const inner = 2 * (radius - stroke) - 6;
   return (
-    <div className={`relative ${className}`} ref={containerRef}>
-      <svg
-        width={canvasWidth}
-        height={canvasHeight}
-        viewBox={`0 0 ${canvasWidth} ${canvasHeight}`}
-        role="img"
-        aria-label="donut chart"
-        preserveAspectRatio="xMidYMid meet"
-        style={{ maxWidth: "100%", height: "auto", overflow: "visible" }}
-        className="w-full h-auto"
-      >
-        <g transform={`translate(${centerX}, ${centerY})`}>
-          {/* background ring */}
-          <circle r={radius} fill="transparent" stroke={themeColors.borderMuted} strokeWidth={strokeWidth} />
-          {/* segments */}
-          {processed.segments.map((s, idx) => (
-            <circle
-              key={idx}
-              r={radius}
-              fill="transparent"
-              stroke={s.color}
-              strokeWidth={hovered === idx ? strokeWidth + hoverGrow : strokeWidth}
-              strokeDasharray={s.dasharray}
-              strokeDashoffset={s.dashoffset}
-              strokeLinecap="butt"
-              style={{
-                opacity:
-                  (selectedIndex === null || selectedIndex === idx) && (hovered === null || hovered === idx)
-                    ? 1
-                    : 0.3,
-                transition: "opacity 120ms ease, stroke-width 120ms ease",
-              }}
-              transform={`rotate(${(-START_ANGLE * 180) / Math.PI})`} // start offset
+    <div className={`donut ${className}`} ref={box} style={{ height }}>
+      <svg width="100%" height={height} viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        {parts.map((p) => {
+          const point = (distance: number) =>
+            [cx + Math.cos(p.mid) * distance, cy + Math.sin(p.mid) * distance].join(",");
+          const x = cx + p.side * dot;
+          const gap = parts.length === 1 ? 0 : Math.min(0.022, p.angle * 0.15);
+          const arc = (
+            <>
+              <circle
+                cx={cx}
+                cy={cy}
+                r={r}
+                fill="none"
+                stroke={p.color}
+                strokeWidth={stroke + (active === p ? 4 : 0)}
+                strokeDasharray={`${r * (p.angle - gap)} ${r * (2 * Math.PI - p.angle + gap)}`}
+                transform={`rotate(${((p.start + gap / 2) * 180) / Math.PI} ${cx} ${cy})`}
+              />
+              <polyline
+                points={`${point(radius)} ${point(radius + lead)} ${x},${p.y}`}
+                fill="none"
+                stroke="currentColor"
+                strokeOpacity={0.65}
+              />
+              <circle cx={x} cy={p.y} r={2.6} fill={p.color} />
+            </>
+          );
+          return (
+            <g
+              key={p.index}
+              opacity={!active || active === p ? 1 : 0.32}
+              onMouseEnter={() => setHover(p.index)}
+              onMouseLeave={() => setHover(undefined)}
             >
               <title>
-                {s.label}: {s.value}
+                {p.label} · {valueFormatter(p.value)} · {p.percent}
               </title>
-            </circle>
-          ))}
-          {/* interactive wedges for bigger hit-area */}
-          {processed.segments.map((s, idx) => (
-            <path
-              key={`hit-${idx}`}
-              d={arcPath(s.startAngle, s.endAngle, outerR + hoverGrow / 2)}
-              fill="transparent"
-              stroke="transparent"
-              strokeWidth={1}
-              style={{ cursor: "pointer" }}
-              onClick={() => setSelectedIndex((cur) => (cur === idx ? null : idx))}
-              onMouseEnter={(e) => showTooltip(idx, e)}
-              onMouseMove={moveTooltip}
-              onMouseLeave={clearTooltip}
-            />
-          ))}
-          {/* callout labels */}
-          {processed.segments.map((s, idx) => {
-            const layout = calloutLayout.get(idx);
-            if (!layout) {
-              return null;
-            }
-            const { direction, connectorStart, radialPoint, labelX, adjustedY } = layout;
-            const textX = labelX + direction * labelOffset;
-            const labelY = adjustedY;
-            const percent = Math.round((s.frac || 0) * 100);
-            const active =
-              (selectedIndex === null || selectedIndex === idx) && (hovered === null || hovered === idx);
-            const connectorEnd = { x: labelX, y: adjustedY };
-            const polylinePoints = `${connectorStart.x},${connectorStart.y} ${radialPoint.x},${radialPoint.y} ${connectorEnd.x},${connectorEnd.y}`;
-            return (
-              <g
-                key={`callout-${idx}`}
-                style={{ opacity: active ? 1 : 0.35, cursor: "pointer" }}
-                onMouseEnter={(e) => showTooltip(idx, e)}
-                onMouseMove={moveTooltip}
-                onMouseLeave={clearTooltip}
-                onClick={() => setSelectedIndex((cur) => (cur === idx ? null : idx))}
-              >
-                <polyline points={polylinePoints} fill="none" stroke={themeColors.mutedForeground} strokeWidth={1} />
-                <circle cx={connectorEnd.x} cy={adjustedY} r={2} fill={s.color} />
-                <text
-                  x={textX}
-                  y={labelY}
-                  textAnchor={direction === 1 ? "start" : "end"}
-                  style={{ fontSize: 12, fontWeight: 500, dominantBaseline: "middle" }}
-                  fill={themeColors.foreground}
-                  className="select-none"
-                >
-                  {s.label}{" "}
-                  <tspan style={{ fontSize: 11, fontWeight: 400 }} fill={themeColors.mutedForeground}>
-                    · {percent}%
-                  </tspan>
-                </text>
-              </g>
-            );
-          })}
-          {/* center labels */}
-          <g>
-            {centerLabel && (
-              <text
-                x={0}
-                y={-4}
-                textAnchor="middle"
-                style={{ fontSize: 16, fontWeight: 600, fill: themeColors.foreground }}
-              >
-                {hovered !== null ? processed.segments[hovered]?.label : centerLabel}
-              </text>
-            )}
-            {centerSubLabel && (
-              <text
-                x={0}
-                y={14}
-                textAnchor="middle"
-                style={{ fontSize: 11, opacity: 0.7, fill: themeColors.mutedForeground }}
-              >
-                {hovered !== null
-                  ? `${valueFormatter ? valueFormatter(processed.segments[hovered]!.value) : processed.segments[hovered]!.value} · ${Math.round((processed.segments[hovered]?.frac || 0) * 100)}%`
-                  : centerSubLabel}
-              </text>
-            )}
-          </g>
-        </g>
+              {p.href ? (
+                <a href={p.href} tabIndex={-1}>
+                  {arc}
+                </a>
+              ) : (
+                <g onClick={() => setSelected(selected === p.index ? undefined : p.index)}>{arc}</g>
+              )}
+            </g>
+          );
+        })}
       </svg>
-      {tooltip && (
-        <div
-          className="pointer-events-none absolute z-10 px-2 py-1 rounded bg-foreground text-background text-xs shadow"
-          style={{ left: tooltip.x + 8, top: tooltip.y - 8 }}
-        >
-          {tooltip.text}
+      {parts.map((p) => {
+        const label = `${p.label} · ${p.percent} · ${valueFormatter(p.value)}`;
+        const props = {
+          className: p.side > 0 ? "donut-label" : "donut-label left-label",
+          title: label,
+          "aria-label": label,
+          style: {
+            top: p.y,
+            [p.side > 0 ? "left" : "right"]: ((cx + dot + 7) / width) * 100 + "%",
+            width: (Math.max(0, cx - dot - 7) / width) * 100 + "%",
+            opacity: !active || active === p ? 1 : 0.45,
+          },
+          onMouseEnter: () => setHover(p.index),
+          onMouseLeave: () => setHover(undefined),
+          onFocus: () => setHover(p.index),
+          onBlur: () => setHover(undefined),
+        };
+        const content = (
+          <>
+            <span>{p.label}</span>
+            <small>
+              {compact ? "" : " · "}
+              {p.percent}
+            </small>
+          </>
+        );
+        return p.href ? (
+          <Link {...props} key={p.index} href={p.href}>
+            {content}
+          </Link>
+        ) : (
+          <button
+            {...props}
+            type="button"
+            key={p.index}
+            aria-pressed={selected === p.index}
+            onClick={() => setSelected(selected === p.index ? undefined : p.index)}
+          >
+            {content}
+          </button>
+        );
+      })}
+      <div className="donut-center" style={{ width: inner }}>
+        {inner > 74 && <span className="truncate">{active?.label ?? centerLabel}</span>}
+        {inner >= value.length * 5.3 && (
+          <strong className="money" style={{ fontSize: Math.min(19, inner / (value.length * 0.57)) }}>
+            {value}
+          </strong>
+        )}
+      </div>
+      {active && (
+        <div role="tooltip" className="donut-tooltip">
+          {active.label} · {valueFormatter(active.value)} · {active.percent}
         </div>
       )}
     </div>

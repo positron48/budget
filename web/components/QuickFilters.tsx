@@ -103,7 +103,7 @@ const QuickFilters = memo(function QuickFilters({
   };
 
   return (
-    <div className="mb-3">
+    <div className="quick-periods">
       <div className="flex flex-wrap items-center gap-2">
         
         <Button

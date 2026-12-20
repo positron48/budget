@@ -8,7 +8,7 @@ export default function LoginPage() {
   const t = useTranslations("auth");
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-background px-6 py-12">
+    <div className="auth-screen">
       <div className="w-full max-w-md">
         {/* Logo and Title */}
         <div className="text-center mb-8">
@@ -24,7 +24,7 @@ export default function LoginPage() {
         </div>
 
         {/* Login Form */}
-        <div className="border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60 shadow-xl rounded-lg p-8">
+        <div className="card p-6">
           <LoginForm />
         </div>
 

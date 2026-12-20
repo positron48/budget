@@ -32,10 +32,13 @@ const Input = forwardRef<HTMLInputElement, InputProps>(
           </label>
         )}
         <div className="relative">
+          {leftIcon && <span className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground">
+            <Icon name={leftIcon} size={16} />
+          </span>}
           <input
             ref={ref}
             id={inputId}
-            className={`input ${rightIcon ? 'has-right-icon pr-12' : ''} ${error ? 'border-destructive' : ''} ${className}`}
+            className={`input ${leftIcon ? "has-left-icon" : ""} ${rightIcon ? 'has-right-icon pr-12' : ''} ${error ? 'border-destructive' : ''} ${className}`}
             {...props}
           />
           {rightIcon && (

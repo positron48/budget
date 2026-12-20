@@ -25,7 +25,7 @@ export default function PaymentRows({
     data?.templates.map((template) => [template.id, template.intervalMonths]),
   );
   return (
-    <div className="overflow-hidden rounded-lg border border-border bg-card divide-y divide-border">
+    <div className="payment-rows overflow-hidden rounded-lg border border-border bg-card divide-y divide-border">
       {items.map((o) => (
         <article
           key={o.id}

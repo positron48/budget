@@ -89,11 +89,11 @@ export default function OAuthAuthPage() {
 
   if (state.step === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="auth-screen">
         <Card className="w-full max-w-md p-8">
           <div className="flex flex-col items-center space-y-4">
             <LoadingSpinner size="lg" />
-            <p className="text-gray-600">Checking authorization...</p>
+            <p className="text-muted-foreground">Checking authorization...</p>
           </div>
         </Card>
       </div>
@@ -102,14 +102,14 @@ export default function OAuthAuthPage() {
 
   if (state.step === 'error') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="auth-screen">
         <Card className="w-full max-w-md p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
               <Icon name="alert-circle" className="w-8 h-8 text-red-600" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">Authorization Failed</h2>
-            <p className="text-gray-600 text-center">{state.error}</p>
+            <h2 className="text-xl font-semibold text-foreground">Authorization Failed</h2>
+            <p className="text-muted-foreground text-center">{state.error}</p>
             <Button onClick={() => window.close()} variant="outline">
               Close Window
             </Button>
@@ -121,23 +121,23 @@ export default function OAuthAuthPage() {
 
   if (state.step === 'success') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="auth-screen">
         <Card className="w-full max-w-md p-8">
           <div className="flex flex-col items-center space-y-4">
             <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
               <Icon name="check" className="w-8 h-8 text-green-600" />
             </div>
-            <h2 className="text-xl font-semibold text-gray-900">Authorization Successful</h2>
-            <p className="text-gray-600 text-center">
+            <h2 className="text-xl font-semibold text-foreground">Authorization Successful</h2>
+            <p className="text-muted-foreground text-center">
               You have been successfully authorized. You can now return to Telegram.
             </p>
-            <div className="bg-gray-100 p-4 rounded-lg w-full">
-              <p className="text-sm text-gray-600 mb-2">Verification Code:</p>
-              <p className="text-2xl font-mono font-bold text-center text-gray-900">
+            <div className="bg-secondary p-4 rounded-lg w-full">
+              <p className="text-sm text-muted-foreground mb-2">Verification Code:</p>
+              <p className="text-2xl font-mono font-bold text-center text-foreground">
                 {state.verificationCode}
               </p>
             </div>
-            <p className="text-xs text-gray-500 text-center">
+            <p className="text-xs text-muted-foreground text-center">
               Enter this code in your Telegram bot to complete the authorization.
             </p>
             <Button onClick={() => window.close()} variant="outline">
@@ -153,27 +153,27 @@ export default function OAuthAuthPage() {
 
   if (state.step === 'verification') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+      <div className="auth-screen">
         <Card className="w-full max-w-md p-8">
           <div className="flex flex-col items-center space-y-6">
             <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center">
               <Icon name="lock" className="w-8 h-8 text-yellow-600" />
             </div>
             <div className="text-center">
-              <h2 className="text-xl font-semibold text-gray-900">Verification Code</h2>
-              <p className="text-gray-600 mt-2">
+              <h2 className="text-xl font-semibold text-foreground">Verification Code</h2>
+              <p className="text-muted-foreground mt-2">
                 Enter this code in your Telegram bot to complete the authorization.
               </p>
             </div>
 
-            <div className="bg-gray-100 p-4 rounded-lg w-full">
-              <p className="text-sm text-gray-600 mb-2">Verification Code:</p>
-              <p className="text-2xl font-mono font-bold text-center text-gray-900">
+            <div className="bg-secondary p-4 rounded-lg w-full">
+              <p className="text-sm text-muted-foreground mb-2">Verification Code:</p>
+              <p className="text-2xl font-mono font-bold text-center text-foreground">
                 {state.verificationCode}
               </p>
             </div>
 
-            <div className="text-xs text-gray-500 text-center">
+            <div className="text-xs text-muted-foreground text-center">
               Copy this code and paste it in your Telegram bot.
             </div>
           </div>

@@ -11,7 +11,7 @@ export default function DisplayCurrencySelect() {
     <div className="relative shrink-0">
       <select aria-label={label} title={label} value={currency}
         onChange={e => setCurrency(e.target.value)}
-        className="h-8 w-[4.5rem] appearance-none rounded-md border border-border bg-background pl-2 pr-7 text-xs leading-normal"
+        className="h-9 w-[4.25rem] cursor-pointer appearance-none rounded-md pl-1 pr-6 text-[13px] font-semibold hover:bg-secondary"
       >{DISPLAY_CURRENCIES.map(code => <option key={code}>{code}</option>)}</select>
       <Icon name="chevron-down" size={16} className="pointer-events-none absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground" />
     </div>

@@ -82,7 +82,6 @@ function Payments() {
     <div className="container mx-auto max-w-5xl px-4 py-5 sm:px-8 space-y-4">
       <div className="flex flex-wrap justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">{t("title")}</h1>
           <p className="mt-1 hidden sm:block text-sm text-muted-foreground">
             {t("description")}
           </p>
@@ -93,12 +92,11 @@ function Payments() {
       </div>
       <nav
         aria-label={t("title")}
-        className="inline-flex max-w-full gap-1 rounded-xl bg-secondary p-1"
+        className="segment payment-tabs"
       >
         {["occurrences", "templates"].map((v) => (
           <button
             aria-pressed={tab === v}
-            className={`rounded-lg px-3 py-1.5 text-sm font-medium transition-colors ${tab === v ? "bg-card text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground"}`}
             key={v}
             onClick={() => setTab(v)}
           >
@@ -108,10 +106,10 @@ function Payments() {
       </nav>
       {tab === "occurrences" ? (
         <>
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-[auto_auto_minmax(120px,1fr)_auto] sm:items-center">
+          <div className="card grid grid-cols-2 gap-3 p-4 md:grid-cols-[auto_auto_minmax(120px,1fr)_auto] md:items-center">
             <input
               aria-label={t("month")}
-              className="h-9 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"
+              className="h-9 min-w-0 rounded-lg border border-border bg-card px-3 text-sm"
               type="month"
               value={month}
               onChange={(e) => {
@@ -122,7 +120,7 @@ function Payments() {
             />
             <select
               aria-label={t("status")}
-              className="h-9 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"
+              className="h-9 min-w-0 rounded-lg border border-border bg-card px-3 text-sm"
               value={status}
               onChange={(e) => {
                 setStatus(e.target.value);
@@ -143,7 +141,7 @@ function Payments() {
               ))}
             </select>
             <input
-              className="col-span-2 sm:col-span-1 h-9 min-w-0 rounded-lg border border-border bg-background px-3 text-sm"
+              className="col-span-2 sm:col-span-1 h-9 min-w-0 rounded-lg border border-border bg-card px-3 text-sm"
               aria-label={t("search")}
               placeholder={t("search")}
               value={search}

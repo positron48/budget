@@ -1,6 +1,6 @@
 "use client";
 
-import { ClientsProvider, useClients } from "@/app/providers";
+import { useClients } from "@/app/providers";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
@@ -58,22 +58,18 @@ function FxInner() {
   return (
     <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-8">
       {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">{t("title")}</h1>
+      <div className="mb-4">
         <p className="text-muted-foreground mt-1">{t("description")}</p>
       </div>
 
       {/* Filters */}
-      <div className="card mb-6">
-        <div className="card-header">
-          <h3 className="card-title">{t("title")}</h3>
-        </div>
+      <div className="card mb-4">
         <div className="card-content">
-          <div className="flex flex-col sm:flex-row gap-4 items-start sm:items-end">
+          <div className="flex flex-wrap gap-4 items-end">
             <div className="space-y-2">
               <label className="text-sm font-medium text-foreground">{t("fromCurrencies")}</label>
               <input 
-                className="input w-64" 
+                className="input w-64 max-w-full"
                 value={fromCodes} 
                 onChange={(e) => setFromCodes(e.target.value)}
                 placeholder="USD,EUR"
@@ -118,18 +114,18 @@ function FxInner() {
       )}
 
       {!isLoading && !error && data && (
-        <div className="space-y-6">
+        <div className="space-y-4">
           {/* Rates Table */}
           <div className="card">
             <div className="card-header">
               <h3 className="card-title">{t("title")}</h3>
             </div>
-            <div className="card-content">
-              <table className="w-full">
+            <div className="card-content overflow-x-auto">
+              <table className="w-full min-w-[400px]">
                 <thead>
                   <tr className="border-b">
                     <th className="text-left py-2 font-medium">{t("pair")}</th>
-                    <th className="text-right py-2 font-medium">{t("rate")}</th>
+                    <th className="text-right py-2 pr-6 font-medium">{t("rate")}</th>
                     <th className="text-left py-2 font-medium">{t("provider")}</th>
                     <th className="text-left py-2 font-medium">{t("asOf")}</th>
                   </tr>
@@ -138,7 +134,7 @@ function FxInner() {
                   {(data?.rates ?? []).map((r: any, i: number) => (
                     <tr key={i} className="border-b">
                       <td className="py-2">{r?.fromCurrencyCode}/{r?.toCurrencyCode}</td>
-                      <td className="py-2 text-right">{r?.rateDecimal}</td>
+                      <td className="money py-2 pr-6 text-right">{r?.rateDecimal}</td>
                       <td className="py-2">{r?.provider}</td>
                       <td className="py-2">
                         {r?.asOf?.seconds ? new Date(Number(r.asOf.seconds) * 1000).toISOString().slice(0, 10) : ""}
@@ -161,7 +157,7 @@ function FxInner() {
                   e.preventDefault();
                   upsertMut.mutate();
                 }}
-                className="flex flex-col sm:flex-row gap-4 items-start sm:items-end"
+                className="flex flex-wrap gap-4 items-end"
               >
                 <div className="space-y-2">
                   <label className="text-sm font-medium text-foreground">{t("from")}</label>
@@ -215,12 +211,4 @@ function FxInner() {
   );
 }
 
-export default function FxPage() {
-  return (
-    <ClientsProvider>
-      <FxInner />
-    </ClientsProvider>
-  );
-}
-
-
+export default FxInner;

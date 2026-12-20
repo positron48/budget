@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { memo, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
 import { useTranslations } from "next-intl";
@@ -23,9 +24,10 @@ interface CombinedChartProps {
   months: string[];
   currencyCode: string;
   className?: string;
+  monthLinks?: string[];
 }
 
-type ChartType = "line" | "bar";
+type ChartType = "line" | "bar" | "cumulative";
 type TooltipState = {
   x: number;
   y: number;
@@ -87,6 +89,7 @@ const CombinedChart = memo(function CombinedChart({
   months,
   currencyCode,
   className,
+  monthLinks,
 }: CombinedChartProps) {
   const t = useTranslations("reports");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -270,12 +273,12 @@ const CombinedChart = memo(function CombinedChart({
   };
 
   const renderLineChart = () => (
-    <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+    <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
       {renderGrid(mainRange)}
       {renderMonthLabels()}
-      {showExpenses && renderLineSeries(t("expense"), "expense", "#ef4444", totalByMonth.map((month) => month.expenses))}
-      {showIncomes && renderLineSeries(t("income"), "income", "#22c55e", totalByMonth.map((month) => month.incomes))}
-      {renderLineSeries(t("netIncome"), "net", "#3b82f6", totalByMonth.map((month) => month.net), mainRange, true)}
+      {showExpenses && renderLineSeries(t("expense"), "expense", "hsl(var(--chart-mixed-4))", totalByMonth.map((month) => month.expenses))}
+      {showIncomes && renderLineSeries(t("income"), "income", "hsl(var(--chart-mixed-1))", totalByMonth.map((month) => month.incomes))}
+      {renderLineSeries(t("netIncome"), "net", "hsl(var(--chart-mixed-2))", totalByMonth.map((month) => month.net), mainRange, true)}
     </svg>
   );
 
@@ -286,16 +289,16 @@ const CombinedChart = memo(function CombinedChart({
     const zeroY = yScale(0, mainRange);
 
     return (
-      <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+      <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
         {renderGrid(mainRange)}
         {renderMonthLabels(barWidth, barSpacing)}
         {months.map((month, monthIndex) => {
           const monthData = totalByMonth[monthIndex];
           const x = getBarX(monthIndex, months.length, barWidth, barSpacing);
           const bars = [
-            showExpenses ? { key: "expense", label: t("expense"), value: monthData.expenses, color: "#ef4444", x } : null,
+            showExpenses ? { key: "expense", label: t("expense"), value: monthData.expenses, color: "hsl(var(--chart-mixed-4))", x } : null,
             showIncomes
-              ? { key: "income", label: t("income"), value: monthData.incomes, color: "#22c55e", x: x + barWidth / 2 }
+              ? { key: "income", label: t("income"), value: monthData.incomes, color: "hsl(var(--chart-mixed-1))", x: x + barWidth / 2 }
               : null,
           ].filter(Boolean) as Array<{ key: string; label: string; value: number; color: string; x: number }>;
 
@@ -332,7 +335,7 @@ const CombinedChart = memo(function CombinedChart({
   };
 
   const renderCumulativeChart = () => (
-    <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+    <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
       {renderGrid(cumulativeRange)}
       {renderMonthLabels()}
       {cumulativeByMonth.map((month, index) => {
@@ -351,7 +354,7 @@ const CombinedChart = memo(function CombinedChart({
             width={barWidth}
             height={Math.abs(zeroY - valueY)}
             rx="3"
-            fill={month.monthlyNet >= 0 ? "#22c55e" : "#ef4444"}
+            fill={month.monthlyNet >= 0 ? "hsl(var(--chart-mixed-1))" : "hsl(var(--chart-mixed-4))"}
             opacity={tooltip && tooltip.key !== itemKey ? 0.25 : 0.28}
             className="cursor-pointer"
             onMouseEnter={(event) =>
@@ -371,14 +374,14 @@ const CombinedChart = memo(function CombinedChart({
           .map((month, index) => `${getX(index, months.length)},${yScale(month.cumulativeNet, cumulativeRange)}`)
           .join(" ")}
         fill="none"
-        stroke="#8b5cf6"
+        stroke="hsl(var(--chart-mixed-2))"
         strokeWidth="3"
         strokeLinecap="round"
         strokeLinejoin="round"
       />
       {cumulativeByMonth.map((month, index) => {
         const itemKey = `cumulative-${index}`;
-        const color = month.cumulativeNet >= 0 ? "#22c55e" : "#ef4444";
+        const color = month.cumulativeNet >= 0 ? "hsl(var(--chart-mixed-1))" : "hsl(var(--chart-mixed-4))";
         return (
           <g key={itemKey}>
             <circle
@@ -427,40 +430,56 @@ const CombinedChart = memo(function CombinedChart({
   return (
     <Card className={className}>
       <CardHeader>
-        <div className="flex items-center justify-between gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <div>
             <CardTitle className="text-base">{title}</CardTitle>
             {description && <CardDescription className="text-sm">{description}</CardDescription>}
           </div>
-          <div className="flex gap-1">
-            <Button size="sm" variant={chartType === "line" ? "primary" : "outline"} onClick={() => setChartType("line")} className="text-xs">
+          <div className="flex flex-wrap gap-1">
+            <Button size="sm" variant={chartType === "cumulative" ? "primary" : "outline"}
+              aria-pressed={chartType === "cumulative"} onClick={() => setChartType("cumulative")}>
+              {t("cumulativeNetIncome")}
+            </Button>
+            <Button size="sm" variant={chartType === "line" ? "primary" : "outline"} aria-label={t("lineChart")} aria-pressed={chartType === "line"} onClick={() => setChartType("line")} className="text-xs">
               <Icon name="trending-up" size={14} />
             </Button>
-            <Button size="sm" variant={chartType === "bar" ? "primary" : "outline"} onClick={() => setChartType("bar")} className="text-xs">
+            <Button size="sm" variant={chartType === "bar" ? "primary" : "outline"} aria-label={t("barChart")} aria-pressed={chartType === "bar"} onClick={() => setChartType("bar")} className="text-xs">
               <Icon name="bar-chart" size={14} />
             </Button>
           </div>
         </div>
       </CardHeader>
       <CardContent>
-        <div className="relative mb-6" ref={containerRef}>
+        <div className="chart-key">
+          {chartType === "cumulative" ? <>
+            <span><i className="bg-[hsl(var(--chart-mixed-2))]" />{t("cumulativeNetIncome")}</span>
+            <span>{t("netIncome")} · {currencyCode}</span>
+          </> : <>
+            <span><i className="bg-[hsl(var(--chart-mixed-1))]" />{t("income")}</span>
+            <span><i className="bg-[hsl(var(--chart-mixed-4))]" />{t("expense")}</span>
+            {chartType === "line" && <span><i className="bg-[hsl(var(--chart-mixed-2))]" />{t("netIncome")}</span>}
+            <span>{currencyCode}</span>
+          </>}
+        </div>
+        <div className="relative" ref={containerRef}>
+          {chartType === "cumulative" && <p className="text-xs text-muted-foreground">{t("cumulativeNetIncomeDescription")}</p>}
           <div className="overflow-x-auto">
-            {chartType === "line" ? renderLineChart() : renderBarChart()}
+            {chartType === "cumulative" ? renderCumulativeChart() : chartType === "line" ? renderLineChart() : renderBarChart()}
           </div>
-          <div className="mt-6 pt-6 border-t border-border/70">
-            <div className="mb-3">
-              <h4 className="text-sm font-medium text-foreground">{t("cumulativeNetIncome")}</h4>
-              <p className="text-xs text-muted-foreground">{t("cumulativeNetIncomeDescription")}</p>
-            </div>
-            <div className="overflow-x-auto">
-              {renderCumulativeChart()}
-            </div>
-          </div>
+          {monthLinks && <div className="month-links">
+            {months.map((label, index) => (
+              <Link key={monthLinks[index]} href={monthLinks[index]} title={label}>
+                {label}
+                <span className="money">{formatValue(chartType === "cumulative"
+                  ? cumulativeByMonth[index].cumulativeNet : totalByMonth[index].net, currencyCode)}</span>
+              </Link>
+            ))}
+          </div>}
           {tooltip && (
             <div
               role="tooltip"
               className="pointer-events-none absolute z-10 rounded bg-foreground px-2 py-1 text-xs text-background shadow"
-              style={{ left: tooltip.x + 8, top: tooltip.y - 8 }}
+              style={{ left: `clamp(0px, ${tooltip.x + 8}px, 100% - 215px)`, maxWidth: "min(215px, 100%)", top: tooltip.y - 8 }}
             >
               <div className="font-medium">{tooltip.title}</div>
               {tooltip.lines.map((line) => (
@@ -470,29 +489,29 @@ const CombinedChart = memo(function CombinedChart({
           )}
         </div>
 
-        <div className="pt-4 border-t border-border/70">
-          <h4 className="text-sm font-medium text-foreground mb-3">{t("categoryTotals")}</h4>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <details className="mt-3 pt-3 border-t border-border/70">
+          <summary className="text-sm font-medium text-muted-foreground">{t("categoryTotals")}</summary>
+          <div className="mt-3 grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="text-center">
-              <div className="text-lg font-bold text-red-600">
+              <div className="text-lg font-bold text-[hsl(var(--negative))]">
                 {formatValue(totalExpenses, currencyCode)}
               </div>
               <div className="text-xs text-muted-foreground">{t("totalExpenses")}</div>
             </div>
             <div className="text-center">
-              <div className="text-lg font-bold text-green-600">
+              <div className="text-lg font-bold text-[hsl(var(--positive))]">
                 {formatValue(totalIncomes, currencyCode)}
               </div>
               <div className="text-xs text-muted-foreground">{t("totalIncome")}</div>
             </div>
             <div className="text-center">
-              <div className={`text-lg font-bold ${netIncome >= 0 ? "text-green-600" : "text-red-600"}`}>
+              <div className={`text-lg font-bold ${netIncome >= 0 ? "text-[hsl(var(--positive))]" : "text-[hsl(var(--negative))]"}`}>
                 {formatValue(netIncome, currencyCode)}
               </div>
               <div className="text-xs text-muted-foreground">{t("netIncome")}</div>
             </div>
           </div>
-        </div>
+        </details>
       </CardContent>
     </Card>
   );

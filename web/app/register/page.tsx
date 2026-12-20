@@ -15,17 +15,17 @@ export default function RegisterPage() {
   const [error, setError] = useState("");
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-blue-50 to-indigo-100 dark:from-gray-900 dark:to-gray-800 px-4">
+    <div className="auth-screen">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <div className="mx-auto w-16 h-16 bg-primary rounded-2xl flex items-center justify-center mb-4">
-            <Icon name="wallet" size={32} className="text-white" />
+          <div className="mx-auto w-16 h-16 bg-[hsl(var(--selected))] rounded-2xl flex items-center justify-center mb-4">
+            <Icon name="wallet" size={32} className="text-primary" />
           </div>
           <h1 className="text-3xl font-bold text-foreground mb-2">{t("title")}</h1>
           <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
 
-        <div className="card shadow-xl">
+        <div className="card">
           <div className="card-content pt-8 space-y-6">
             {error && (
               <div className="bg-destructive/10 border border-destructive/20 rounded-md p-4 flex items-start space-x-3">

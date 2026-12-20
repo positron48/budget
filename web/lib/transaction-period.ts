@@ -14,3 +14,13 @@ export function transactionDateRange(from: string, to: string) {
     ...(to && { to: { seconds: seconds(end) } }),
   };
 }
+
+export type JournalPeriod = { from: string; to: string; excludeExtraordinary?: boolean };
+
+export function journalHref(period: JournalPeriod, type?: "expense" | "income", category?: string) {
+  const params = new URLSearchParams({ from: period.from, to: period.to });
+  if (type) params.set("type", type);
+  if (category) params.set("category", category);
+  if (period.excludeExtraordinary) params.set("excludeExtraordinary", "1");
+  return "/transactions?" + params;
+}

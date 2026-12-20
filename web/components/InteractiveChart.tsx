@@ -215,7 +215,7 @@ const InteractiveChart = memo(function InteractiveChart({
     const yScale = (value: number) => padding.top + chartHeight - (value / maxValue.maxValue) * chartHeight;
     return (
       <div className="w-full overflow-x-auto">
-        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
           {/* Grid lines */}
           {Array.from({ length: Math.round(maxValue.maxValue / maxValue.step) + 1 }, (_, index) => index * maxValue.step).map((value) => (
             <g key={value}>
@@ -338,7 +338,7 @@ const InteractiveChart = memo(function InteractiveChart({
 
     return (
       <div className="w-full overflow-x-auto">
-        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
           {/* Grid lines */}
           {Array.from({ length: Math.round(maxValue.maxValue / maxValue.step) + 1 }, (_, index) => index * maxValue.step).map((value) => (
             <g key={value}>
@@ -441,7 +441,7 @@ const InteractiveChart = memo(function InteractiveChart({
 
     return (
       <div className="w-full overflow-x-auto">
-        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="w-full min-w-[560px] sm:min-w-0" preserveAspectRatio="xMidYMid meet">
+        <svg width="100%" height={height} viewBox={`0 0 ${svgWidth} ${height}`} className="report-plot" style={{minWidth: Math.max(720, months.length * 52)}} preserveAspectRatio="xMidYMid meet">
           {/* Grid lines */}
           {Array.from({ length: Math.round(maxValue.maxValue / maxValue.step) + 1 }, (_, index) => index * maxValue.step).map((value) => (
             <g key={value}>
@@ -554,16 +554,16 @@ const InteractiveChart = memo(function InteractiveChart({
   return (
     <Card className={className}>
       <CardHeader>
-        <div className="flex items-center justify-between">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base">{title}</CardTitle>
             {description && <CardDescription className="text-sm">{description}</CardDescription>}
           </div>
-          <div className="flex gap-1">
+          <div className="flex flex-wrap gap-1">
             <Button
               size="sm"
               variant={chartType === "line" ? "primary" : "outline"}
-              onClick={() => setChartType("line")}
+              aria-label={t("lineChart")} aria-pressed={chartType === "line"} onClick={() => setChartType("line")}
               className="text-xs"
             >
               <Icon name="trending-up" size={14} />
@@ -571,7 +571,7 @@ const InteractiveChart = memo(function InteractiveChart({
             <Button
               size="sm"
               variant={chartType === "bar" ? "primary" : "outline"}
-              onClick={() => setChartType("bar")}
+              aria-label={t("barChart")} aria-pressed={chartType === "bar"} onClick={() => setChartType("bar")}
               className="text-xs"
             >
               <Icon name="bar-chart" size={14} />
@@ -579,7 +579,7 @@ const InteractiveChart = memo(function InteractiveChart({
             <Button
               size="sm"
               variant={chartType === "area" ? "primary" : "outline"}
-              onClick={() => setChartType("area")}
+              aria-label={t("areaChart")} aria-pressed={chartType === "area"} onClick={() => setChartType("area")}
               className="text-xs"
             >
               <Icon name="layers" size={14} />
@@ -606,7 +606,7 @@ const InteractiveChart = memo(function InteractiveChart({
             <div
               role="tooltip"
               className="pointer-events-none absolute z-10 rounded bg-foreground px-2 py-1 text-xs text-background shadow"
-              style={{ left: tooltip.x + 8, top: tooltip.y - 8 }}
+              style={{ left: `clamp(0px, ${tooltip.x + 8}px, 100% - 215px)`, maxWidth: "min(215px, 100%)", top: tooltip.y - 8 }}
             >
               <div className="font-medium">{tooltip.title}</div>
               {tooltip.lines.map((line) => (

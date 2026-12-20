@@ -87,24 +87,22 @@ function ProfileSettingsInner() {
     }
   }, [me?.createdAt?.seconds, locale]);
 
-  const surfaceCard = "border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60";
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         <div>
-          <h1 className="text-xl font-bold text-foreground mb-1">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
 
-        <Card className={surfaceCard}>
+        <Card>
           <CardHeader>
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 w-8 h-8 rounded-lg bg-[hsl(var(--info)/0.2)] flex items-center justify-center">
+              <div className="mt-0.5 w-8 h-8 shrink-0 rounded-lg bg-[hsl(var(--info)/0.2)] flex items-center justify-center">
                 <Icon name="user" size={16} className="text-[hsl(var(--info))]" />
               </div>
-              <div>
-                <CardTitle className="text-base">{me?.email || ""}</CardTitle>
+              <div className="min-w-0">
+                <CardTitle className="text-base [overflow-wrap:anywhere]">{me?.email || ""}</CardTitle>
                 <CardDescription className="text-sm !mt-1">
                   {t("createdAt")}: {createdAtStr}
                 </CardDescription>
@@ -113,9 +111,9 @@ function ProfileSettingsInner() {
           </CardHeader>
         </Card>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
           {/* Update profile */}
-          <Card className={surfaceCard}>
+          <Card>
             <CardHeader>
               <CardTitle className="text-base">{t("updateTitle")}</CardTitle>
             </CardHeader>
@@ -164,7 +162,7 @@ function ProfileSettingsInner() {
           </Card>
 
           {/* Change password */}
-          <Card className={surfaceCard}>
+          <Card>
             <CardHeader>
               <CardTitle className="text-base">{t("passwordTitle")}</CardTitle>
             </CardHeader>

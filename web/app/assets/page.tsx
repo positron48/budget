@@ -117,15 +117,8 @@ function AssetsOverview() {
     (archived && all.isLoading);
   return (
     <main className="asset-page container mx-auto max-w-7xl px-4 py-7 sm:px-6 lg:px-8">
-      <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
+      <div className="mb-4 flex flex-wrap items-end justify-between gap-4">
         <div>
-          <div className="mb-2 flex items-center gap-2 text-sm font-medium text-[hsl(var(--primary))]">
-            <Icon name="wallet" size={17} />
-            {t("eyebrow")}
-          </div>
-          <h1 className="text-3xl font-semibold tracking-tight sm:text-4xl">
-            {t("title")}
-          </h1>
           <p className="mt-2 max-w-xl text-sm text-[hsl(var(--muted-foreground))]">
             {t("subtitle")}
           </p>
@@ -175,7 +168,7 @@ function AssetsOverview() {
                 </span>
               )}
             </p>
-            <p className="mt-3 break-words text-3xl font-semibold tracking-tight tabular-nums sm:text-5xl">
+            <p className="mt-2 break-words text-3xl font-medium text-primary tabular-nums sm:text-[40px]">
               {loading || overview.error
                 ? "—"
                 : assetMoney(displayedTotal.total, currency, locale)}
@@ -233,7 +226,7 @@ function AssetsOverview() {
           overview={overview.data}
         />
       )}
-      <div className="my-5 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+      <div className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
         {summaries.map((s) => (
           <button
             key={s.kind}
@@ -259,13 +252,12 @@ function AssetsOverview() {
           </button>
         ))}
       </div>
-      <div className="mb-5 mt-8 flex flex-wrap items-center justify-between gap-3">
-        <div className="flex gap-1 rounded-lg bg-[hsl(var(--secondary))] p-1">
+      <div className="my-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="segment asset-tabs">
           <button
             type="button"
             onClick={() => setArchived(false)}
             aria-pressed={!archived}
-            className={`rounded-md px-3 py-1.5 text-sm ${!archived ? "bg-[hsl(var(--card))] shadow-sm" : "text-[hsl(var(--muted-foreground))]"}`}
           >
             {t("yourAccounts")}
           </button>
@@ -273,7 +265,6 @@ function AssetsOverview() {
             type="button"
             onClick={() => setArchived(true)}
             aria-pressed={archived}
-            className={`rounded-md px-3 py-1.5 text-sm ${archived ? "bg-[hsl(var(--card))] shadow-sm" : "text-[hsl(var(--muted-foreground))]"}`}
           >
             {t("archive")}
           </button>

@@ -6,7 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { calendarDate, transactionDateRange } from "@/lib/transaction-period";
 import { useClients } from "@/app/providers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Suspense, useMemo, useState, useCallback, useRef, useEffect } from "react";
+import { Suspense, useMemo, useState, useCallback, useEffect } from "react";
 import { TransactionType, CategoryKind } from "@/proto/budget/v1/common_pb";
 import { useTranslations, useLocale } from "next-intl";
 import { Icon, Button, Card, CardContent, TransactionStats, CategoryBadge, Modal, SortableHeader, ExportButton, QuickFilters, useToast, Select } from "@/components";
@@ -15,14 +15,14 @@ import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import { assetAmountInput, parseAssetAmount, assetMoney } from "@/lib/assets";
 import TransactionSplitDialog from "./TransactionSplitDialog";
 import { categoryLabel } from "@/lib/transaction-categories";
+import { refreshTransactionViews } from "@/lib/transaction-queries";
 import PurchaseRefundDialog from "./PurchaseRefundDialog";
 import type { Transaction } from "@/proto/budget/v1/transaction_pb";
 import ImportWizard from "./ImportWizard";
-import NewTransactionForm, { NewTxFormRef } from "./NewTransactionForm";
+import CreateTransactionDialog from "@/components/CreateTransactionDialog";
 import FiltersForm from "@/components/FiltersForm";
 
-const SURFACE_CARD = "rounded-lg border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60";
-const PANEL_CARD = "rounded-lg border border-border bg-secondary/40";
+const SURFACE_CARD = "rounded-[11px] border border-border bg-card";
 
 function TransactionsInner({ params }: { params: URLSearchParams }) {
   const {currency, tenant} = useDisplayCurrency();
@@ -33,7 +33,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   const qc = useQueryClient();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
-  const [type, setType] = useState<number>(params.get("type") === "expense" ? TransactionType.EXPENSE : 0);
+  const [type, setType] = useState<number>(params.get("type") === "expense" ? TransactionType.EXPENSE : params.get("type") === "income" ? TransactionType.INCOME : 0);
   // Устанавливаем фильтр по умолчанию на текущий месяц
   const getCurrentMonthRange = () => {
     const now = new Date();
@@ -52,17 +52,16 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   const [search, setSearch] = useState<string>("");
   const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>(params.getAll("category").filter(Boolean));
   const [excludeExtraordinary, setExcludeExtraordinary] = useState(params.get("excludeExtraordinary") === "1");
-  const [showFilters, setShowFilters] = useState(params.has("category"));
+  const [showFilters, setShowFilters] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showImport, setShowImport] = useState(false);
   const [sort, setSort] = useState<string>("occurred_at desc"); // Default sort by date descending
-  const formRef = useRef<NewTxFormRef>(null);
 
-  const setTypeCallback = useCallback((value: number) => setType(value), []);
-  const setFromCallback = useCallback((value: string) => setFrom(value), []);
-  const setToCallback = useCallback((value: string) => setTo(value), []);
+  const setTypeCallback = useCallback((value: number) => { setType(value); setPage(1); }, []);
+  const setFromCallback = useCallback((value: string) => { setFrom(value); setPage(1); }, []);
+  const setToCallback = useCallback((value: string) => { setTo(value); setPage(1); }, []);
   const setSearchCallback = useCallback((value: string) => setSearch(value), []);
-  const setSelectedCategoryIdsCallback = useCallback((value: string[]) => setSelectedCategoryIds(value), []);
+  const setSelectedCategoryIdsCallback = useCallback((value: string[]) => { setSelectedCategoryIds(value); setPage(1); }, []);
 
   // Debounce search so we don't fire a request on every keystroke.
   const [debouncedSearch, setDebouncedSearch] = useState("");
@@ -159,10 +158,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   });
 
   const refetchListAndTotals = useCallback(() => {
-    ["payments", "dashboard-monthly", "dashboard-recent", "monthly", "summary", "exportTransactions"].forEach(key=>qc.invalidateQueries({queryKey:[key]}));
-      qc.invalidateQueries({ queryKey: ["transactions"] });
-    qc.invalidateQueries({ queryKey: ["transactionsTotals"] });
-    qc.invalidateQueries({ queryKey: ["assets"] });
+    void refreshTransactionViews(qc);
   }, [qc]);
 
   const deleteMut = useMutation({
@@ -202,7 +198,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
     selectedCategoryIds,
     categoriesLoading,
     categoriesData,
-    excludeExtraordinary, onExcludeExtraordinaryChange: setExcludeExtraordinary,
+    excludeExtraordinary, onExcludeExtraordinaryChange: (value: boolean) => { setExcludeExtraordinary(value); setPage(1); },
     onTypeChange: setTypeCallback,
     onFromChange: setFromCallback,
     onToChange: setToCallback,
@@ -211,20 +207,11 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   }), [excludeExtraordinary, type, from, to, search, selectedCategoryIds, categoriesLoading, categoriesData, setTypeCallback, setFromCallback, setToCallback, setSearchCallback, setSelectedCategoryIdsCallback]);
 
   return (
-    <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
-        {/* Header */}
-        <div>
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold text-foreground mb-1">
-                {t("title")}
-              </h1>
-              <p className="text-muted-foreground">
-                {t("description")}
-              </p>
-            </div>
-            <div className="flex items-center gap-2">
+    <div className="page-body space-y-4">
+      <section className="card journal-tools">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <QuickFilters from={from} to={to} onFromChange={setFromCallback} onToChange={setToCallback} />
+          <div className="flex flex-wrap items-center gap-2">
               <ExportButton
                 excludeExtraordinary={excludeExtraordinary}
                 type={type}
@@ -250,17 +237,19 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 {t("create")}
               </Button>
             </div>
-          </div>
         </div>
-
-        {/* Quick Filters */}
-        <QuickFilters
-          from={from}
-          to={to}
-          onFromChange={setFromCallback}
-          onToChange={setToCallback}
-        />
-
+        <div className="mt-3 flex items-center gap-3">
+          <button type="button" className="flex items-center gap-2 text-sm font-medium"
+            onClick={() => setShowFilters(!showFilters)} aria-expanded={showFilters}>
+            <Icon name="filter" size={15} />{t("filters")}
+            <Icon name={showFilters ? "chevron-up" : "chevron-down"} size={14} />
+          </button>
+          {hasActiveFilters && <button className="text-xs text-primary hover:underline" onClick={clearFilters}>{t("clearFilters")}</button>}
+        </div>
+        {showFilters && <FiltersForm {...filtersProps} />}
+      </section>
+      {showCreate && <CreateTransactionDialog key={tenant} onClose={() => setShowCreate(false)} onSaved={() => setPage(1)} />}
+      <div>
         {totalsError && <p role="alert" className="mb-4 text-destructive">{locale === "ru" ? "Не удалось пересчитать итоги в выбранную валюту." : "Could not convert totals to the selected currency."}</p>}
         {/* Statistics (full filtered period, ignores pagination) */}
         {!isLoading && !error && Number(data?.page?.totalItems || 0) > 0 && !totalsLoading && !totalsError && totalsData && (
@@ -302,11 +291,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
             <div className="relative">
 
               
-              {/* Compact filters attached to table */}
-              {showFilters && (
-                <FiltersForm {...filtersProps} />
-              )}
-              
               <TransactionTable key={tenant}
                 items={data?.transactions ?? []}
                 categories={categoriesData?.categories ?? []}
@@ -321,28 +305,6 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 currentSort={sort}
                 onSort={handleSort}
               />
-              <Modal
-                open={showCreate}
-                title={t("newTransaction") as string}
-                onClose={() => setShowCreate(false)}
-                maxWidthClass="max-w-xl"
-                footer={(
-                  <>
-                    <Button variant="outline" onClick={() => setShowCreate(false)}>{tc("cancel")}</Button>
-                    <Button variant="primary" id="new-tx-save" onClick={() => formRef.current?.submit()}>{tc("save")}</Button>
-                    <Button variant="secondary" id="new-tx-save-more" onClick={() => formRef.current?.submitAndAddMore()}>{t("saveAndAddMore")}</Button>
-                  </>
-                )}
-              >
-                {/* We need a form element to bind submit to footer button */}
-                <div>
-                  <NewTransactionForm
-                    ref={formRef}
-                    onClose={() => setShowCreate(false)}
-                    onSaved={() => setPage(1)}
-                  />
-                </div>
-              </Modal>
 
               {/* Import modal */}
               <Modal
@@ -369,7 +331,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
 
             {/* Pagination */}
             {data?.page && (
-              <div className={`${SURFACE_CARD} mt-4 flex items-center justify-between p-4 rounded-lg`}>
+              <div className={`${SURFACE_CARD} mt-4 flex flex-wrap items-center justify-between gap-3 p-3`}>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
                   <span>
                     {t("showing")} {((page - 1) * pageSize) + 1} - {Math.min(page * pageSize, Number(data.page.totalItems))} {t("of")} {Number(data.page.totalItems)} {t("transactions")}
@@ -382,18 +344,18 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                     options={[10, 20, 50, 100].map((n) => ({ value: n, label: String(n) }))}
                   />
                 </div>
-                <div className="flex items-center space-x-2">
+                <div className="flex flex-wrap items-center gap-1">
                   <Button
                     size="sm"
                     variant="outline"
                     icon="chevron-left"
                     disabled={page <= 1}
                     onClick={() => setPage((p) => Math.max(1, p - 1))}
-                    className="px-3 py-1"
+                    className="px-2 py-1"
                   >
                     {t("prev")}
                   </Button>
-                  <div className="px-3 py-1 text-sm font-medium bg-[hsl(var(--primary)/0.15)] text-[hsl(var(--primary))] rounded">
+                  <div className="px-2 py-1 text-sm font-medium bg-[hsl(var(--primary)/0.15)] text-[hsl(var(--primary))] rounded">
                     {page} / {Number(data.page.totalPages)}
                   </div>
                   <Button
@@ -403,7 +365,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                     iconPosition="right"
                     disabled={page >= Number(data.page.totalPages)}
                     onClick={() => setPage((p) => p + 1)}
-                    className="px-3 py-1"
+                    className="px-2 py-1"
                   >
                     {t("next")}
                   </Button>
@@ -459,7 +421,7 @@ function TransactionTable({
   const t = useTranslations("transactions");
   const locale = useLocale();
   const toast = useToast();
-  const tableCardClass = `${SURFACE_CARD} shadow-lg overflow-hidden !rounded-lg`;
+  const tableCardClass = "journal-table overflow-hidden";
   const inlineInputClass =
     "w-full px-2 py-1 rounded-md border border-border bg-background/80 text-sm text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-transparent";
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -610,7 +572,7 @@ function TransactionTable({
                   )}
                   <button
                     onClick={() => setShowFilters(!showFilters)}
-                    className="inline-flex items-center p-1 text-xs text-muted-foreground hover:text-[hsl(var(--primary))] transition-colors duration-200"
+                    className="relative inline-flex items-center p-1 text-xs text-muted-foreground hover:text-[hsl(var(--primary))] transition-colors duration-200"
                     title={t("toggleFilters")}
                   >
                     <Icon name="filter" size={14} />
@@ -652,7 +614,7 @@ function TransactionTable({
                     />
                   ) : (
                     <div className="text-sm text-foreground">
-                      {tx?.occurredAt?.seconds ? new Date(Number(tx.occurredAt.seconds) * 1000).toLocaleDateString() : ""}
+                      {tx?.occurredAt?.seconds ? new Date(Number(tx.occurredAt.seconds) * 1000).toLocaleDateString(locale) : ""}
                     </div>
                   )}
                 </td>
@@ -740,7 +702,7 @@ function TransactionTable({
                     />
                   ) : (
                     <div
-                      className={`text-sm font-semibold ${
+                      className={`money text-sm font-semibold ${
                         tx?.type === TransactionType.EXPENSE && !tx.refundOf
                           ? "text-[hsl(var(--negative))]"
                           : "text-[hsl(var(--positive))]"

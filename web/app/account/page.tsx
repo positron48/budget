@@ -1,6 +1,7 @@
 "use client";
 
-import { ClientsProvider, useClients } from "@/app/providers";
+import { useClients } from "@/app/providers";
+import { useAssetTenant } from "@/lib/assets";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { authStore } from "@/lib/auth/store";
@@ -57,10 +58,9 @@ function AccountInner() {
     },
   });
 
-  const [currentTenantId, setCurrentTenantId] = useState<string | undefined>(authStore.getTenant());
+  const currentTenantId = useAssetTenant();
   const makeActive = (id: string) => {
     authStore.set({ tenantId: id });
-    setCurrentTenantId(id);
     // Refetch all data for the newly active tenant without a full page reload.
     qc.invalidateQueries();
   };
@@ -151,23 +151,21 @@ function AccountInner() {
   });
 
   const enumToNum = (r: "owner" | "admin" | "member") => (r === "owner" ? 1 : r === "admin" ? 2 : 3);
-  const surfaceCard = "border border-border bg-card/80 backdrop-blur supports-[backdrop-filter]:bg-card/60";
   const inputClass = "input bg-background/40";
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
+      <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
         {/* Header */}
         <div>
-          <h1 className="text-xl font-bold text-foreground mb-1">{t("title")}</h1>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>
 
         {/* Info Block */}
-        <Card className={surfaceCard}>
+        <Card>
           <CardHeader>
             <div className="flex items-start gap-3">
-              <div className="mt-0.5 w-8 h-8 rounded-lg bg-[hsl(var(--info)/0.2)] flex items-center justify-center">
+              <div className="mt-0.5 w-8 h-8 shrink-0 rounded-lg bg-[hsl(var(--info)/0.2)] flex items-center justify-center">
                 <Icon name="info" size={16} className="text-[hsl(var(--info))]" />
               </div>
               <div>
@@ -190,7 +188,7 @@ function AccountInner() {
         </Card>
 
         {/* Create Account */}
-        <Card className={surfaceCard}>
+        <Card>
           <CardHeader>
             <CardTitle className="text-base">{t("create")}</CardTitle>
             <CardDescription className="text-sm">{t("createDescription")}</CardDescription>
@@ -242,9 +240,9 @@ function AccountInner() {
         </Card>
 
         {/* Accounts list */}
-        <Card className={surfaceCard}>
+        <Card>
           <CardHeader>
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <CardTitle className="text-base">{t("listTitle")}</CardTitle>
                 <CardDescription className="text-sm">{t("listDescription")}</CardDescription>
@@ -272,9 +270,9 @@ function AccountInner() {
             )}
             <ul className="space-y-2">
               {memberships.map((m) => (
-                <li key={m?.tenant?.id} className="flex items-center gap-3 text-sm">
-                  <div className="flex items-center gap-2 min-w-0">
-                    <div className="w-6 h-6 rounded-md bg-[hsl(var(--info)/0.2)] text-[hsl(var(--info))] flex items-center justify-center">
+                <li key={m?.tenant?.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t pt-3 text-sm">
+                  <div className="flex items-center gap-2 min-w-0 max-sm:w-full">
+                    <div className="w-6 h-6 shrink-0 rounded-md bg-[hsl(var(--info)/0.2)] text-[hsl(var(--info))] flex items-center justify-center">
                       <Icon name="wallet" size={12} />
                     </div>
                     <span className="font-medium truncate max-w-[200px]" title={m?.tenant?.name}>{m?.tenant?.name}</span>
@@ -414,7 +412,7 @@ function AccountInner() {
 
         {/* Members list for active tenant */}
         {activeTenantId && hasMembers && (
-          <Card className={surfaceCard}>
+          <Card>
             <CardHeader>
               <CardTitle className="text-base">{t("membersTitle")}</CardTitle>
               <CardDescription className="text-sm">{t("membersDescription")}</CardDescription>
@@ -425,7 +423,7 @@ function AccountInner() {
               {!membersLoading && !membersError && (
                 <ul className="space-y-2">
                   {members.map((m: any) => (
-                    <li key={m?.user?.id} className="flex items-center gap-3 text-sm">
+                    <li key={m?.user?.id} className="flex flex-wrap items-center gap-3 text-sm">
                       <div className="flex items-center gap-2 min-w-0">
                         <div className="w-6 h-6 rounded-md bg-[hsl(var(--secondary)/0.5)] text-[hsl(var(--foreground))] flex items-center justify-center">
                           <Icon name="user" size={12} />
@@ -486,12 +484,6 @@ function AccountInner() {
   );
 }
 
-export default function AccountPage() {
-  return (
-    <ClientsProvider>
-      <AccountInner />
-    </ClientsProvider>
-  );
-}
+export default AccountInner;
 
 

@@ -74,10 +74,10 @@ function MonthlyBalances({ points, currency }: { points: Point[]; currency: stri
             return change === 0 ? null : (
               <rect key={point.label} x={x(index) - 13} y={Math.min(y(0), y(change))}
                 width="26" height={Math.abs(y(0) - y(change))} rx="3"
-                fill={change > 0 ? "#22c55e" : "#ef4444"} opacity="0.28" />
+                fill={change > 0 ? "hsl(var(--chart-mixed-1))" : "hsl(var(--chart-mixed-4))"} opacity="0.28" />
             );
           })}
-          <path d={line} fill="none" stroke="#8b5cf6" strokeWidth="3" strokeLinejoin="round" />
+          <path d={line} fill="none" stroke="hsl(var(--chart-mixed-2))" strokeWidth="3" strokeLinejoin="round" />
           {points.map((point, index) => (
             <g key={point.label} tabIndex={0} role="img" aria-label={pointLabel(point)}
               onFocus={() => setSelected(point.label)} onBlur={() => setSelected(undefined)}
@@ -85,7 +85,7 @@ function MonthlyBalances({ points, currency }: { points: Point[]; currency: stri
               onClick={() => setSelected(point.label)}>
               {point.total !== undefined && (
                 <circle cx={x(index)} cy={y(Number(point.total) / 100)} r={active === point ? 6 : 4}
-                  fill={point.total >= 0n ? "#22c55e" : "#ef4444"} stroke="hsl(var(--card))" strokeWidth="2" />
+                  fill={point.total >= 0n ? "hsl(var(--chart-mixed-1))" : "hsl(var(--chart-mixed-4))"} stroke="hsl(var(--card))" strokeWidth="2" />
               )}
               <text x={x(index)} y="232" textAnchor="middle" fontSize="11" className="fill-muted-foreground">
                 {point.label}
@@ -153,8 +153,8 @@ export default function AssetBalanceChart({ tenant, currency, includeProperty, o
   });
 
   return (
-    <section className="my-5 rounded-xl border border-border bg-card p-4 sm:p-5" aria-labelledby="asset-balance-chart-title">
-      <h2 id="asset-balance-chart-title" className="text-sm font-medium">{t("balanceChartTitle")}</h2>
+    <section className="card my-4 p-4 sm:p-5" aria-labelledby="asset-balance-chart-title">
+      <h2 id="asset-balance-chart-title" className="text-[17px] font-semibold">{t("balanceChartTitle")}</h2>
       <p className="mb-3 text-xs text-muted-foreground">{t("balanceChartDescription", { currency })}</p>
       {history.isError ? (
         <div role="alert" className="flex items-center gap-3 text-sm">
