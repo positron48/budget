@@ -238,7 +238,7 @@ export default function PaymentDialogs({
         {action === "unlink" ? (
           <p>{t("unlinkExplanation")}</p>
         ) : action === "skip" ? (
-          <label>
+          <label className="block">
             {t("reason")}
             <input
               className={input}
@@ -458,7 +458,7 @@ export default function PaymentDialogs({
           </p>
         )}
         <button
-          className="btn btn-primary"
+          className="btn btn-primary btn-md"
           disabled={
             busy || (action === "pay" && ((mismatch && !accept) || !actual))
           }
