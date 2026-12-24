@@ -10,7 +10,7 @@ for(const locale of ["ru","en"])test(`${locale} account subsets are deduplicated
  let archivedThird=false,otherActor=false,otherRequests=0;
  let releaseOther!:()=>void;const otherResponse=new Promise<void>(resolve=>{releaseOther=resolve;});
  const f=(n:number)=>({numerator:String(n),denominator:"1"}),errors:string[]=[],historyScopes:string[][]=[],saved:any[]=[],writes:string[]=[];
- page.on("pageerror",e=>errors.push(e.message));await context.addCookies([{name:"NEXT_LOCALE",value:locale,url:test.info().project.use.baseURL as string}]);await page.addInitScript(()=>{localStorage.setItem("budget/access","header."+btoa(JSON.stringify({sub:"synthetic-owner",tenant_id:"tenant"}))+".signature");localStorage.setItem("budget/tenant","tenant");});
+ page.on("pageerror",e=>errors.push(e.message));await context.addCookies([{name:"budget_theme",value:ru?"light":"dark",url:test.info().project.use.baseURL as string},{name:"NEXT_LOCALE",value:locale,url:test.info().project.use.baseURL as string}]);await page.addInitScript(()=>{localStorage.setItem("budget/access","header."+btoa(JSON.stringify({sub:"synthetic-owner",tenant_id:"tenant"}))+".signature");localStorage.setItem("budget/tenant","tenant");});
  await page.route("**/budget.v1.*/*",async route=>{
   const path=new URL(route.request().url()).pathname,service=[InvestmentService,InvestmentNAVService,InvestmentImportService,TenantService].find(s=>path.includes(s.typeName+"/")),method=service?.methods.find(m=>path.endsWith("/"+m.name)),bytes=route.request().postDataBuffer()!,input=method?fromBinary(method.input,bytes.subarray(5,5+bytes.readUInt32BE(1))) as any:{};
   if(!method)throw new Error("Unknown RPC "+path);let data:any={};const q=ids.indexOf(input.ledgerId)+1;
@@ -41,9 +41,27 @@ for(const locale of ["ru","en"])test(`${locale} account subsets are deduplicated
  const cost=page.locator("section").filter({has:page.getByRole("heading",{name:ru?"Вложено":"Invested",exact:true})});await expect(cost).toContainText("400 RUB");await expect(page.getByRole("table")).toContainText("480 RUB");
  // Live daily change uses selected snapshots and quotes, without an EOD-history request.
  expect(historyScopes).toHaveLength(0);
- await page.getByText(ru?"Выбрать несколько счетов":"Select multiple accounts",{exact:true}).click();
+ const picker=page.locator(".portfolio-scope");
+ const toggle=picker.getByRole("button",{name:ru?/Выбрать несколько счетов/:/Select multiple accounts/});
+ const shot=async (name:string)=>{
+   if(process.env.E2E_SCREENSHOT_DIR && ru) await picker.screenshot({path:process.env.E2E_SCREENSHOT_DIR+"/picker-"+name+".png"});
+ };
+ await expect(toggle).toHaveAttribute("aria-expanded","false");
+ await shot("closed");
+ const before=await toggle.boundingBox();
+ await toggle.click();
+ await expect(toggle).toHaveAttribute("aria-expanded","true");
+ expect((await toggle.boundingBox())?.y).toBe(before?.y);
  const set=page.getByRole("group",{name:ru?"Счета в портфеле":"Portfolio accounts",exact:true});await expect(set.getByLabel("Broker 2",{exact:true})).not.toBeChecked();
  await page.getByLabel(ru?"Название набора счетов":"Account set name",{exact:true}).fill("Selected brokers");await page.getByRole("button",{name:ru?"Сохранить набор":"Save account set",exact:true}).click();await expect(page.getByRole("button",{name:"Selected brokers",exact:true})).toBeVisible();
+ await shot("open");
+ const viewport=page.viewportSize()!;
+ for(const width of [390,320]) {
+   await page.setViewportSize({width,height:840});
+   await expect.poll(()=>picker.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+   await shot(String(width));
+ }
+ await page.setViewportSize(viewport);
  await page.getByRole("button",{name:ru?"Все счета":"All accounts",exact:true}).click();await expect(cost).toContainText("600 RUB");await page.getByRole("button",{name:"Selected brokers",exact:true}).click();await expect(cost).toContainText("400 RUB");
  await page.goBack();await expect(cost).toContainText("600 RUB");await page.goForward();await expect(cost).toContainText("400 RUB");
  await page.getByRole("button",{name:ru?"Добавить операцию":"Add operation",exact:true}).click();await expect(page.getByRole("dialog").getByRole("combobox",{name:ru?"Счёт":"Account",exact:true})).toHaveValue("");await page.getByRole("dialog").getByRole("button",{name:"Close",exact:true}).click();

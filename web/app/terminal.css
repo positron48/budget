@@ -237,9 +237,42 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
 .investment-workspace .page-body { grid-template-columns: minmax(0, 1fr); }
 .portfolio-scope { display: flex; align-items: center; flex-wrap: wrap; padding: 12px 16px; gap: 12px; }
 .portfolio-scope > div:first-child { font-size: 14px; letter-spacing: -.025em; }
-.portfolio-scope > details[open] { flex-basis: 100%; order: 2; padding-top: 10px; border-top: 1px solid hsl(var(--border)); }
-.portfolio-scope > details form { max-width: 440px; }
-.portfolio-scope > details fieldset { display: flex; flex-wrap: wrap; gap: 12px; align-items: baseline; }
+.account-picker-toggle, .account-picker-panel fieldset label {
+  display: inline-flex; align-items: center; gap: 8px; max-width: 100%; padding: 8px 12px;
+  font-size: 14px; line-height: 20px; border: 1px solid hsl(var(--border)); border-radius: 8px;
+  cursor: pointer; overflow-wrap: anywhere;
+}
+.account-picker-toggle svg { flex-shrink: 0; }
+.account-picker-toggle svg:last-child { color: hsl(var(--muted-foreground)); }
+.account-picker-toggle[aria-expanded=true] svg:last-child { transform: rotate(180deg); }
+.account-picker-toggle b { padding: 0 6px; border-radius: 6px; font-size: 12px; background: hsl(var(--card)); }
+.account-picker-toggle:hover, .account-picker-panel fieldset label:hover, .account-sets button:hover { background: hsl(var(--secondary)); }
+.account-picker-toggle:is([aria-expanded=true],[data-active=true]), .account-picker-panel label:has(:checked) {
+  background: hsl(var(--selected)); border-color: hsl(var(--primary) / .25); color: hsl(var(--primary));
+}
+.account-picker-panel { min-width: 0; font-size: 14px; }
+.portfolio-scope > .account-picker-panel { flex-basis: 100%; order: 2; padding-top: 12px; border-top: 1px solid hsl(var(--border)); }
+.account-picker-panel:not([hidden]) { display: grid; gap: 12px; }
+.account-picker-panel :is(fieldset,form), .account-sets { display: flex; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.account-picker-panel fieldset label { padding: 6px 10px; }
+.account-picker-panel input[type=checkbox] { width: 15px; height: 15px; flex-shrink: 0; }
+.account-picker-panel form input { flex: 1 1 200px; min-width: 0; max-width: 320px; }
+.account-sets > div { display: flex; align-items: center; border: 1px solid hsl(var(--border)); border-radius: 8px; min-width: 0; }
+.account-sets button { padding: 6px 10px; text-align: left; overflow-wrap: anywhere; }
+.account-sets button + button { border-left: 1px solid hsl(var(--border)); flex-shrink: 0; }
+@media (max-width: 690px) {
+  .portfolio-scope > div:nth-child(2) { flex-basis: 100%; }
+  .portfolio-scope > .account-picker-toggle { width: 100%; justify-content: center; }
+  .portfolio-scope > div:first-child, .portfolio-scope > button.ml-auto { order: -1; }
+  .portfolio-scope > button.ml-auto { font-size: 13px; padding-inline: 8px; }
+  .account-picker-panel form input { max-width: none; }
+  .account-picker-panel form > * { width: 100%; max-width: none; }
+}
+@media (max-width: 370px) {
+  .portfolio-scope { padding: 10px; gap: 8px; }
+  .portfolio-scope > div:first-child, .portfolio-scope > button.ml-auto, .account-picker-toggle { font-size: 12px; gap: 4px; }
+  .account-picker-toggle { padding-inline: 6px; }
+}
 .chart-key { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; color: hsl(var(--muted-foreground)); font-size: 12px; }
 .chart-key span { display: flex; gap: 5px; align-items: center; }
 .chart-key i { width: 8px; height: 8px; border-radius: 50%; }
