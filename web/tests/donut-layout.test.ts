@@ -21,9 +21,11 @@ function verify(values: number[], width: number) {
     expect(Math.abs(labels.length * 2 - parts.length)).toBeLessThanOrEqual(1);
     labels.forEach((p, i) => {
       if (!(p.y >= step / 2 - 1e-7 && p.y <= height - step / 2 + 1e-7)) throw Error("Label outside bounds");
-      if (p.points.length > 3 || p.anchor < p.start - 1e-8 || p.anchor > p.start + p.angle + 1e-8)
-        throw Error("Leader detached from sector");
+      if (p.points.length > 3) throw Error("Too many leader bends");
       const [[x, y], [a, b]] = p.points;
+      const mid = p.start + p.angle / 2;
+      expect(x).toBeCloseTo(width / 2 + radius * Math.cos(mid), 7);
+      expect(y).toBeCloseTo(height / 2 + radius * Math.sin(mid), 7);
       if (
         (x - width / 2) * (a - x) + (y - height / 2) * (b - y) < -1e-7 ||
         Math.abs(Math.hypot(x - width / 2, y - height / 2) - radius) > 1e-7
