@@ -160,8 +160,10 @@ describe('Components', () => {
       expect(spinner).toHaveClass('w-8', 'h-8');
     });
 
-    it('renders with custom text', () => {
-      render(<LoadingSpinner text="Loading data..." />);
+    it('shows only one spinner next to custom text', () => {
+      const { container } = render(<LoadingSpinner text="Loading data..." />);
+      expect(container.querySelectorAll('.animate-spin')).toHaveLength(1);
+      expect(screen.getByTestId('icon-loader-2')).toBeInTheDocument();
       expect(screen.getByText('Loading data...')).toBeInTheDocument();
     });
   });
