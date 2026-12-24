@@ -1,7 +1,7 @@
 import {expect,it,vi} from "vitest";
 import {create} from "@bufbuild/protobuf";
 import {GetTrackerContributionsResponseSchema} from "@/proto/budget/v1/investment_nav_pb";
-import {loadPortfolioContributions,contributionViews,contributionCSV,type ContributionScope} from "@/lib/portfolio-contributions";
+import {contributionShare,loadPortfolioContributions,contributionViews,contributionCSV,type ContributionScope} from "@/lib/portfolio-contributions";
 import {positionDecimal} from "@/lib/investment-positions";
 const f=(n:string)=>({numerator:n,denominator:"1"});
 const scope:ContributionScope={ledgerIds:["A","B","C"],groupIds:[],currency:"RUB",fxPolicyKey:"market",fxPolicyVersion:1n,fxMode:"market",classificationVersion:1n,fromDate:"2024-01-01",toDate:"2024-01-03"};
@@ -13,3 +13,14 @@ it("retains unknown components and withholds percentage shares",async()=>{const 
 it("exports exact quantities, money and scope without spreadsheet formulas",()=>{const p=fixture();p.rows[0].groupName="=1+1";const rows=contributionCSV(p).split("\r\n").map(s=>s.slice(1,-1).split('\",\"'));expect(new Set(rows.map(r=>r.length))).toEqual(new Set([29]));expect(rows[1][12]).toBe("'=1+1");expect(rows[4][20]).toBe("-3");expect(rows[0]).toContain("classification_version");});
 
 it("accepts rounded presentation shares without rounding monetary values",async()=>{const p=fixture();p.rows[0].profitShare=create(GetTrackerContributionsResponseSchema,{rows:[{profitShare:{numerator:"588888888889",denominator:"1000000000000"}}]}).rows[0].profitShare;await expect(loadPortfolioContributions({getTrackerContributions:vi.fn().mockResolvedValue(p)},scope,new AbortController().signal)).resolves.toBe(p);});
+
+it("rounds shares of long exact FX totals without parsing a cross product as an input",()=>{
+ const a=10n**134n+1n,b=10n**1915n+1n;
+ const part={numerator:(a+1n).toString(),denominator:a.toString()};
+ const total={numerator:(3n*b+1n).toString(),denominator:b.toString()};
+ expect(positionDecimal(contributionShare(part,total))).toBe("0.333333333333");
+ expect(positionDecimal(contributionShare(part,{...total,numerator:"-"+total.numerator}))).toBe("-0.333333333333");
+ expect(positionDecimal(contributionShare(f("-1"),f("2000000000000")))).toBe("-0.000000000001");
+ expect(contributionShare(part,f("0"))).toBeUndefined();
+ expect(contributionShare(f("1000000000001"),f("1"))).toBeUndefined();
+});

@@ -1,5 +1,5 @@
 import type {GetTrackerContributionsResponse,TrackerContribution} from "@/proto/budget/v1/investment_nav_pb";
-import {positionSum,positionDecimal,decimalFraction,type Fraction} from "@/lib/investment-positions";
+import {positionSum,positionDecimal,type Fraction} from "@/lib/investment-positions";
 import {historySelectionEqual} from "./portfolio-history";
 import {add,negate,divide} from "@/lib/portfolio-tracker";
 export type ContributionScope={ledgerIds:string[];groupIds:string[];instrumentKeys?:string[];currency:string;fxPolicyKey:string;fromDate:string;toDate:string;fxPolicyVersion:bigint;fxMode:string;classificationVersion:bigint};
@@ -22,4 +22,14 @@ export function contributionViews(p:GetTrackerContributionsResponse,mode:"instru
  return [...sets].map(([id,rs]):ContributionView=>{const sum=(get:(r:TrackerContribution)=>Fraction|undefined)=>{const s=positionSum(rs.map(get));return s.complete?s.known:undefined;};const profit=sum(r=>r.profit),inScope=rs.every(r=>r.inScope);return{id,instrument:mode==="instrument"?rs[0].instrumentKey:undefined,accounts:[...new Set(rs.map(r=>r.ledgerName))],groups:[...new Set(rs.map(r=>r.groupName))],opening:sum(r=>r.opening),closing:sum(r=>r.closing),flow:sum(r=>r.flow),profit,quantity:mode==="instrument"?sum(r=>r.closingQuantity):undefined,share:profit&&inScope&&p.profit&&BigInt(p.profit.numerator)!==0n?contributionShare(profit,p.profit):undefined,inScope,active:rs.some(r=>[r.openingQuantity,r.closingQuantity].some(v=>v&&BigInt(v.numerator)!==0n)),incomplete:rs.some(r=>r.reason!=="")};});
 }
 
-export function contributionShare(profit:Fraction,total:Fraction){const ratio=divide(profit,total);if(!ratio)return;const n=BigInt(ratio.numerator),d=BigInt(ratio.denominator);if((n<0n?-n:n)>d*1000000000000n)return;return decimalFraction(positionDecimal(ratio,12));}
+// Cross-multiplying two valid multi-year FX fractions can exceed the parser's
+// 2048-digit input bound. Round only the final share, like big.Rat.FloatString.
+export function contributionShare(profit:Fraction,total:Fraction):Fraction|undefined{
+ const ratio=divide(profit,total);
+ if(!ratio)return;
+ const n=BigInt(ratio.numerator),d=BigInt(ratio.denominator);
+ const magnitude=n<0n?-n:n,scale=1000000000000n;
+ if(d<=0n||magnitude>d*scale)return;
+ const rounded=(magnitude*scale*2n+d)/(2n*d);
+ return {numerator:(n<0n?-rounded:rounded).toString(),denominator:scale.toString()};
+}
