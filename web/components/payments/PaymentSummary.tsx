@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useLocale, useTranslations } from "next-intl";
 import Icon from "@/components/Icon";
 import { assetMoney } from "@/lib/assets";
@@ -12,11 +13,12 @@ export default function PaymentSummary({
   month: string;
   showPaid?: boolean;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("payments"),
     locale = useLocale();
   if (!summary) return null;
   const amount = (m?: { minorUnits: bigint; currencyCode: string }) =>
-    assetMoney(m?.minorUnits ?? 0n, m?.currencyCode || "RUB", locale);
+    displayAssetMoney(m?.minorUnits ?? 0n, m?.currencyCode || "RUB", locale);
   const remaining =
     (summary.exact?.minorUnits ?? 0n) + (summary.estimated?.minorUnits ?? 0n);
   const label = /^\d{4}-\d{2}$/.test(month)
@@ -49,7 +51,7 @@ export default function PaymentSummary({
         <span className="text-sm text-muted-foreground">{t("remaining")}</span>
         <strong className="text-xl tabular-nums">
           {summary.estimated?.minorUnits ? "≈ " : ""}
-          {assetMoney(remaining, summary.exact?.currencyCode || "RUB", locale)}
+          {displayAssetMoney(remaining, summary.exact?.currencyCode || "RUB", locale)}
         </strong>
         <span className="ml-auto text-xs capitalize text-muted-foreground">
           {label}

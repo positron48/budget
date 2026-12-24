@@ -28,6 +28,8 @@
     "tenants": "Accounts",
     "profile": "Profile",
     "logout": "Logout",
+    "hideAmounts": "Hide amounts",
+    "showAmounts": "Show amounts",
     "toggleTheme": "Toggle theme",
     "assets": "Savings",
     "investments": "Investments",

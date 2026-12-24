@@ -1,5 +1,7 @@
 "use client";
+import { useRelativeScale } from "@/components/AmountVisibility";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -33,6 +35,7 @@ function balance(overview: GetOverviewResponse, currency: string, includePropert
 type Point = { label: string; total?: bigint; change?: bigint };
 
 function MonthlyBalances({ points, currency }: { points: Point[]; currency: string }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("assets");
   const locale = useLocale();
   const [selected, setSelected] = useState<string>();
@@ -41,12 +44,13 @@ function MonthlyBalances({ points, currency }: { points: Point[]; currency: stri
   const { min, max, ticks } = chartScale(Math.min(0, ...values), Math.max(0, ...values));
   const x = (index: number) => 126 + index * 72;
   const y = (value: number) => 20 + 190 * (max - value) / (max - min);
+  const relative = useRelativeScale(Math.max(0, ...values.map(Math.abs)));
   const axis = new Intl.NumberFormat(locale, { maximumFractionDigits: 2 });
   const pointLabel = (point: Point) => [
     point.label,
-    point.total === undefined ? t("balanceChartUnavailable") : assetMoney(point.total, currency, locale),
+    point.total === undefined ? t("balanceChartUnavailable") : relative?.format(Number(point.total) / 100) ?? displayAssetMoney(point.total, currency, locale),
     ...(point.change === undefined ? [] : [t("balanceChartChange", {
-      amount: assetMoney(point.change, currency, locale),
+      amount: relative?.format(Number(point.change) / 100) ?? displayAssetMoney(point.change, currency, locale),
     })]),
   ].join(" · ");
 
@@ -59,13 +63,14 @@ function MonthlyBalances({ points, currency }: { points: Point[]; currency: stri
 
   return (
     <div className="relative">
+      {relative && <p className="text-xs text-muted-foreground">{relative.label}</p>}
       <div className="overflow-x-auto">
         <svg viewBox="0 0 960 244" className="w-full min-w-[640px]" role="group" aria-label={t("balanceChartTitle")}>
           {ticks.map(tick => (
             <g key={tick} aria-hidden="true">
               <line x1="94" x2="950" y1={y(tick)} y2={y(tick)} stroke="currentColor" opacity={tick === 0 ? 0.4 : 0.12} />
               <text x="88" y={y(tick) + 4} textAnchor="end" fontSize="11" className="fill-muted-foreground">
-                {axis.format(tick)}
+                {relative?.format(tick) ?? axis.format(tick)}
               </text>
             </g>
           ))}

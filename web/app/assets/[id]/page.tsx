@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -31,6 +32,7 @@ type DeleteAction = {
   version: bigint;
 };
 function AssetAccountDetail() {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const params = useParams<{ id: string }>();
   const id = params.id;
   const router = useRouter();
@@ -168,7 +170,7 @@ function AssetAccountDetail() {
             a.balances.map((b) => (
               <div key={b.amount?.currencyCode}>
                 <p className="text-3xl font-semibold tracking-tight tabular-nums">
-                  {assetMoney(
+                  {displayAssetMoney(
                     b.amount?.minorUnits,
                     b.amount?.currencyCode,
                     locale,
@@ -182,7 +184,7 @@ function AssetAccountDetail() {
                       ? "propertyLastValued"
                       : "lastConfirmed",
                     {
-                      amount: assetMoney(
+                      amount: displayAssetMoney(
                         b.confirmedAmount?.minorUnits,
                         b.amount?.currencyCode,
                         locale,
@@ -385,7 +387,7 @@ function AssetAccountDetail() {
                     {item.calculatedAmount && (
                       <p className="mt-1 text-xs text-[hsl(var(--muted-foreground))]">
                         {t("reconciliationDifference", {
-                          amount: assetMoney(
+                          amount: displayAssetMoney(
                             (item.amount?.minorUnits || 0n) -
                               item.calculatedAmount.minorUnits,
                             item.amount?.currencyCode,
@@ -405,7 +407,7 @@ function AssetAccountDetail() {
                       className={`whitespace-nowrap text-sm font-semibold tabular-nums ${isSnapshot ? "" : positive ? "text-[hsl(var(--positive))]" : "text-[hsl(var(--negative))]"}`}
                     >
                       {!isSnapshot && positive ? "+" : ""}
-                      {assetMoney(
+                      {displayAssetMoney(
                         item.amount?.minorUnits,
                         item.amount?.currencyCode,
                         locale,

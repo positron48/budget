@@ -1,3 +1,4 @@
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useMemo, useState, type ReactNode } from "react";
 import { DailyExpenses, monthHref, MonthTotals } from "./PeriodDetails";
@@ -151,13 +152,14 @@ function Breakdown({
   period: JournalPeriod;
   currency: string;
 }) {
+  const displayMoney = useMoneyFormatter(formatCurrency);
   const t = useTranslations("reports");
   const home = useTranslations("home");
   // Refunds can exceed purchases. Keep their signed totals in the table, outside the pie.
   const positive = items.filter((item) => item.total > 0);
   const net = items.reduce((sum, item) => sum + item.total, 0);
   const total = positive.reduce((sum, item) => sum + item.total, 0);
-  const money = (value: number) => formatCurrency(value * 100, currency);
+  const money = (value: number) => displayMoney(value * 100, currency);
   const href = (id: string) => journalHref(period, type, id);
   return (
     <Card className="p-4 sm:p-5">

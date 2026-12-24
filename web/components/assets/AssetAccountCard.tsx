@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { Button, Icon } from "@/components";
@@ -21,6 +22,7 @@ export default function AssetAccountCard({
   valuation?: { total: bigint; incomplete: boolean; currency: string };
   onAction: (action: AssetAction) => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("assets");
   const locale = useLocale();
   const negative = hasNegativeBalance(account);
@@ -61,7 +63,7 @@ export default function AssetAccountCard({
               {t("convertedValue")}{valuation.incomplete ? ` · ${t("partial")}` : ""}
             </p>
             <p className="mt-1 break-words text-2xl font-semibold tabular-nums">
-              {assetMoney(valuation.total, valuation.currency, locale)}
+              {displayAssetMoney(valuation.total, valuation.currency, locale)}
             </p>
             <p className="mt-2 text-xs text-[hsl(var(--muted-foreground))]">{t(account.kind === "property" ? "estimatedValue" : account.investmentMode==="ledger"?"ledgerValueLabel":"originalBalances")}</p>
           </div>
@@ -78,7 +80,7 @@ export default function AssetAccountCard({
               <span
                 className={`text-xl font-semibold tracking-tight tabular-nums ${(b.amount?.minorUnits ?? 0n) < 0n ? "text-[hsl(var(--negative))]" : ""}`}
               >
-                {assetMoney(
+                {displayAssetMoney(
                   b.amount?.minorUnits,
                   b.amount?.currencyCode,
                   locale,

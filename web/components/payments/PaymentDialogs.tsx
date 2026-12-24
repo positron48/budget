@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslations, useLocale } from "next-intl";
@@ -30,6 +31,7 @@ export default function PaymentDialogs({
   action: string;
   onClose: () => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { recurringPayment: api, transaction, category } = useClients(),
     t = useTranslations("payments"),
     locale = useLocale(),
@@ -196,7 +198,7 @@ export default function PaymentDialogs({
         <dl className="space-y-3">
           <dt>{t("amount")}</dt>
           <dd>
-            {assetMoney(
+            {displayAssetMoney(
               o.transaction?.amount?.minorUnits,
               o.transaction?.amount?.currencyCode,
               locale,
@@ -301,7 +303,7 @@ export default function PaymentDialogs({
                 {selected && (
                   <p>
                     {t("selected")}:{" "}
-                    {assetMoney(
+                    {displayAssetMoney(
                       selected.amount?.minorUnits,
                       selected.amount?.currencyCode,
                       locale,
@@ -331,7 +333,7 @@ export default function PaymentDialogs({
                         }}
                       />
                       <span>
-                        {assetMoney(
+                        {displayAssetMoney(
                           tx.amount?.minorUnits,
                           tx.amount?.currencyCode,
                           locale,
@@ -446,7 +448,7 @@ export default function PaymentDialogs({
                   onChange={(e) => setAccept(e.target.checked)}
                 />{" "}
                 {t("acceptAmountChange", {
-                  amount: assetMoney(o.exactAmount, o.currencyCode, locale),
+                  amount: displayAssetMoney(o.exactAmount, o.currencyCode, locale),
                 })}
               </label>
             )}

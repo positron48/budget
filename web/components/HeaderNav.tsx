@@ -1,10 +1,13 @@
 "use client";
 
 import { useInvestmentAccess } from "@/lib/investment-access";
+import { useAmountVisibility } from "./AmountVisibility";
 import DisplayCurrencySelect from "@/components/DisplayCurrencySelect";
 import {
   ArrowLeftRight,
   Banknote,
+  Eye,
+  EyeOff,
   CalendarDays,
   ChartNoAxesCombined,
   ChartPie,
@@ -33,6 +36,8 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const t = useTranslations("nav");
+  const { hidden, toggle } = useAmountVisibility();
+  const visibilityLabel = t(hidden ? "showAmounts" : "hideAmounts");
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const currentLocale = useLocale();
   const home = useTranslations("home");
@@ -268,7 +273,15 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
           </div>
         )}
         <div className="bar-tools">
-          {mounted && isAuthorized && !publicPage && <DisplayCurrencySelect />}
+          {mounted && isAuthorized && !publicPage && (
+            <>
+              <button type="button" onClick={toggle} title={visibilityLabel} aria-label={visibilityLabel}
+                className={`grid size-8 shrink-0 place-items-center rounded-md hover:bg-secondary ${hidden ? "bg-secondary text-primary" : "text-muted-foreground"}`}>
+                {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
+              </button>
+              <DisplayCurrencySelect />
+            </>
+          )}
           <div className="segment">
             {["en", "ru"].map((loc) => (
               <button key={loc} type="button" onClick={() => onLocale(loc)} aria-pressed={currentLocale === loc}>

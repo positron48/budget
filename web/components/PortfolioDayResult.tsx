@@ -1,12 +1,14 @@
 "use client";
+import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import {livePortfolioDayResult} from "@/lib/portfolio-day-result";
 import {divide} from "@/lib/portfolio-tracker";
 import {reportingDate} from "@/lib/portfolio-report";
 import {positionDecimal,type Fraction} from "@/lib/investment-positions";
 export default function PortfolioDayResult({currency,ru,live}:{currency:string;ru:boolean;live?:Parameters<typeof livePortfolioDayResult>}){
+  const { hidden: hideAmounts } = useAmountVisibility();
  const tr=(r:string,e:string)=>ru?r:e,current=live?livePortfolioDayResult(...live):undefined,result=current?.result;
  const displayDate=reportingDate(BigInt(Math.floor(Date.now()/1000)));
- const money=(v?:Fraction)=>v?new Intl.NumberFormat(ru?"ru":"en",{style:"currency",currency,maximumFractionDigits:2}).format(Number(positionDecimal(v))):"—";
+ const money=(v?:Fraction)=> hideAmounts ? amountMask : v?new Intl.NumberFormat(ru?"ru":"en",{style:"currency",currency,maximumFractionDigits:2}).format(Number(positionDecimal(v))):"—";
  const relative=result&&BigInt(result.before.numerator)>0n?divide(result.profit,result.before):undefined;
  const positive=result&&BigInt(result.profit.numerator)>=0n;
  return <section aria-label={tr("Дневной результат","Daily result")} className="rounded-2xl border border-slate-200 bg-[hsl(var(--card))] p-5 dark:border-slate-700/40" title={tr("Свежие котировки относительно предыдущего закрытия, с учётом сегодняшних операций","Live quotes versus previous close, including today’s operations")}>

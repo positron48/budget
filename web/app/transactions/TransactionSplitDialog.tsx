@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -15,6 +16,7 @@ import { categoryLabel } from "@/lib/transaction-categories";
 export default function TransactionSplitDialog({ purchase, categories, onClose, onSaved }: {
   purchase: Transaction; categories: Category[]; onClose: () => void; onSaved: () => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("transactions"), locale = useLocale();
   const { transaction } = useClients();
   const cache = useQueryClient();
@@ -42,7 +44,7 @@ export default function TransactionSplitDialog({ purchase, categories, onClose, 
     setRows(prev => prev.map((r, i) => i === index ? { ...r, ...patch } : r));
   return <Modal open title={t("splitReceipt")} maxWidthClass="max-w-md" onClose={() => { if (!save.isPending) onClose(); }}>
     <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (valid && !save.isPending) save.mutate(); }}>
-      <p className="font-semibold">{purchase.comment} · {assetMoney(original.minorUnits, original.currencyCode, locale)}</p>
+      <p className="font-semibold">{purchase.comment} · {displayAssetMoney(original.minorUnits, original.currencyCode, locale)}</p>
       {rows.map((row, i) => <div key={i} className="space-y-2 rounded-md border border-border p-3">
         <label className="block">{t("splitOtherCategory")}
           <select className="input" required value={row.category} onChange={e => update(i, { category: e.target.value })}>
@@ -58,7 +60,7 @@ export default function TransactionSplitDialog({ purchase, categories, onClose, 
         <button type="button" className="text-sm underline" onClick={() => setRows(prev => prev.filter((_, n) => n !== i))}>{t("removeSplitPart")}</button>
       </div>)}
       {options.length > rows.length && <Button type="button" variant="outline" onClick={() => setRows([...rows, { category: "", amount: "" }])}>{t("addSplitCategory")}</Button>}
-      <p aria-live="polite">{t("splitRemainder", { category: categoryLabel(categories, purchase.categoryId, locale), amount: assetMoney(remainder, original.currencyCode, locale) })}</p>
+      <p aria-live="polite">{t("splitRemainder", { category: categoryLabel(categories, purchase.categoryId, locale), amount: displayAssetMoney(remainder, original.currencyCode, locale) })}</p>
       {remainder <= 0n && <p role="alert">{t("splitTooLarge")}</p>}
       {save.isError && <p role="alert">{t("splitFailed")}</p>}
       <div className="flex justify-end gap-2">

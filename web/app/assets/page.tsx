@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -25,6 +26,7 @@ import DefaultTransactionAccounts from "@/components/assets/DefaultTransactionAc
 import AssetDialogs, { AssetAction } from "@/components/assets/AssetDialogs";
 
 function AssetsOverview() {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { asset } = useClients();
   const t = useTranslations("assets");
   const locale = useLocale();
@@ -171,7 +173,7 @@ function AssetsOverview() {
             <p className="mt-2 break-words text-3xl font-medium text-primary tabular-nums sm:text-[40px]">
               {loading || overview.error
                 ? "—"
-                : assetMoney(displayedTotal.total, currency, locale)}
+                : displayAssetMoney(displayedTotal.total, currency, locale)}
             </p>
             <p className="mt-3 text-xs text-[hsl(var(--muted-foreground))]">
               {t("accountsCount", { count: activeAccounts.length })} ·{" "}
@@ -242,10 +244,10 @@ function AssetsOverview() {
               <span className="block text-xs text-[hsl(var(--muted-foreground))]">
                 {t(`kinds.${s.kind}`)}
               </span>
-              <span title={assetMoney(s.total, currency, locale)} className="mt-1 block truncate text-sm font-semibold tabular-nums sm:text-base">
+              <span title={displayAssetMoney(s.total, currency, locale)} className="mt-1 block truncate text-sm font-semibold tabular-nums sm:text-base">
                 {loading || overview.error
                   ? "—"
-                  : assetMoney(s.total, currency, locale, 0)}
+                  : displayAssetMoney(s.total, currency, locale, 0)}
                 {s.incomplete ? " *" : ""}
               </span>
             </span>

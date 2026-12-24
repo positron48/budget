@@ -1,4 +1,5 @@
 "use client";
+import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import {useState} from "react";
 import {useQuery} from "@tanstack/react-query";
 import {useClients} from "@/app/providers";
@@ -8,10 +9,11 @@ import type {TrackerHistoryPoint} from "@/proto/budget/v1/investment_nav_pb";
 import {positionDecimal,type Fraction} from "@/lib/investment-positions";
 import {tenantRequestScope} from "@/lib/tenant-request-scope";
 export default function PortfolioValueDetails({tenantId,scope,basisKey,points,date,onDateChange,instrumentNames,ru}:{tenantId:string;scope:HistoryScope;basisKey:string;points:TrackerHistoryPoint[];date:string;onDateChange:(date:string)=>void;instrumentNames?:Map<string,string>;ru:boolean}){
+  const { hidden: hideAmounts } = useAmountVisibility();
  const tr=(r:string,e:string)=>ru?r:e,{investmentNAV:api}=useClients(),[opened,setOpened]=useState(false);
  const point=points.find(p=>p.date===date)||points.at(-1),active=!!date||opened;
  const value=useQuery({queryKey:["investment",tenantId,"tracker-value-details",scope,basisKey,point?.date],enabled:active&&!!point&&!!basisKey,retry:false,staleTime:60000,queryFn:async({signal})=>{const task=tenantRequestScope(tenantId,signal);try{return await task.run(options=>loadPortfolioValueDetails(api,scope,basisKey,point!,options.signal));}finally{task.dispose();}}});
- const amount=(v?:Fraction)=>v?positionDecimal(v,12).replace(/(\.\d*?[1-9])0+$|\.0+$/,"$1"):"—",stamp=(t?:{seconds:bigint})=>t?new Date(Number(t.seconds)*1000).toISOString().replace("T"," ").replace(".000Z"," UTC"):"—";
+ const amount=(v?:Fraction)=> hideAmounts ? amountMask : v?positionDecimal(v,12).replace(/(\.\d*?[1-9])0+$|\.0+$/,"$1"):"—",stamp=(t?:{seconds:bigint})=>t?new Date(Number(t.seconds)*1000).toISOString().replace("T"," ").replace(".000Z"," UTC"):"—";
  return <div className="rounded-xl border border-slate-200 p-3 text-xs dark:border-slate-700" aria-label={tr("Расшифровка стоимости","Valuation breakdown")}>
  <button className="text-left font-medium" aria-expanded={active} onClick={()=>{if(active){onDateChange("");setOpened(false);}else setOpened(true);}}>{tr("Исходные суммы и использованный курс","Native amounts and applied FX")}</button>
  {active&&<div className="mt-3 space-y-3"><label>{tr("Дата оценки","Valuation date")}<select className="ml-2 max-w-full rounded border bg-transparent p-1 dark:border-slate-700" aria-label={tr("Дата оценки","Valuation date")} value={point?.date||""} onChange={e=>onDateChange(e.target.value)}>{points.map(p=><option key={p.date}>{p.date}</option>)}</select></label>

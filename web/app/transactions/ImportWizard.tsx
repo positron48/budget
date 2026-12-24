@@ -1,5 +1,6 @@
 "use client";
 
+import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useClients } from "@/app/providers";
 import { Button, Icon } from "@/components";
@@ -158,6 +159,7 @@ function toTransactionType(raw: string | null, amountMinorUnits: number | null):
 }
 
 export default function ImportWizard({ onClose, onCompleted }: Props) {
+  const { hidden: hideAmounts } = useAmountVisibility();
   const { transaction, category, tenant } = useClients();
   const t = useTranslations("transactions");
   const tc = useTranslations("common");
@@ -646,7 +648,7 @@ export default function ImportWizard({ onClose, onCompleted }: Props) {
                 {preview.sample.map((r, i) => (
                   <tr key={i} className={r.ok ? "" : "bg-red-50 dark:bg-red-900/20"}>
                     <td className="px-2 py-1">{r.date}</td>
-                    <td className="px-2 py-1">{r.amount}</td>
+                    <td className="px-2 py-1">{hideAmounts ? amountMask : r.amount}</td>
                     <td className="px-2 py-1">{r.currency}</td>
                     <td className="px-2 py-1">{r.type}</td>
                     <td className="px-2 py-1">{r.category}</td>

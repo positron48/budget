@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useRef, useState } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { useLocale, useTranslations } from "next-intl";
@@ -18,6 +19,7 @@ export default function PurchaseRefundDialog({ purchase, categories = [], onClos
   onClose: () => void;
   onSaved: () => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { transaction } = useClients();
   const t = useTranslations("transactions");
   const locale = useLocale();
@@ -49,7 +51,7 @@ export default function PurchaseRefundDialog({ purchase, categories = [], onClos
   return (
     <Modal open title={t("recordRefund")} onClose={() => { if (!save.isPending) onClose(); }} maxWidthClass="max-w-md">
       <form className="space-y-4" onSubmit={e => { e.preventDefault(); if (!save.isPending) save.mutate(); }}>
-        <p>{purchase.comment && <strong>{purchase.comment} · </strong>}{t("remainingRefund", { amount: assetMoney(remaining, currency, locale) })}</p>
+        <p>{purchase.comment && <strong>{purchase.comment} · </strong>}{t("remainingRefund", { amount: displayAssetMoney(remaining, currency, locale) })}</p>
         {extras.length > 0 && <label className="block">{t("refundCategory")}
           <select className="input" value={category} onChange={e => {const id=e.target.value; setCategory(id); setAmount(assetAmountInput(choices.find(p=>p.id===id)?.left ?? totalRemaining));}}>
             <option value="">{t("refundProportional")}</option>

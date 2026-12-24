@@ -1,4 +1,5 @@
 "use client";
+import { useRelativeScale, useAmountVisibility } from "@/components/AmountVisibility";
 
 import { memo, useMemo, useRef, useState } from "react";
 import type { MouseEvent } from "react";
@@ -32,6 +33,7 @@ type TooltipState = {
   y: number;
   key: string;
   title: string;
+  relative: boolean;
   lines: string[];
 } | null;
 
@@ -45,7 +47,7 @@ const svgWidth = width + labelOffset;
 const chartLeft = padding.left + labelOffset;
 const chartRight = chartLeft + chartWidth;
 
-const formatValue = (value: number, currencyCode: string) =>
+const formatMoney = (value: number, currencyCode: string) =>
   `${formatAmountWithSpaces(value)}${currencyCode ? ` ${currencyCode}` : ""}`;
 
 const niceStep = (roughStep: number) => {
@@ -55,17 +57,19 @@ const niceStep = (roughStep: number) => {
   return niceFraction * 10 ** exponent;
 };
 
-const getRange = (values: number[]) => {
+const getRange = (values: number[], hidden: boolean) => {
   const finiteValues = values.filter(Number.isFinite);
   let minValue = Math.min(0, ...finiteValues);
   let maxValue = Math.max(0, ...finiteValues);
 
+  const peak = Math.max(Math.abs(minValue), Math.abs(maxValue));
   if (minValue === maxValue) {
     minValue -= 100;
     maxValue += 100;
   }
-  const step = niceStep((maxValue - minValue) / 4);
+  const step = hidden && peak ? peak / 4 : niceStep((maxValue - minValue) / 4);
   return {
+    peak,
     minValue: Math.floor(minValue / step) * step,
     maxValue: Math.ceil(maxValue / step) * step,
     step,
@@ -118,23 +122,26 @@ const CombinedChart = memo(function CombinedChart({
     });
   }, [totalByMonth]);
 
+  const { hidden } = useAmountVisibility();
   const mainRange = useMemo(
     () =>
       getRange(
         totalByMonth.flatMap((month) => [
           showExpenses ? month.expenses : 0,
           showIncomes ? month.incomes : 0,
-          month.net,
-        ])
+          chartType === "bar" ? 0 : month.net,
+        ]), hidden
       ),
-    [showExpenses, showIncomes, totalByMonth]
+    [showExpenses, showIncomes, totalByMonth, chartType, hidden]
   );
 
   const cumulativeRange = useMemo(
-    () => getRange(cumulativeByMonth.flatMap((month) => [month.monthlyNet, month.cumulativeNet])),
-    [cumulativeByMonth]
+    () => getRange(cumulativeByMonth.flatMap((month) => [month.monthlyNet, month.cumulativeNet]), hidden),
+    [cumulativeByMonth, hidden]
   );
 
+  const relative = useRelativeScale((chartType === "cumulative" ? cumulativeRange : mainRange).peak);
+  const formatValue = (value: number, code: string) => relative?.format(value) ?? formatMoney(value, code);
   const showTooltip = (
     event: MouseEvent<Element>,
     key: string,
@@ -143,6 +150,7 @@ const CombinedChart = memo(function CombinedChart({
   ) => {
     const rect = containerRef.current?.getBoundingClientRect();
     setTooltip({
+      relative: !!relative,
       x: event.clientX - (rect?.left || 0),
       y: event.clientY - (rect?.top || 0),
       key,
@@ -182,7 +190,7 @@ const CombinedChart = memo(function CombinedChart({
               opacity="0.6"
               className="select-none"
             >
-              {formatAmountWithSpaces(Math.round(value))}
+              {relative?.format(value) ?? formatAmountWithSpaces(Math.round(value))}
             </text>
           </g>
         );
@@ -455,12 +463,12 @@ const CombinedChart = memo(function CombinedChart({
         <div className="chart-key">
           {chartType === "cumulative" ? <>
             <span><i className="bg-[hsl(var(--chart-mixed-2))]" />{t("cumulativeNetIncome")}</span>
-            <span>{t("netIncome")} · {currencyCode}</span>
+            <span>{t("netIncome")} · {relative?.label ?? currencyCode}</span>
           </> : <>
             <span><i className="bg-[hsl(var(--chart-mixed-1))]" />{t("income")}</span>
             <span><i className="bg-[hsl(var(--chart-mixed-4))]" />{t("expense")}</span>
             {chartType === "line" && <span><i className="bg-[hsl(var(--chart-mixed-2))]" />{t("netIncome")}</span>}
-            <span>{currencyCode}</span>
+            <span>{relative?.label ?? currencyCode}</span>
           </>}
         </div>
         <div className="relative" ref={containerRef}>
@@ -468,7 +476,7 @@ const CombinedChart = memo(function CombinedChart({
           <div className="overflow-x-auto">
             {chartType === "cumulative" ? renderCumulativeChart() : chartType === "line" ? renderLineChart() : renderBarChart()}
           </div>
-          {tooltip && (
+          {tooltip && tooltip.relative === !!relative && (
             <div
               role="tooltip"
               className="pointer-events-none absolute z-10 rounded bg-foreground px-2 py-1 text-xs text-background shadow"

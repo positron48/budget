@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/onest";
 import "./globals.css";
+import { AmountVisibility } from "@/components/AmountVisibility";
 import Protected from "@/components/Protected";
 import HeaderNav from "@/components/HeaderNav";
 import { ClientsProvider } from "./providers";
@@ -44,16 +45,18 @@ export default async function RootLayout({ children }: { children: React.ReactNo
     <html lang={locale} className={`h-full${theme === "dark" ? " dark" : ""}`}>
       <body className="antialiased min-h-full bg-background text-foreground">
         <NextIntlClientProvider messages={messages} locale={locale}>
-          <ClientsProvider>
-            <ToastProvider>
-              <div className="app-shell">
-                <HeaderNav investmentsEnabled={process.env.INVESTMENTS_ENABLED === "true"} />
-                <main className="app-content">
-                  <Protected>{children}</Protected>
-                </main>
-              </div>
-            </ToastProvider>
-          </ClientsProvider>
+          <AmountVisibility initialHidden={cookieStore.get("budget_hide_amounts")?.value === "1"}>
+            <ClientsProvider>
+              <ToastProvider>
+                <div className="app-shell">
+                  <HeaderNav investmentsEnabled={process.env.INVESTMENTS_ENABLED === "true"} />
+                  <main className="app-content">
+                    <Protected>{children}</Protected>
+                  </main>
+                </div>
+              </ToastProvider>
+            </ClientsProvider>
+          </AmountVisibility>
         </NextIntlClientProvider>
       </body>
     </html>

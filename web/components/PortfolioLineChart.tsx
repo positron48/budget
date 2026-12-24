@@ -1,4 +1,5 @@
 "use client";
+import { useRelativeScale } from "@/components/AmountVisibility";
 import {useEffect,useRef,useState} from "react";
 import {chartDateTicks, chartScale, chartSegments, type ChartPoint} from "@/lib/portfolio-chart";
 
@@ -18,6 +19,7 @@ export default function PortfolioLineChart({series, from, to, locale, currency, 
 
   const values = series.flatMap(s => s.points.flatMap(p => p.value === undefined || !Number.isFinite(p.value) ? [] : [p.value]));
   if (reference && Number.isFinite(reference.value)) values.push(reference.value);
+  const relative = useRelativeScale(Math.max(0, ...values.map(Math.abs)), unit !== "%");
   if (!values.length) return <p role="status" className="flex h-80 items-center justify-center text-sm text-slate-500">{locale === "ru" ? "Нет данных за этот период" : "No data for this period"}</p>;
   const low = Math.min(...values), high = Math.max(...values), padding = (high - low || Math.abs(high) || 1) * .07;
   const {min, max, ticks: valueTicks} = chartScale(low >= 0 ? Math.max(0, low - padding) : low - padding, high + padding);
@@ -25,13 +27,13 @@ export default function PortfolioLineChart({series, from, to, locale, currency, 
   const x = (date: string) => 76 + (Date.parse(date) - start) / 86400000 / days * plotWidth;
   const y = (n: number) => 18 + (max - n) / (max - min) * 278;
   const areaBaseline = y(Math.max(min, Math.min(max, 0)));
-  const format = (n: number, compact = false) => new Intl.NumberFormat(locale, {maximumFractionDigits: compact ? 1 : precision, notation: compact ? "compact" : "standard", ...(currency ? {style: "currency", currency} : {})}).format(n)+(unit?" "+unit:"");
+  const format = (n: number, compact = false) => relative?.format(n) ?? new Intl.NumberFormat(locale, {maximumFractionDigits: compact ? 1 : precision, notation: compact ? "compact" : "standard", ...(currency ? {style: "currency", currency} : {})}).format(n)+(unit?" "+unit:"");
   const ticks = chartDateTicks(from, to,width<600?3:6), long = days > 1825;
   const hoverRows = hover ? series.flatMap(s => {const p = s.points.find(p => p.date === hover && p.value !== undefined); return p ? [{s, p}] : [];}) : [];
   const markerPoint = (marker: Marker) => marker.value ?? series[0]?.points.find(p => p.date === marker.date)?.value;
   const displayDate=(date:string)=>new Intl.DateTimeFormat(locale,{timeZone:"UTC",day:"numeric",month:"short",year:"2-digit"}).format(new Date(date+"T00:00:00Z"));
   return <div ref={container} className="relative" aria-label={title}>
-    <p className="mb-2 text-right text-xs text-slate-500"><time dateTime={from}>{displayDate(from)}</time> — <time dateTime={to}>{displayDate(to)}</time></p>
+    <p className="mb-2 text-right text-xs text-slate-500">{relative && relative.label + " · "}<time dateTime={from}>{displayDate(from)}</time> — <time dateTime={to}>{displayDate(to)}</time></p>
     <svg viewBox={`0 0 ${width} 340`} className="h-80 w-full sm:h-96" preserveAspectRatio="none" role="img" aria-label={title} tabIndex={0}
       onKeyDown={e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key)){e.preventDefault();const offset=hover?Math.round((Date.parse(hover)-start)/86400000):0;const next=e.key==="Home"?0:e.key==="End"?days:Math.max(0,Math.min(days,offset+(e.key==="ArrowLeft"?-1:1)));setHover(new Date(start+next*86400000).toISOString().slice(0,10));}else if(e.key==="Enter"&&hover){onInspect?.(hover);}}}
       onPointerLeave={() => setHover(undefined)}

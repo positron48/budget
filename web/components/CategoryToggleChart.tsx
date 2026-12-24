@@ -1,4 +1,5 @@
 "use client";
+import { useRelativeScale } from "@/components/AmountVisibility";
 
 import { memo, useState, useMemo } from "react";
 import { useTranslations } from "next-intl";
@@ -56,10 +57,13 @@ const CategoryToggleChart = memo(function CategoryToggleChart({
     );
   }, [visibleCategoriesData, months]);
 
+  const relative = useRelativeScale(Math.max(0, ...totalByMonth.map(Math.abs)));
+  const format = (n: number) => relative?.format(n) ?? `${formatAmountWithSpaces(n)} ${currencyCode}`;
   return (
     <Card className={className}>
       <CardHeader>
         <CardTitle className="text-base">{title}</CardTitle>
+        {relative && <CardDescription>{relative.label}</CardDescription>}
         {description && <CardDescription className="text-sm">{description}</CardDescription>}
       </CardHeader>
       <CardContent>
@@ -109,7 +113,7 @@ const CategoryToggleChart = memo(function CategoryToggleChart({
                 <div className="flex justify-between items-center">
                   <span className="text-sm font-medium text-foreground">{month}</span>
                   <span className="text-sm text-muted-foreground">
-                    {formatAmountWithSpaces(monthTotal)} {currencyCode}
+                    {format(monthTotal)}
                   </span>
                 </div>
                 
@@ -131,7 +135,7 @@ const CategoryToggleChart = memo(function CategoryToggleChart({
                           width: `${categoryPercentage}%`,
                           backgroundColor: category.color,
                         }}
-                        title={`${category.name}: ${formatAmountWithSpaces(categoryValue)} ${currencyCode}`}
+                        title={`${category.name}: ${format(categoryValue)}`}
                       />
                     );
                   })}
@@ -157,7 +161,7 @@ const CategoryToggleChart = memo(function CategoryToggleChart({
                   <span className="text-foreground">{category.name}</span>
                 </div>
                 <span className="text-muted-foreground font-medium">
-                  {formatAmountWithSpaces(category.total)} {currencyCode}
+                  {format(category.total)}
                 </span>
               </div>
             ))}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import {useState} from "react";
 import Link from "next/link";
 import {create} from "@bufbuild/protobuf";
@@ -16,6 +17,7 @@ import type {ListAccountsResponse} from "@/proto/budget/v1/asset_pb";
 const button = "rounded-lg border border-slate-300 px-4 py-2 text-sm dark:border-slate-700 disabled:opacity-40";
 
 export default function PortfolioAssetLink({ledger, tenantId}: {ledger: InvestmentLedger; tenantId: string}) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const locale = useLocale(), ru = locale === "ru", tr = (r: string, e: string) => ru ? r : e;
   const {asset, investment} = useClients(), qc = useQueryClient();
   const [open, setOpen] = useState(false), [accountId, setAccountId] = useState("");
@@ -61,8 +63,8 @@ export default function PortfolioAssetLink({ledger, tenantId}: {ledger: Investme
           </select></label> : <p>{tr("Сначала создайте инвестиционный счёт в разделе «Накопления».", "First create an investment account in Savings.")} <Link href="/assets">{tr("Открыть накопления", "Open savings")}</Link></p>}
         {(error || accounts.error) && <p role="alert">{error || trackerError(accounts.error, ru)}</p>}
         {preview && <div className="space-y-2 rounded-lg border p-4">
-          <p>{tr("Ручная оценка", "Manual estimate")}: {assetMoney(preview.manualValue?.minorUnits, preview.manualValue?.currencyCode, locale)}</p>
-          <p>{preview.complete ? tr("Стоимость бумаг", "Securities value") : tr("Стоимость известной части", "Known securities value")}: {assetMoney(preview.ledgerKnownValue?.minorUnits, preview.ledgerKnownValue?.currencyCode, locale)}</p>
+          <p>{tr("Ручная оценка", "Manual estimate")}: {displayAssetMoney(preview.manualValue?.minorUnits, preview.manualValue?.currencyCode, locale)}</p>
+          <p>{preview.complete ? tr("Стоимость бумаг", "Securities value") : tr("Стоимость известной части", "Known securities value")}: {displayAssetMoney(preview.ledgerKnownValue?.minorUnits, preview.ledgerKnownValue?.currencyCode, locale)}</p>
           {!preview.complete && <p role="status">{tr("Оценка неполная: для части бумаг нет цены или курса. В накоплениях также будет показано это предупреждение.", "Valuation is partial: some securities lack a price or exchange rate. Savings will show the same warning.")}</p>}
           {preview.issues.includes("manual_facts_after_cutover") && <p role="alert">{tr("После выбранной даты уже есть ручные изменения. Обновите предварительную оценку.", "Manual changes already exist after the selected date. Refresh the preview.")}</p>}
         </div>}

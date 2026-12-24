@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useDisplayCurrency } from "@/lib/display-currency";
 
@@ -27,6 +28,7 @@ import { chartPalettes } from "@/lib/theme/colors";
 import { journalHref } from "@/lib/transaction-period";
 
 function DashboardInner() {
+  const displayMoney = useMoneyFormatter(formatCurrency);
   const { report, transaction } = useClients();
   const t = useTranslations("home");
   const tt = useTranslations("transactions");
@@ -157,8 +159,8 @@ function DashboardInner() {
                 <DonutChart
                   data={donutData}
                   centerLabel={t("total")}
-                  centerSubLabel={formatCurrency(totalExpenses, currencyCode)}
-                  valueFormatter={(v) => formatCurrency(v * 100, currencyCode)}
+                  centerSubLabel={displayMoney(totalExpenses, currencyCode)}
+                  valueFormatter={(v) => displayMoney(v * 100, currencyCode)}
                 />
                 {hasCredit && <p className="mt-2 text-xs text-muted-foreground">{reports("positiveOnly")}</p>}
               </>
@@ -227,11 +229,11 @@ function DashboardInner() {
                         }`}
                       >
                         {isExpense ? "−" : "+"}
-                        {formatCurrency(amount, tx?.amount?.currencyCode || currencyCode)}
+                        {displayMoney(amount, tx?.amount?.currencyCode || currencyCode)}
                         {tx.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && (
                           <span className="block text-xs text-muted-foreground">
                             ≈{" "}
-                            {formatCurrency(
+                            {displayMoney(
                               tx.refundOf
                                 ? -Number(tx.displayAmount.minorUnits)
                                 : Number(tx.displayAmount.minorUnits),

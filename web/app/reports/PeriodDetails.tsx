@@ -1,3 +1,4 @@
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useState } from "react";
 import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
@@ -27,6 +28,7 @@ export function MonthTotals({
   period: JournalPeriod;
   currency: string;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("reports");
   const home = useTranslations("home");
   const locale = useLocale();
@@ -73,7 +75,7 @@ export function MonthTotals({
                 </th>
                 {columns.map((key) => (
                   <td key={key} className={`money pl-4 ${row[key] < 0n ? "text-[hsl(var(--negative))]" : ""}`}>
-                    {assetMoney(row[key], currency, locale)}
+                    {displayAssetMoney(row[key], currency, locale)}
                   </td>
                 ))}
               </tr>
@@ -94,6 +96,7 @@ export function DailyExpenses({
   currency: string;
   expected: bigint;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { transaction } = useClients();
   const { tenant } = useDisplayCurrency();
   const [expanded, setExpanded] = useState(false);
@@ -157,7 +160,7 @@ export function DailyExpenses({
           <div className="mt-4 overflow-x-auto">
             <div className="daily-plot">
               {values.map(({ day, amount }, i) => {
-                const label = day + " · " + assetMoney(amount, currency, locale);
+                const label = day + " · " + displayAssetMoney(amount, currency, locale);
                 return (
                   <Link
                     key={day}

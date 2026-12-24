@@ -28,6 +28,8 @@
     "tenants": "Аккаунты",
     "profile": "Профиль",
     "logout": "Выйти",
+    "hideAmounts": "Скрыть суммы",
+    "showAmounts": "Показать суммы",
     "toggleTheme": "Переключить тему",
     "assets": "Накопления",
     "investments": "Инвестиции",

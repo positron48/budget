@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useQuery } from "@tanstack/react-query";
 import { useClients } from "@/app/providers";
 import { useDisplayCurrency } from "@/lib/display-currency";
@@ -12,6 +13,7 @@ export default function PaymentRows({
   items: PaymentOccurrence[];
   onAction: (o: PaymentOccurrence, action: string) => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("payments"),
     locale = useLocale();
   const { recurringPayment: api } = useClients();
@@ -45,7 +47,7 @@ export default function PaymentRows({
               <strong className="text-base tabular-nums">
                 {o.expectedAmount === undefined
                   ? t("unknown")
-                  : assetMoney(o.expectedAmount, o.currencyCode, locale)}
+                  : displayAssetMoney(o.expectedAmount, o.currencyCode, locale)}
               </strong>
               {o.estimateSource !== "exact" &&
                 o.expectedAmount !== undefined && (
@@ -68,7 +70,7 @@ export default function PaymentRows({
             o.displayAmount.currencyCode !== o.currencyCode && (
               <p className="text-sm text-muted-foreground">
                 ≈{" "}
-                {assetMoney(
+                {displayAssetMoney(
                   o.displayAmount.minorUnits,
                   o.displayAmount.currencyCode,
                   locale,
@@ -81,7 +83,7 @@ export default function PaymentRows({
           <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
             {o.transaction && (
               <p className="text-sm text-muted-foreground">
-                {assetMoney(
+                {displayAssetMoney(
                   o.transaction.amount?.minorUnits,
                   o.transaction.amount?.currencyCode,
                   locale,

@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
 import { useLocale, useTranslations } from "next-intl";
@@ -445,6 +446,7 @@ function SnapshotForm({
   onSaved: () => Promise<void>;
   onClose: () => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { asset } = useClients();
   const t = useTranslations("assets");
   const locale = useLocale();
@@ -494,7 +496,7 @@ function SnapshotForm({
         </p>
         <p className="mt-1 text-xl font-semibold tabular-nums">
           {current
-            ? assetMoney(current.amount?.minorUnits, currency, locale)
+            ? displayAssetMoney(current.amount?.minorUnits, currency, locale)
             : t("unknownBalance")}
         </p>
       </div>

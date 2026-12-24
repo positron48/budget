@@ -1,3 +1,4 @@
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
@@ -22,6 +23,7 @@ export default function TransactionStats({
   journal,
   netLabel,
 }: TransactionStatsProps) {
+  const displayMoney = useMoneyFormatter(formatCurrency);
   const t = useTranslations("transactions");
   const home = useTranslations("home");
   const net = totalIncome - totalExpenses;
@@ -36,7 +38,7 @@ export default function TransactionStats({
   return (
     <section className="card balance-panel">
       {metrics.map(({ type, label, amount }) => {
-        const value = (type === undefined && amount > 0 ? "+" : "") + formatCurrency(amount, currencyCode);
+        const value = (type === undefined && amount > 0 ? "+" : "") + displayMoney(amount, currencyCode);
         return (
           <div className="balance-metric" key={type ?? "net"}>
             <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
@@ -77,8 +79,8 @@ export default function TransactionStats({
       )}
       {over && (
         <div className="balance-key">
-          <span>{t("covered")} <b>{formatCurrency(totalIncome, currencyCode)}</b></span>
-          <span>{t("excess")} <b>{formatCurrency(-net, currencyCode)}</b></span>
+          <span>{t("covered")} <b>{displayMoney(totalIncome, currencyCode)}</b></span>
+          <span>{t("excess")} <b>{displayMoney(-net, currencyCode)}</b></span>
         </div>
       )}
     </section>

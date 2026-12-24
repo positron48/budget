@@ -1,5 +1,6 @@
 "use client";
 
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { FormEvent, useMemo, useState, useRef } from "react";
 import { useLocale, useTranslations } from "next-intl";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -72,6 +73,7 @@ function displayRate(exchange: any) {
 }
 
 function CurrencyExchangesInner({tenant}: {tenant: string}) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { currencyExchange } = useClients();
   const t = useTranslations("currencyExchanges");
   const tc = useTranslations("common");
@@ -248,13 +250,13 @@ function CurrencyExchangesInner({tenant}: {tenant: string}) {
                             {date && new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(date)}
                           </td>
                           <td className="money whitespace-nowrap px-4 py-3 text-right text-sm font-medium">
-                            {assetMoney(exchange.fromAmount?.minorUnits ?? 0n, exchange.fromAmount?.currencyCode, locale)}
+                            {displayAssetMoney(exchange.fromAmount?.minorUnits ?? 0n, exchange.fromAmount?.currencyCode, locale)}
                           </td>
                           <td className="py-3 text-center">
                             <Icon name="arrow-right" size={16} className="text-muted-foreground" />
                           </td>
                           <td className="money whitespace-nowrap px-4 py-3 text-right text-sm font-medium">
-                            {assetMoney(exchange.toAmount?.minorUnits ?? 0n, exchange.toAmount?.currencyCode, locale)}
+                            {displayAssetMoney(exchange.toAmount?.minorUnits ?? 0n, exchange.toAmount?.currencyCode, locale)}
                           </td>
                           <td className="whitespace-nowrap px-4 py-3 text-sm font-medium text-primary">
                             {t("rateFormat", {

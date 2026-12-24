@@ -186,6 +186,19 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await page.goto("/");
   await expect(page.locator(".donut-label")).toHaveCount(6);
   await expect(page.getByText("Страховка")).toBeVisible();
+  const hide = page.getByRole("button", { name: "Скрыть суммы" });
+  const show = page.getByRole("button", { name: "Показать суммы" });
+  await fit(320);
+  expect(Math.abs((await hide.boundingBox())!.y - (await page.locator(".menu-toggle").boundingBox())!.y)).toBeLessThan(5);
+  await hide.click();
+  await expect(page.locator(".balance-panel")).toContainText("••••");
+  await expect(page.locator("main")).not.toContainText("₽");
+  await expect(page.locator(".balance-ratio")).toContainText("%");
+  await page.reload();
+  await expect(page.getByText("Страховка")).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("₽");
+  await show.click();
+  await expect(page.locator(".balance-panel")).toContainText("₽");
   for (const width of [320, 390, 768, 1024, 1360]) {
     await fit(width);
     await capture("overview-" + width);
@@ -213,6 +226,13 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await expect(page.locator(".report-breakdown tr").filter({ hasText: "Возвраты" })).toContainText("-25");
   await expect(page.locator("details summary").filter({hasText:"Итоги по категориям"})).toHaveCount(0);
   await expect(page.locator(".report-breakdown h2")).toHaveCount(2);
+  await hide.click();
+  await expect(page.getByText(/максимум по модулю/).first()).toBeVisible();
+  await expect(page.locator("main")).not.toContainText("₽");
+  await expect(page.locator("main [aria-label*='₽'], main [title*='₽']")).toHaveCount(0);
+  await capture("year-hidden");
+  await show.click();
+  await expect(page.locator(".balance-panel")).toHaveText(totals, { useInnerText: true });
   await capture("year");
   if (process.env.E2E_SCREENSHOT_DIR) await page.locator(".report-breakdown").screenshot({path:process.env.E2E_SCREENSHOT_DIR+"/breakdown.png"});
   await page.locator(".series-switch").getByRole("button", {name:"Доходы"}).click();

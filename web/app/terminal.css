@@ -107,6 +107,7 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
 }
 @media (max-width: 374px) {
   .bar-tools { gap: 2px; }
+  .bar-tools .segment button { min-width: 22px; padding-inline: 2px; }
   .bar-tools .segment { padding: 2px; }
   .bar-tools select { width: 60px; padding-right: 16px; }
   .bar-tools .account-switch { padding-inline: 4px; }

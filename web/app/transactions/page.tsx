@@ -1,4 +1,5 @@
 "use client";
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import {useDisplayCurrency} from "@/lib/display-currency";
 
 import Link from "next/link";
@@ -387,6 +388,7 @@ function TransactionTable({
   currentSort: string;
   onSort: (field: string, direction: "asc" | "desc" | null) => void;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { transaction } = useClients();
   const t = useTranslations("transactions");
   const locale = useLocale();
@@ -625,8 +627,8 @@ function TransactionTable({
                   )}
                   {editingId !== tx.id && <>
                     {tx.categoryParts?.length > 0 && <ul className="mt-1 text-xs text-muted-foreground">
-                      <li>{categoryLabel(categories,tx.categoryId,locale)} · {assetMoney(tx.amount.minorUnits - tx.categoryParts.reduce((sum: bigint,p: { minorUnits: bigint }) => sum+p.minorUnits,0n),tx.amount.currencyCode,locale)}</li>
-                      {tx.categoryParts.map((p: { categoryId:string; minorUnits:bigint }) => <li key={p.categoryId}>{categoryLabel(categories,p.categoryId,locale)} · {assetMoney(p.minorUnits,tx.amount.currencyCode,locale)}</li>)}
+                      <li>{categoryLabel(categories,tx.categoryId,locale)} · {displayAssetMoney(tx.amount.minorUnits - tx.categoryParts.reduce((sum: bigint,p: { minorUnits: bigint }) => sum+p.minorUnits,0n),tx.amount.currencyCode,locale)}</li>
+                      {tx.categoryParts.map((p: { categoryId:string; minorUnits:bigint }) => <li key={p.categoryId}>{categoryLabel(categories,p.categoryId,locale)} · {displayAssetMoney(p.minorUnits,tx.amount.currencyCode,locale)}</li>)}
                     </ul>}
                   </>}
                 </td>
@@ -654,12 +656,12 @@ function TransactionTable({
                       }`}
                     >
                       {tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "-" : "+"}
-                      {assetMoney(tx.refundOf ? -tx.amount.minorUnits : tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {assetMoney(tx.refundOf ? -tx.displayAmount.minorUnits : tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
+                      {displayAssetMoney(tx.refundOf ? -tx.amount.minorUnits : tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {displayAssetMoney(tx.refundOf ? -tx.displayAmount.minorUnits : tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
                     </div>
                   )}
                   {tx.refundedMinorUnits > 0n && <p className="text-xs text-muted-foreground">{t("refundedSummary", {
-                    amount: assetMoney(tx.refundedMinorUnits, tx.amount.currencyCode, locale),
-                    net: assetMoney(tx.amount.minorUnits - tx.refundedMinorUnits, tx.amount.currencyCode, locale),
+                    amount: displayAssetMoney(tx.refundedMinorUnits, tx.amount.currencyCode, locale),
+                    net: displayAssetMoney(tx.amount.minorUnits - tx.refundedMinorUnits, tx.amount.currencyCode, locale),
                   })}</p>}
                 </td>
                 <td className="px-4 py-3">

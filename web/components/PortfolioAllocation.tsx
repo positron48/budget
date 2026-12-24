@@ -1,4 +1,5 @@
 "use client";
+import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import PortfolioDonut from "./PortfolioDonut";
 import {useLocale} from "next-intl";
 import {usePortfolioFilters} from "@/lib/portfolio-filters";
@@ -9,12 +10,13 @@ import type {ReportHolding} from "@/lib/portfolio-report";
 import type {InvestmentGroups} from "@/proto/budget/v1/investment_nav_pb";
 const colors=["#10b981","#6366f1","#f59e0b","#38bdf8","#f472b6","#94a3b8"];
 export default function PortfolioAllocation({holdings,groups,groupsReady,names,accounts,types,currency}:{holdings:ReportHolding[];groups?:InvestmentGroups;groupsReady:boolean;names:Map<string,string>;accounts:Map<string,string>;types:Map<string,string>;currency:string}){
+  const { hidden: hideAmounts } = useAmountVisibility();
  const locale=useLocale(),ru=locale==="ru",tr=(r:string,e:string)=>ru?r:e,{params,update}=usePortfolioFilters();
  const mode:AllocationMode=["group","account","currency","type"].includes(params.get("allocation")||"")?params.get("allocation") as AllocationMode:"security",basis=params.get("allocation_basis")==="cost"?"cost":"value";
  const result=portfolioAllocation(holdings,mode,basis,groups,types),ready=mode!=="group"||groupsReady;
  const groupNames=new Map(groups?.groups.map(g=>[g.id,g.name]));
  const label=(key:string)=>mode==="security"?names.get(key)||key:mode==="account"?accounts.get(key)||tr("Неизвестный счёт","Unknown account"):mode==="group"?groupNames.get(key)||tr("Без группы","Ungrouped"):mode==="currency"?key||tr("Валюта неизвестна","Currency unknown"):({share:tr("Акции","Shares"),bond:tr("Облигации","Bonds"),etf:tr("Фонды","Funds")}[key]|| (key?tr("Другое","Other"):tr("Тип неизвестен","Type unknown")));
- const money=(v:Fraction)=>new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(Number(positionDecimal(v)))+" "+currency;
+ const money=(v:Fraction)=> hideAmounts ? amountMask : new Intl.NumberFormat(locale,{maximumFractionDigits:2}).format(Number(positionDecimal(v)))+" "+currency;
  const share=(amount:Fraction)=>{const r=allocationShare(amount,result.total);return r?new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:1}).format(Number(positionDecimal(r))):"—";};
  const top=result.rows.slice(0,5),other=result.rows.slice(5),remainder=add(...other.map(p=>p.known));
  const row=(p:typeof result.rows[number],i:number)=><li key={p.key} className="flex flex-wrap items-center gap-2"><span className="h-2 w-2 rounded-full" style={{background:colors[Math.min(i,5)]}}/><span className="max-w-40 truncate" title={label(p.key)}>{label(p.key)}</span><span className="ml-auto tabular-nums">{p.missing&&BigInt(p.known.numerator)===0n?"—":share(p.known)}</span>{p.missing>0&&<span className="w-full pl-4 text-amber-700 dark:text-amber-400">{tr("Неполная оценка","Incomplete valuation")}: {p.missing}</span>}</li>;

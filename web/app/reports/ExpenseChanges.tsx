@@ -1,3 +1,4 @@
+import { useMoneyFormatter } from "@/components/AmountVisibility";
 import { useState } from "react";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -31,6 +32,7 @@ type Periods = NonNullable<ReturnType<typeof comparisonPeriods>>;
 export function ExpenseChanges({ tenant, request, periods }: {
   tenant: string | undefined; request: MonthRequest; periods: Periods;
 }) {
+  const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("reports");
   const tc = useTranslations("common");
   const locale = useLocale();
@@ -40,7 +42,7 @@ export function ExpenseChanges({ tenant, request, periods }: {
   const current = useMonthlyReport(tenant, periodRequest(periods.current));
   const formatter = new Intl.DateTimeFormat(locale, { day: "numeric", month: "short", year: "numeric" });
   const label = (p: Periods["current"]) => formatter.formatRange(new Date(p.from + "T00:00:00"), new Date(p.to + "T00:00:00"));
-  const money = (value: bigint) => assetMoney(value, request.targetCurrencyCode, locale);
+  const money = (value: bigint) => displayAssetMoney(value, request.targetCurrencyCode, locale);
   const signed = (value: bigint) => (value > 0n ? "+" : "") + money(value);
   const rows = expenseChanges(previous.data?.items ?? [], current.data?.items ?? []);
   const delta = (current.data?.totalExpense?.minorUnits ?? 0n) - (previous.data?.totalExpense?.minorUnits ?? 0n);

@@ -1,12 +1,14 @@
 "use client";
+import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import {useState,type ReactNode} from "react";
 export type DonutSlice={key:string;name:string;value:number;color:string};
 export default function PortfolioDonut({slices,currency,locale,title,onSelect,children}:{slices:DonutSlice[];currency:string;locale:string;title:string;onSelect?:(key:string)=>void;children?:ReactNode}){
+  const { hidden: hideAmounts } = useAmountVisibility();
  const [active,setActive]=useState<string>();
  const total=slices.reduce((sum,s)=>sum+Math.max(0,s.value),0);
  let angle=-Math.PI/2;
  const point=(a:number,r:number)=>`${100+Math.cos(a)*r} ${100+Math.sin(a)*r}`;
- const money=(v:number)=>new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:2}).format(v);
+ const money=(v:number)=> hideAmounts ? amountMask : new Intl.NumberFormat(locale,{style:"currency",currency,maximumFractionDigits:2}).format(v);
  const share=(v:number)=>new Intl.NumberFormat(locale,{style:"percent",maximumFractionDigits:2}).format(total>0?v/total:0);
  const row=slices.find(s=>s.key===active);
  return <div className="relative aspect-square w-full max-w-72">

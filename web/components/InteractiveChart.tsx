@@ -1,4 +1,5 @@
 "use client";
+import { useRelativeScale } from "@/components/AmountVisibility";
 
 import { memo, useState, useMemo, useRef } from "react";
 import type { MouseEvent } from "react";
@@ -30,10 +31,11 @@ type TooltipState = {
   y: number;
   key: string;
   title: string;
+  relative: boolean;
   lines: string[];
 } | null;
 
-const formatValue = (value: number, currencyCode: string) =>
+const formatMoney = (value: number, currencyCode: string) =>
   `${formatAmountWithSpaces(value)}${currencyCode ? ` ${currencyCode}` : ""}`;
 
 const niceStep = (roughStep: number) => {
@@ -46,7 +48,7 @@ const niceStep = (roughStep: number) => {
 const niceMax = (value: number) => {
   const max = Math.max(value, 100);
   const step = niceStep(max / 4);
-  return { maxValue: Math.ceil(max / step) * step, step };
+  return { peak: value, maxValue: Math.ceil(max / step) * step, step };
 };
 
 const InteractiveChart = memo(function InteractiveChart({
@@ -74,6 +76,7 @@ const InteractiveChart = memo(function InteractiveChart({
   ) => {
     const rect = containerRef.current?.getBoundingClientRect();
     setTooltip({
+      relative: !!relative,
       x: event.clientX - (rect?.left || 0),
       y: event.clientY - (rect?.top || 0),
       key,
@@ -141,7 +144,7 @@ const InteractiveChart = memo(function InteractiveChart({
     return result;
   }, [visibleCategoriesData, months]);
 
-  const maxValue = useMemo(() => {
+  const range = useMemo(() => {
     if (chartType === "area") {
       // For stacked area chart, use the maximum cumulative value
       let max = 0;
@@ -170,6 +173,9 @@ const InteractiveChart = memo(function InteractiveChart({
       return niceMax(max);
     }
   }, [visibleCategoriesData, chartType, cumulativeValues, totalByMonth, showAverage, averageValue]);
+  const relative = useRelativeScale(range.peak);
+  const formatValue = (value: number, code: string) => relative?.format(value) ?? formatMoney(value, code);
+  const maxValue = relative && range.peak ? { maxValue: range.peak, step: range.peak / 4 } : range;
 
 
   const renderAverageLine = (yScale: (value: number) => number, left: number, right: number) => {
@@ -237,7 +243,7 @@ const InteractiveChart = memo(function InteractiveChart({
                 opacity="0.6"
                 className="select-none"
               >
-                {formatAmountWithSpaces(value)}
+                {relative?.format(value) ?? formatAmountWithSpaces(value)}
               </text>
             </g>
           ))}
@@ -360,7 +366,7 @@ const InteractiveChart = memo(function InteractiveChart({
                 opacity="0.6"
                 className="select-none"
               >
-                {formatAmountWithSpaces(value)}
+                {relative?.format(value) ?? formatAmountWithSpaces(value)}
               </text>
             </g>
           ))}
@@ -463,7 +469,7 @@ const InteractiveChart = memo(function InteractiveChart({
                 opacity="0.6"
                 className="select-none"
               >
-                {formatAmountWithSpaces(value)}
+                {relative?.format(value) ?? formatAmountWithSpaces(value)}
               </text>
             </g>
           ))}
@@ -557,6 +563,7 @@ const InteractiveChart = memo(function InteractiveChart({
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
             <CardTitle className="text-base">{title}</CardTitle>
+            {relative && <CardDescription>{relative.label}</CardDescription>}
             {description && <CardDescription className="text-sm">{description}</CardDescription>}
           </div>
           <div className="flex flex-wrap gap-1">
@@ -602,7 +609,7 @@ const InteractiveChart = memo(function InteractiveChart({
         {/* Chart */}
         <div className="relative mb-6" ref={containerRef}>
           {renderChart()}
-          {tooltip && (
+          {tooltip && tooltip.relative === !!relative && (
             <div
               role="tooltip"
               className="pointer-events-none absolute z-10 rounded bg-foreground px-2 py-1 text-xs text-background shadow"
