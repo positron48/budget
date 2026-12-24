@@ -18,6 +18,19 @@ func groupAccess(ctx context.Context, tx pgx.Tx, tenant, actor string, write boo
 	}
 	return e
 }
+
+// Repeatable-read reports authorize against the same snapshot as the data.
+// A row lock would force these reads to generate WAL and wait for a flush.
+// Mutations retain groupAccess and its membership lock.
+func portfolioSnapshotAccess(ctx context.Context, tx pgx.Tx, tenant, actor string) error {
+	var ok bool
+	err := tx.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM user_tenants
+ WHERE tenant_id=$1 AND user_id=$2 AND role IN ('owner','admin','member'))`, tenant, actor).Scan(&ok)
+	if err == nil && !ok {
+		return d.ErrInvestmentForbidden
+	}
+	return err
+}
 func readInstrumentGroups(ctx context.Context, tx pgx.Tx, tenant string) (nav.InstrumentGroups, error) {
 	var out nav.InstrumentGroups
 	var raw []byte
@@ -33,12 +46,12 @@ func readInstrumentGroups(ctx context.Context, tx pgx.Tx, tenant string) (nav.In
 }
 func (r *MarketDataRepo) GetInstrumentGroups(ctx context.Context, tenant, actor string) (nav.InstrumentGroups, []nav.GroupPosition, error) {
 	var out nav.InstrumentGroups
-	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return out, nil, e
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if e = groupAccess(ctx, tx, tenant, actor, false); e != nil {
+	if e = portfolioSnapshotAccess(ctx, tx, tenant, actor); e != nil {
 		return out, nil, e
 	}
 	out, e = readInstrumentGroups(ctx, tx, tenant)

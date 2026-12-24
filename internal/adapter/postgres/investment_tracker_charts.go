@@ -11,9 +11,8 @@ import (
 // Callers must authorize and fence the current basis before using a projection.
 func (r *MarketDataRepo) ReadTrackerChart(ctx context.Context, tenant, actor, scope, basis string) ([]byte, error) {
 	var raw []byte
-	err := r.pool.DB.QueryRow(ctx, `UPDATE investment_tracker_charts SET requested_at=now()
- WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4
- RETURNING projection`, tenant, actor, scope, basis).Scan(&raw)
+	err := r.pool.DB.QueryRow(ctx, `SELECT projection FROM investment_tracker_charts
+ WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4`, tenant, actor, scope, basis).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"strings"
 	"testing"
+	"time"
 )
 
 func TestTrackerChartProjectionSurvivesRestartAndIsBounded(t *testing.T) {
@@ -60,9 +61,41 @@ func TestTrackerChartProjectionSurvivesRestartAndIsBounded(t *testing.T) {
 	if err = pool.DB.QueryRow(ctx, `SELECT count(*) FROM investment_tracker_views WHERE tenant_id=$1 AND due_at>now() AND attempts=0`, tenant).Scan(&n); err != nil || n != 1 {
 		t.Fatal("not scheduled for refresh", n, err)
 	}
-	// Exercise the exact indexed update/read shape, without touching source facts.
-	rows, err := pool.DB.Query(context.Background(), `EXPLAIN UPDATE investment_tracker_charts SET requested_at=now()
- WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4 RETURNING projection`, tenant, actor, key, basis)
+	// A recent hit must complete while a different writer holds the actor lock.
+	writer, err := pool.DB.Begin(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = writer.Rollback(ctx) }()
+	if _, err = writer.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, tenant+actor); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = writer.Exec(ctx, `SELECT 1 FROM investment_tracker_charts WHERE tenant_id=$1 FOR UPDATE`, tenant); err != nil {
+		t.Fatal(err)
+	}
+	probe, cancel := context.WithTimeout(ctx, 2*time.Second)
+	defer cancel()
+	if raw, err = repo.ReadTrackerChart(probe, tenant, actor, key, basis); err != nil || len(raw) == 0 {
+		t.Fatal("warm read waited for writer", err)
+	}
+	if _, err = repo.RequestTrackerView(probe, tenant, actor, job.Key, job.Request, false); err != nil {
+		t.Fatal("warm read waited for schedule", err)
+	}
+	if err = writer.Rollback(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if ok, err := repo.HasTrackerChart(ctx, tenant, actor, key, basis); err != nil || !ok {
+		t.Fatal("scheduled touch lost chart", err)
+	}
+	if _, err = repo.RequestTrackerView(ctx, tenant, actor, job.Key, job.Request, true); err != nil {
+		t.Fatal(err)
+	}
+	if err = pool.DB.QueryRow(ctx, `SELECT count(*) FROM investment_tracker_views WHERE tenant_id=$1 AND due_at>now()`, tenant).Scan(&n); err != nil || n != 0 {
+		t.Fatal("miss not requeued", n, err)
+	}
+	// Exercise the indexed read shape without touching source facts.
+	rows, err := pool.DB.Query(context.Background(), `EXPLAIN SELECT projection FROM investment_tracker_charts
+ WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4`, tenant, actor, key, basis)
 	if err != nil {
 		t.Fatal(err)
 	}

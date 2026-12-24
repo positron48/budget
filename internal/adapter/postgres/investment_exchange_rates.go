@@ -15,12 +15,12 @@ func (r *MarketDataRepo) InvestmentExchangeRates(ctx context.Context, tenant, ac
 	if _, _, e := nav.ExchangeRateDates(currency, sources, dates, out.ReadAt); e != nil {
 		return out, e
 	}
-	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead})
+	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
 	if e != nil {
 		return out, e
 	}
 	defer func() { _ = tx.Rollback(ctx) }()
-	if e = groupAccess(ctx, tx, tenant, actor, false); e != nil {
+	if e = portfolioSnapshotAccess(ctx, tx, tenant, actor); e != nil {
 		return out, e
 	}
 	policy, points, e := readFXSnapshot(ctx, tx, tenant, key, out.ReadAt, time.Time{})

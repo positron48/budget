@@ -38,7 +38,11 @@ func (r *MarketDataRepo) TrackerChartBasis(ctx context.Context, tenant, actor st
 // until an authorized client actually asks to render the chart.
 func (r *MarketDataRepo) HasTrackerChart(ctx context.Context, tenant, actor, scope, basis string) (bool, error) {
 	var found bool
-	err := r.pool.DB.QueryRow(ctx, `SELECT EXISTS(SELECT 1 FROM investment_tracker_charts
+	// Maintain eviction priority off the HTTP path, at most once per day.
+	err := r.pool.DB.QueryRow(ctx, `WITH touched AS (
+ UPDATE investment_tracker_charts SET requested_at=now()
+ WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4 AND requested_at<now()-interval '1 day')
+ SELECT EXISTS(SELECT 1 FROM investment_tracker_charts
  WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4)`, tenant, actor, scope, basis).Scan(&found)
 	return found, err
 }
@@ -46,6 +50,17 @@ func (r *MarketDataRepo) HasTrackerChart(ctx context.Context, tenant, actor, sco
 // Registration survives the HTTP deadline and process restarts. A polling
 // client cannot move the retry deadline of a running/failed calculation.
 func (r *MarketDataRepo) RequestTrackerView(ctx context.Context, tenant, actor, key string, request []byte, missing bool) (int, error) {
+	// A hit or a poll of an existing job must not wait for advisory locks or
+	// WAL sync. Renew interest twice a day. Missing views with no active job
+	// still have to be made due immediately, even after a recent cache hit.
+	var attempts int
+	e := r.pool.DB.QueryRow(ctx, `SELECT attempts FROM investment_tracker_views
+ WHERE tenant_id=$1 AND actor_id=$2 AND view_key=$3
+ AND requested_at>now()-interval '12 hours'
+ AND (NOT $4 OR attempts>0 OR due_at<=now())`, tenant, actor, key, missing).Scan(&attempts)
+	if !errors.Is(e, pgx.ErrNoRows) {
+		return attempts, e
+	}
 	tx, e := r.pool.DB.Begin(ctx)
 	if e != nil {
 		return 0, e
@@ -54,7 +69,6 @@ func (r *MarketDataRepo) RequestTrackerView(ctx context.Context, tenant, actor, 
 	if _, e = tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended($1,0))`, tenant+actor); e != nil {
 		return 0, e
 	}
-	var attempts int
 	e = tx.QueryRow(ctx, `INSERT INTO investment_tracker_views AS v(tenant_id,actor_id,view_key,request,due_at)
  VALUES ($1,$2,$3,$4,CASE WHEN $5 THEN now() ELSE now()+interval '5 minutes' END)
  ON CONFLICT(tenant_id,actor_id,view_key) DO UPDATE SET requested_at=now(),request=excluded.request,
