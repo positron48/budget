@@ -131,7 +131,7 @@ func (r *InvestmentRepo) restoreInvestmentArchiveWithReplacement(ctx context.Con
 		}
 	}
 	for name := range archive.Excluded {
-		if name == "investment_valuation_generations" || name == "investment_nav_invalidations" {
+		if name == "investment_valuation_generations" || name == "investment_nav_invalidations" || name == "investment_tracker_versions" {
 			continue
 		}
 		var exists bool

@@ -44,5 +44,8 @@ export function portfolioGrowthSeries(p:GetInvestmentPerformanceResponse,ids:str
  const available=lines.filter(s=>s.points.some(d=>d.value!==undefined&&d.date>=from));
  const maps=available.map(s=>new Map(s.points.map(d=>[d.date,d.value])));
  const baseline=available[0]?.points.find(d=>d.date>=from&&maps.every(m=>(m.get(d.date)||0)>0))?.date;
- return {baseline,lines:available.map((s,i)=>({...s,points:s.points.map(d=>({date:d.date,value:baseline&&d.date>=baseline&&d.value!==undefined&&(!("segment" in d)||d.segment===(s.points.find(p=>p.date===baseline) as {segment?:string}|undefined)?.segment)?(d.value/maps[i].get(baseline)!-1)*100:undefined}))}))};
+ return {baseline,lines:available.map((s,i)=>{
+   const segment=(s.points.find(p=>p.date===baseline) as {segment?:string}|undefined)?.segment;
+   return {...s,points:s.points.map(d=>({date:d.date,value:baseline&&d.date>=baseline&&d.value!==undefined&&(!("segment" in d)||d.segment===segment)?(d.value/maps[i].get(baseline)!-1)*100:undefined}))};
+ })};
 }

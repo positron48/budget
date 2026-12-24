@@ -26,7 +26,7 @@ export default function PortfolioAnalytics({performance, comparisonPerformance, 
   const p = performance, indices = mode === "indices", bars = mode === "months" || mode === "years";
 
   const known = new Map(historyPoints.map(d => [d.date, d]));
-  const series: {key:string;title:string;color:string;dashed?:boolean;points:ChartPoint[]}[] = [{key: "portfolio", title: tr("Портфель", "Portfolio"), color: mode === "profit" ? "#55d0ad" : "#13b5ea", points: p.analyticsPoints.map(d => {
+  const series: {key:string;title:string;color:string;dashed?:boolean;points:ChartPoint[]}[] = bars||indices?[]:[{key: "portfolio", title: tr("Портфель", "Portfolio"), color: mode === "profit" ? "#55d0ad" : "#13b5ea", points: p.analyticsPoints.map(d => {
     let value = analyticsNumber(mode === "profit" ? d.profit : d.value);
     const partial = known.get(d.date);
     if (mode === "value" && value === undefined && partial?.state === "incomplete" && partial.pricedPositions > 0) value = analyticsNumber(partial.knownValue);

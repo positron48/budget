@@ -29,6 +29,19 @@ func (s *InvestmentNAVServer) GetInvestmentGroups(ctx context.Context, req *pb.G
 	for _, v := range positions {
 		out.Positions = append(out.Positions, &pb.InvestmentGroupPosition{LedgerId: v.LedgerID, LedgerName: v.LedgerName, InstrumentKey: v.InstrumentKey})
 	}
+	if req.GetIncludeHistory() {
+		if repo, ok := s.repo.(interface {
+			TrackerHistoryOptions(context.Context, string, string) ([]nav.TrackerHistoryOption, error)
+		}); ok {
+			options, err := repo.TrackerHistoryOptions(ctx, tenant, actor)
+			if err != nil {
+				return nil, investmentRPCError(err)
+			}
+			for _, h := range options {
+				out.History = append(out.History, &pb.TrackerHistoryOption{LedgerId: h.LedgerID, InstrumentKey: h.InstrumentKey, FirstDate: h.FirstDate})
+			}
+		}
+	}
 	return out, nil
 }
 func (s *InvestmentNAVServer) SaveInvestmentGroups(ctx context.Context, req *pb.SaveInvestmentGroupsRequest) (*pb.SaveInvestmentGroupsResponse, error) {

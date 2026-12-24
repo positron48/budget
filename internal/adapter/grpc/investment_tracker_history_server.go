@@ -37,6 +37,10 @@ func (s *InvestmentNAVServer) GetTrackerHistory(ctx context.Context, req *pb.Get
 	if e != nil {
 		return nil, investmentRPCError(e)
 	}
+	return s.trackerHistoryResponse(tenant, actor, q, result)
+}
+
+func (s *InvestmentNAVServer) trackerHistoryResponse(tenant, actor string, q nav.TrackerHistoryRequest, result nav.TrackerHistory) (*pb.GetTrackerHistoryResponse, error) {
 	out := &pb.GetTrackerHistoryResponse{MonetaryExcludedKeys: result.MonetaryExcludedKeys, AnalyticsInstrumentKeys: result.AnalyticsInstrumentKeys, AnalyticsExcludedKeys: result.AnalyticsExcludedKeys, DetailsIncluded: q.DetailDate != "", InstrumentKeys: q.InstrumentKeys, GroupIds: q.GroupIDs, MonetaryOnly: q.MonetaryOnly, ClassificationVersion: result.ClassificationVersion, Currency: result.Currency, BasisKey: result.BasisKey, FxPolicyKey: result.FXPolicyKey, FxPolicyVersion: result.FXPolicyVersion, FxMode: result.FXMode, NextDate: result.NextDate, Generation: result.Generation, ReadAt: optionalInvestmentTimestamp(result.ReadAt), PriceConvention: md.RetrospectiveCloseNextUTCDay, ReportingTimezone: "Europe/Moscow"}
 	for _, p := range result.Points {
 		row := &pb.TrackerHistoryPoint{IssueCount: int32(p.IssueCount), Date: p.Date, State: p.State, CoverageKey: p.CoverageKey, KnownValue: protoPerformanceAmount(p.KnownValue), PricedPositions: int32(p.PricedPositions), Positions: int32(p.Positions)}

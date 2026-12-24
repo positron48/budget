@@ -24,6 +24,7 @@ type TrackerHistoryRequest struct {
 	ContributionOnly                bool // Internal boundary valuation; never a signed performance page.
 }
 type TrackerHistoryPoint struct {
+	BoundaryExcludedKeys       []string `json:",omitempty"` // Price gaps, used for monetary exclusions only at the two boundaries.
 	AnalyticsExcludedKeys      []string
 	MonetaryExcludedKeys       []string
 	IssueCount                 int
@@ -141,8 +142,14 @@ func TrackerPageDays(days int) int {
 }
 
 // A saved requested chart scope for bounded periodic refresh.
+type TrackerChartSeed struct {
+	Tenant, Actor, From, Policy string
+	LedgerIDs                   []string
+}
+
 type TrackerChartRefresh struct {
+	Key           string
+	Attempts      int
 	Tenant, Actor string
 	Request       []byte
-	ComputedAt    time.Time
 }

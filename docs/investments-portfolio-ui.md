@@ -69,36 +69,47 @@ protobuf projections in `investment_tracker_charts`. Each tenant/actor retains a
 most 24 views of up to 16 MiB. A process restart preserves the projections.
 Snapshot tokens are used only during calculation and are never persisted.
 
-Every read rechecks current membership, ledger identities and the scoped
-journal/market/FX/classification basis. Internal basis-only checks read distinct
-instrument identities and source versions without calculating positions or
-quotes; they produce the same basis as the full history read. Built-in benchmark prices and source
-eligibility have an additional fence, even when the index is not a holding.
-Corrections cause a recalculation; expired projections are not returned. A cold
-view calculates quarterly internally, with one cold bundle at a time and
-cancellable waiting. A warm view does not wait behind a cold calculation.
-The web probes the ready chart for at most 1.5 seconds. A cold projection falls
-back to validated, cancellable quarterly pages and shows progressive history;
-source-change, authorization and validation errors remain errors. This avoids
-waiting on a multi-year bundle before showing any dates. A separate recent
-quarter can appear first while older pages load; independently read windows
-are never merged into the final history. Invested capital and returns stay in
-the loading state until the full signed sequence has been checked.
-The 32 MiB process-local daily LRU remains an arithmetic optimization for those
-internal pages and for existing paginated clients.
+Schema 70 adds three disposable tables. The financial journal, FX evidence
+and provider data remain authoritative.
 
-`budgetd` checks recent requested projections every 15 minutes and recalculates
-those older than six hours or from a previous Moscow date. Recent views ending
-at the then-latest completed day also get an extended projection for the new
-completed day. Explicit historical periods remain fixed. Failed refreshes keep
-the old derived record, but a read still refuses a changed source basis. Fixed
-failure messages contain no portfolio facts or credentials.
+- `investment_tracker_versions` records revisions by the earliest affected
+  Moscow date. Statement triggers process both sides of edits. Candle changes
+  take effect on the next UTC date. Changes to live last prices are ignored.
+  Corrections invalidate the suffix, including later days that could carry a
+  closing price forward. Mapping, access, import and classification changes
+  conservatively invalidate the whole history.
+- `investment_tracker_days` stores native amounts per account and security
+  and exact day totals, flows, coverage and reasons for each selection. Opening
+  capital has a separate key. Endpoint exclusions are applied when reading
+  a range. A cold calculation uses one repeatable-read transaction per selection
+  with 93-day windows. It checks cumulative revisions before reusing a prefix.
+  The hourly cleanup retires inactive scopes after 90 days and keeps the 96
+  most recently computed scopes per tenant and actor in bounded batches.
+- `investment_tracker_views` keeps up to 12 recent requests per tenant and
+  actor independently of successful computations. A worker claims one request
+  at a time with a six-minute lease and a five-minute calculation budget.
+  It checks for changes every five minutes for 30 days after the last request.
+  On upgrade, users with projections requested in the preceding 60 days get
+  rolling full-history views in the three reporting currencies. Only rolling
+  schedules advance to the last completed Moscow day. Each read still addresses
+  an exact date range.
 
-Historical candles and projections remain in PostgreSQL; no separate time-series
-service is required for daily portfolios. The first unseen or corrected scope
-still needs a cold calculation. Measure cold calculation, persisted reads and
-browser rendering separately. Clients fall back to paginated loading only when
-an older server explicitly returns Unimplemented.
+The web client starts the chart independently of live valuation. The group
+selector can request first dates and historical instrument keys including
+archived accounts. The live day card loads recent movements up to the first
+prior date. Clients opting into `prepare` receive a pending status on a miss,
+can preview a single recent quarter and poll without starting another replay.
+The final gzip-encoded protobuf includes attribution for the displayed profit
+series. The browser validates scope, coverage, continuity and arithmetic before
+displaying it. Only legacy servers can require paginated fallback on the initial
+probe. Cancelling a poll does not cancel the durable job.
+
+Every projection read checks membership, ledger identities and cumulative
+source versions, including benchmark prices and eligibility. Publication checks
+them again. Ready charts survive restarts and remain reusable while the source
+basis matches. Logs show hits, pending reads, response sizes, gRPC status and
+calculation times without portfolio details. Measure background calculation,
+persisted reads and browser rendering separately.
 
 ## Local full-range benchmark
 

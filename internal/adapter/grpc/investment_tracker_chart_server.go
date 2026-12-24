@@ -11,7 +11,6 @@ import (
 	"time"
 
 	pb "github.com/positron48/budget/gen/go/budget/v1"
-	"github.com/positron48/budget/internal/pkg/ctxutil"
 	nav "github.com/positron48/budget/internal/usecase/investmentvaluation"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -24,7 +23,6 @@ type trackerChartRepo interface {
 	TrackerBenchmarks(context.Context, string, string, nav.TrackerHistoryRequest, string) ([]nav.TrackerBenchmark, error)
 	ReadTrackerChart(context.Context, string, string, string, string) ([]byte, error)
 	SaveTrackerChart(context.Context, string, string, string, string, []byte, []byte, bool) error
-	TrackerChartsToRefresh(context.Context) ([]nav.TrackerChartRefresh, error)
 }
 
 // A single cold calculation per server bounds memory and avoids duplicate
@@ -35,10 +33,17 @@ func chartHash(raw []byte) string { sum := sha256.Sum256(raw); return hex.Encode
 func (s *InvestmentNAVServer) GetTrackerChart(ctx context.Context, req *pb.GetTrackerChartRequest) (*pb.GetTrackerChartResponse, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
-	return s.trackerChart(ctx, req, false)
+	started := time.Now()
+	out, err := s.trackerChart(ctx, req, false)
+	code := status.Code(err)
+	if ctx.Err() != nil {
+		code = status.FromContextError(ctx.Err()).Code()
+	}
+	log.Printf("tracker chart hit=%t preparing=%t bytes=%d elapsed_ms=%d code=%s", out.GetCacheHit(), out.GetPreparing(), proto.Size(out), time.Since(started).Milliseconds(), code)
+	return out, err
 }
 
-func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrackerChartRequest, force bool) (*pb.GetTrackerChartResponse, error) {
+func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrackerChartRequest, background bool) (*pb.GetTrackerChartResponse, error) {
 	tenant, actor, err := assetContext(ctx)
 	if err != nil {
 		return nil, err
@@ -51,10 +56,16 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 	if !ok {
 		return nil, status.Error(codes.Unimplemented, "chart projection unavailable")
 	}
+	views, durable := repo.(trackerViewRepo)
+	prepare, compressed, rolling := durable && req.GetPrepare(), req.GetAcceptGzip() || background, req.GetFollowLatest() && q.To == nav.LastCompletedDate(time.Now())
 	req = &pb.GetTrackerChartRequest{LedgerIds: q.LedgerIDs, GroupIds: q.GroupIDs, InstrumentKeys: q.InstrumentKeys, Currency: q.Currency, FxPolicyKey: q.FXPolicyKey, FromDate: q.From, ToDate: q.To}
 	request, _ := proto.MarshalOptions{Deterministic: true}.Marshal(req)
-	scope := chartHash(append([]byte("tracker-chart-v9:"), request...))
+	scope := chartHash(append([]byte("tracker-chart-v10-gzip:"), request...))
 	fence := func() (string, error) {
+		if durable {
+			b, e := views.TrackerChartBasis(ctx, tenant, actor, q)
+			return b, investmentRPCError(e)
+		}
 		check := q
 		check.BasisOnly = true
 		check.From = q.To
@@ -83,6 +94,16 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 		return nil, err
 	}
 	read := func() (*pb.GetTrackerChartResponse, error) {
+		if background && durable {
+			ok, err := views.HasTrackerChart(ctx, tenant, actor, scope, basis)
+			if err != nil {
+				return nil, investmentRPCError(err)
+			}
+			if !ok {
+				return nil, nil
+			}
+			return &pb.GetTrackerChartResponse{CacheHit: true}, nil
+		}
 		raw, e := repo.ReadTrackerChart(ctx, tenant, actor, scope, basis)
 		if e != nil {
 			return nil, investmentRPCError(e)
@@ -90,17 +111,22 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 		if len(raw) == 0 {
 			return nil, nil
 		}
-		out := &pb.GetTrackerChartResponse{}
-		if proto.Unmarshal(raw, out) != nil {
-			return nil, nil
-		}
-		out.CacheHit = true
-		return out, nil
+		return decodeTrackerChart(raw, compressed)
 	}
-	if !force {
-		if hit, e := read(); hit != nil || e != nil {
-			return hit, e
+	hit, err := read()
+	if err != nil {
+		return nil, err
+	}
+	if prepare {
+		if err = s.requestView(ctx, views, tenant, actor, req, rolling, hit == nil); err != nil {
+			return nil, err
 		}
+		if hit == nil {
+			return &pb.GetTrackerChartResponse{Preparing: true}, nil
+		}
+	}
+	if hit != nil {
+		return hit, nil
 	}
 	select {
 	case trackerChartCalculation <- struct{}{}:
@@ -117,17 +143,36 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 		return nil, err
 	}
 	// A different request may have populated this view while we waited.
-	if !force {
-		if hit, e := read(); hit != nil || e != nil {
-			return hit, e
-		}
+	if hit, e := read(); hit != nil || e != nil {
+		return hit, e
 	}
+	started := time.Now()
 	calculate := func(keys []string) (*pb.TrackerChartCalculation, error) {
 		out := &pb.TrackerChartCalculation{}
 		tokens := []string{}
 		cursor := q.From
+		history := q
+		history.PageDays, history.CompactIssues, history.PerformanceFrom, history.InstrumentKeys, history.MonetaryOnly = 93, true, q.From, keys, len(q.GroupIDs) > 0
+		var batch []nav.TrackerHistory
+		if durable {
+			var e error
+			batch, e = views.TrackerChartHistory(ctx, tenant, actor, history)
+			if e != nil {
+				return nil, investmentRPCError(e)
+			}
+		}
 		for n := 0; cursor != "" && n < 119; n++ {
-			page, e := s.GetTrackerHistory(ctx, &pb.GetTrackerHistoryRequest{LedgerIds: q.LedgerIDs, GroupIds: q.GroupIDs, InstrumentKeys: keys, Currency: q.Currency, FxPolicyKey: q.FXPolicyKey, FromDate: cursor, ToDate: q.To, PerformanceFromDate: q.From, MonetaryOnly: len(q.GroupIDs) > 0, CompactIssues: true, PageDays: 93})
+			var page *pb.GetTrackerHistoryResponse
+			var e error
+			if durable {
+				if n >= len(batch) {
+					return nil, status.Error(codes.Internal, "incomplete tracker history")
+				}
+				history.From = cursor
+				page, e = s.trackerHistoryResponse(tenant, actor, history, batch[n])
+			} else {
+				page, e = s.GetTrackerHistory(ctx, &pb.GetTrackerHistoryRequest{LedgerIds: q.LedgerIDs, GroupIds: q.GroupIDs, InstrumentKeys: keys, Currency: q.Currency, FxPolicyKey: q.FXPolicyKey, FromDate: cursor, ToDate: q.To, PerformanceFromDate: q.From, MonetaryOnly: len(q.GroupIDs) > 0, CompactIssues: true, PageDays: 93})
+			}
 			if e != nil {
 				return nil, e
 			}
@@ -142,7 +187,12 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 		if cursor != "" {
 			return nil, status.Error(codes.ResourceExhausted, "chart range limit")
 		}
+		historyDone := time.Now()
 		out.Performance, err = s.GetTrackerPerformance(ctx, &pb.GetTrackerPerformanceRequest{LedgerIds: q.LedgerIDs, GroupIds: q.GroupIDs, InstrumentKeys: keys, Currency: q.Currency, FxPolicyKey: q.FXPolicyKey, FromDate: q.From, ToDate: q.To, MonetaryOnly: len(q.GroupIDs) > 0, SnapshotTokens: tokens})
+		if background {
+			log.Printf("tracker chart pages=%d history_ms=%d performance_ms=%d", len(out.Pages), historyDone.Sub(started).Milliseconds(), time.Since(historyDone).Milliseconds())
+			started = time.Now()
+		}
 		return out, err
 	}
 	out := &pb.GetTrackerChartResponse{}
@@ -203,6 +253,16 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 	if err = s.fillKnownTrackerPeriods(ctx, q, monetary.InstrumentKeys, monetary); err != nil {
 		return nil, err
 	}
+	if durable {
+		selection := monetary.InstrumentKeys
+		if out.GrowthPortfolio != nil && trackerProfitUsesGrowth(monetary, out.GrowthPortfolio.Performance) {
+			selection = out.GrowthPortfolio.Performance.InstrumentKeys
+		}
+		out.Contributions, err = s.GetTrackerContributions(ctx, &pb.GetTrackerContributionsRequest{LedgerIds: q.LedgerIDs, GroupIds: q.GroupIDs, InstrumentKeys: selection, Currency: q.Currency, FxPolicyKey: q.FXPolicyKey, FromDate: q.From, ToDate: q.To})
+		if err != nil {
+			return nil, err
+		}
+	}
 	fresh, err := fence()
 	if err != nil {
 		return nil, err
@@ -218,10 +278,36 @@ func (s *InvestmentNAVServer) trackerChart(ctx context.Context, req *pb.GetTrack
 	if len(raw) > 16<<20 {
 		return nil, status.Error(codes.ResourceExhausted, "chart projection limit")
 	}
-	if err = repo.SaveTrackerChart(ctx, tenant, actor, scope, basis, request, raw, !force); err != nil {
+	packed, err := compressTrackerChart(raw)
+	if err != nil {
+		return nil, err
+	}
+	if err = repo.SaveTrackerChart(ctx, tenant, actor, scope, basis, request, packed, !background); err != nil {
 		return nil, investmentRPCError(err)
 	}
+	if background {
+		log.Printf("tracker chart finalize_ms=%d packed_bytes=%d", time.Since(started).Milliseconds(), len(packed))
+	}
+	if compressed {
+		return &pb.GetTrackerChartResponse{GzipChart: packed}, nil
+	}
 	return out, nil
+}
+
+// Match visibleProfitPerformance: a continuous scope may replace a monetary
+// series with gaps only if its profits cover every requested date.
+func trackerProfitUsesGrowth(money, growth *pb.GetInvestmentPerformanceResponse) bool {
+	if len(money.AnalyticsPoints) != len(growth.AnalyticsPoints) {
+		return false
+	}
+	missing := false
+	for i, d := range money.AnalyticsPoints {
+		if growth.AnalyticsPoints[i].Date != d.Date || growth.AnalyticsPoints[i].Profit == nil {
+			return false
+		}
+		missing = missing || d.Profit == nil
+	}
+	return missing
 }
 
 // A missing boundary price must not turn the whole month into zero. Calculate
@@ -276,54 +362,4 @@ func (s *InvestmentNAVServer) fillKnownTrackerPeriods(ctx context.Context, q nav
 		}
 	}
 	return nil
-}
-
-// Recent requested scopes are refreshed every six hours; reads always verify
-// the current source basis, including between periodic refreshes.
-func (s *InvestmentNAVServer) RunTrackerChartRefresh(ctx context.Context) {
-	repo, ok := s.repo.(trackerChartRepo)
-	if !ok {
-		return
-	}
-	ticker := time.NewTicker(15 * time.Minute)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-			rows, err := repo.TrackerChartsToRefresh(ctx)
-			if err != nil {
-				continue
-			}
-			for _, v := range rows {
-				req := &pb.GetTrackerChartRequest{}
-				if proto.Unmarshal(v.Request, req) != nil {
-					continue
-				}
-				work, cancel := context.WithTimeout(ctx, 5*time.Minute)
-				work = ctxutil.WithUserID(ctxutil.WithTenantID(work, v.Tenant), v.Actor)
-				_, err = s.trackerChart(work, req, true)
-				if err != nil {
-					log.Print("Tracker chart background refresh failed")
-				}
-				// A recent view ending yesterday rolls forward before the next visit.
-				// Explicit historical end dates remain unchanged.
-				loc, _ := time.LoadLocation("Europe/Moscow")
-				oldLast := v.ComputedAt.In(loc).AddDate(0, 0, -1).Format(time.DateOnly)
-				newLast := time.Now().In(loc).AddDate(0, 0, -1).Format(time.DateOnly)
-				if err == nil && req.ToDate == oldLast && newLast > oldLast {
-					req.ToDate = newLast
-					_, err = s.trackerChart(work, req, false)
-					if err != nil {
-						log.Print("Tracker chart daily extension failed")
-					}
-				}
-				cancel()
-				if ctx.Err() != nil {
-					return
-				}
-			}
-		}
-	}
 }

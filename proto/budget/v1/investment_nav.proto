@@ -217,8 +217,9 @@ message InvestmentGroup { string id = 1; string name = 2; }
 message InvestmentGroupMembership { string ledger_id = 1; string instrument_key = 2; string group_id = 3; }
 message InvestmentGroups { int64 version = 1; repeated InvestmentGroup groups = 2; repeated InvestmentGroupMembership memberships = 3; }
 message InvestmentGroupPosition { string ledger_id = 1; string ledger_name = 2; string instrument_key = 3; }
-message GetInvestmentGroupsRequest {}
-message GetInvestmentGroupsResponse { InvestmentGroups classification = 1; repeated InvestmentGroupPosition positions = 2; }
+message TrackerHistoryOption { string ledger_id = 1; string instrument_key = 2; string first_date = 3; }
+message GetInvestmentGroupsRequest { bool include_history = 1; }
+message GetInvestmentGroupsResponse { InvestmentGroups classification = 1; repeated InvestmentGroupPosition positions = 2; repeated TrackerHistoryOption history = 3; }
 message SaveInvestmentGroupsRequest { InvestmentGroups classification = 1; string request_key = 2; string reason = 3; }
 message SaveInvestmentGroupsResponse { InvestmentGroups classification = 1; }
 
@@ -703,6 +704,10 @@ message GetTrackerChartRequest {
  string fx_policy_key = 5;
  string from_date = 6;
  string to_date = 7;
+ // Opt in to durable preparation and compact transport. Old clients remain synchronous.
+ bool prepare = 8;
+ bool accept_gzip = 9;
+ bool follow_latest = 10;
 }
 message TrackerChartCalculation {
  repeated GetTrackerHistoryResponse pages = 1;
@@ -715,4 +720,7 @@ message GetTrackerChartResponse {
  repeated string excluded_keys = 3;
  google.protobuf.Timestamp computed_at = 4;
  bool cache_hit = 5;
+ bool preparing = 7;
+ bytes gzip_chart = 8;
+ GetTrackerContributionsResponse contributions = 9;
 }

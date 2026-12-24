@@ -51,7 +51,7 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
   const groupKey=JSON.stringify([...new Set(params.getAll("group"))].sort()),instrumentScopeKey=JSON.stringify([...new Set(params.getAll("instrument"))].sort());
   const groupIDs=useMemo<string[]>(()=>JSON.parse(groupKey),[groupKey]);
   const instrumentKeys=useMemo<string[]>(()=>JSON.parse(instrumentScopeKey),[instrumentScopeKey]);
-  const groups=useQuery<GetInvestmentGroupsResponse>({queryKey:portfolioGroupsKey(tenantId),queryFn:()=>nav.getInvestmentGroups({})});
+  const groups=useQuery<GetInvestmentGroupsResponse>({queryKey:analyticsOnly?[...portfolioGroupsKey(tenantId),"history"]:portfolioGroupsKey(tenantId),queryFn:()=>nav.getInvestmentGroups({includeHistory:analyticsOnly})});
   const include=useMemo(()=>{const group=groupPredicate(groups.data?.classification,groupIDs);return(id:string,key:string)=>group(id,key)&&(!instrumentKeys.length||instrumentKeys.includes(key));},[groups.data,groupIDs,instrumentKeys]);
   const invalidGroup=!!groups.data&&groupIDs.some(id=>id!==""&&!groups.data?.classification?.groups.some(g=>g.id===id));
   const groupReady=!groupIDs.length||!!groups.data&&!invalidGroup;
@@ -67,16 +67,35 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
   const selection=selectedPortfolioAccounts(params,ledgers.data||[]);
   const invalidAccount=!!ledgers.data&&selection.invalid,emptySelection=selection.empty;
   const selected = selection.ledgers;
-  const data = useQuery<{snapshots: InvestmentSnapshot[]; operations: InvestmentOperation[]}>({queryKey: ["investment", tenantId, "tracker", "data", selected.map(l => l.id)], enabled: !!ledgers.data&&!invalidAccount&&!emptySelection, queryFn: async () => {
+  const data = useQuery<{snapshots: InvestmentSnapshot[]; operations: InvestmentOperation[]}>({queryKey: ["investment", tenantId, "tracker", "data", selected.map(l => l.id),analyticsOnly], enabled: !!ledgers.data&&!invalidAccount&&!emptySelection, queryFn: async ({signal}) => {
     const snapshots: InvestmentSnapshot[] = [], operations: InvestmentOperation[] = [];
-    for (const ledger of selected) {
-      const state = await api.getInvestmentSnapshot({ledgerId: ledger.id});
-      if (!state.snapshot) throw new Error("snapshot_missing");
-      snapshots.push(state.snapshot); operations.push(...await allOperations(api, ledger.id));
+    // The live day card needs current units and today's movements only.
+    // The journal is ordered by occurred_at descending, including corrections.
+    const today=reportingDate(BigInt(Math.floor(Date.now()/1000)));
+    const readAccount=async (ledgerId:string)=>{
+      const state=await api.getInvestmentSnapshot({ledgerId},{signal});
+      if(!state.snapshot)throw new Error("snapshot_missing");
+      if(!analyticsOnly)return {snapshot:state.snapshot,rows:await allOperations(api,ledgerId,{signal})};
+      const rows:InvestmentOperation[]=[];
+      for(let offset=0;;offset+=20){
+        const {operations:page}=await api.listInvestmentOperations({ledgerId,limit:20,offset},{signal});
+        for(const op of page){
+          if(!op.occurredAt)continue;
+          const day=reportingDate(op.occurredAt.seconds);
+          if(day<today)return {snapshot:state.snapshot,rows};
+          if(day===today)rows.push(op);
+        }
+        if(page.length<20)return {snapshot:state.snapshot,rows};
+      }
+    };
+    const width=analyticsOnly?3:1;
+    for(let i=0;i<selected.length;i+=width){
+      const batch=await Promise.all(selected.slice(i,i+width).map(l=>readAccount(l.id)));
+      for(const {snapshot,rows} of batch){snapshots.push(snapshot);operations.push(...rows);}
     }
     return {snapshots, operations};
   }});
-  const originRefs=useMemo(()=>acquisitionOriginReferences(data.data?.snapshots||[],data.data?.operations||[]),[data.data]);
+  const originRefs=useMemo(()=>analyticsOnly?[]:acquisitionOriginReferences(data.data?.snapshots||[],data.data?.operations||[]),[data.data,analyticsOnly]);
   const origins=useQuery({queryKey:["investment",tenantId,"tracker","acquisition-origins",originRefs,ledgers.data?.map(l=>[l.id,l.version.toString()])],enabled:!!data.data&&originRefs.length>0,queryFn:({signal})=>loadAcquisitionOrigins(api,originRefs,{signal}),staleTime:60000});
   const catalog = useQuery({queryKey: ["investment", tenantId, "tracker", "broker-quotes"], queryFn: () => loadBrokerCatalog(imports), staleTime: 60000});
   const operations = (data.data?.operations || []).filter(o=>include(o.ledgerId,o.instrumentKey));
@@ -96,9 +115,9 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
       if (op.acquiredAt) days.add(reportingDate(op.acquiredAt.seconds));
       for (const money of [op.tradeFinancials?.principal, op.tradeFinancials?.accrued, op.tradeFinancials?.fee]) if (money?.at) days.add(reportingDate(money.at.seconds));
     }
-    for (const s of data.data?.snapshots || []) for (const p of s.positions) for (const lot of p.lots) if (lot.acquiredAt) days.add(reportingDate(lot.acquiredAt.seconds));
+    if(!analyticsOnly)for (const s of data.data?.snapshots || []) for (const p of s.positions) for (const lot of p.lots) if (lot.acquiredAt) days.add(reportingDate(lot.acquiredAt.seconds));
     return [...days].filter(date => date <= today).sort();
-  }, [data.data,origins.data]);
+  }, [data.data,origins.data,analyticsOnly]);
   const rates = useQuery<GetInvestmentExchangeRatesResponse>({queryKey: ["investment", tenantId, "tracker", "fx", policy?.key, policy?.version, currency, dates], enabled: !!policy && !!data.data, staleTime: 60000, refetchInterval: 60000, queryFn: async () => {
     const response: GetInvestmentExchangeRatesResponse = await nav.getInvestmentExchangeRates({fxPolicyKey: policy!.key, currency, fromCurrencies: ["RUB", "USD", "EUR"], dates});
     if (response.fxPolicyKey !== policy!.key || response.policyVersion !== policy!.version || response.mode !== fxMode) throw new Error("fx_policy_changed");
@@ -135,6 +154,7 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
   const usesStaleQuotes = held.some(p => p.value && p.quoteSource === "estimate" && quoteDetails.get(p.key)?.issues.includes("last_known_price"));
   const name = (key: string) => key ? quoteDetails.get(key)?.instrument?.ticker || catalog.data?.names.get(key)?.ticker || key.replace(/^tinvest:/, "") : tr("Прочие выплаты", "Other payouts");
   const categoryRows=useMemo(()=>{
+    if(analyticsOnly)return [];
     if(groupIDs.length||instrumentKeys.length)return current.filter(p=>BigInt(p.quantity.numerator)!==0n).map(p=>({id:p.key,name:quoteDetails.get(p.key)?.instrument?.ticker||catalog.data?.names.get(p.key)?.ticker||p.key,count:1,quantity:positionDecimal(p.quantity),estimateDate:p.quoteSource==="estimate"&&p.quoteAt?new Date(p.quoteAt).toLocaleDateString(locale):undefined,value:p.value,cost:p.cost,profit:openPositionGain([p]).amount,partial:!p.value}));
     if(!groups.data?.classification)return [];
     return [...groups.data.classification.groups,{id:"",name:tr("Без категории","Uncategorized")}].flatMap(g=>{
@@ -145,7 +165,7 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
       const estimateDates=open.filter(p=>p.quoteSource==="estimate"&&p.quoteAt).map(p=>p.quoteAt!).sort((a,b)=>a-b);
       return [{id:g.id,name:g.name,count:open.length,estimateDate:estimateDates.length?new Date(estimateDates[0]).toLocaleDateString(locale):undefined,value:open.some(p=>p.value)||!open.length?add(...open.map(p=>p.value)):undefined,cost:open.some(p=>p.cost)?add(...open.map(p=>p.cost)):undefined,costPartial:open.some(p=>!p.cost),profit:openPositionGain(open).amount,partial:open.some(p=>!p.value)}];
     });
-  },[groupIDs,instrumentKeys,current,quoteDetails,catalog.data,groups.data,data.data,quotes,currency,rates.data,origins.data,tr,locale]);
+  },[analyticsOnly,groupIDs,instrumentKeys,current,quoteDetails,catalog.data,groups.data,data.data,quotes,currency,rates.data,origins.data,tr,locale]);
   const categoryTitle=groupIDs.length===1?(groups.data?.classification?.groups.find(g=>g.id===groupIDs[0])?.name||tr("Без категории","Uncategorized")):tr("Портфель","Portfolio");
   const visibleOperations = operations.filter(op => op.status === "posted" && (view === "payments" ? payoutKinds.has(op.kind) : ["buy", "sell"].includes(op.kind))).sort((a, b) => Number((b.occurredAt?.seconds || 0n) - (a.occurredAt?.seconds || 0n)));
   const pageSize=[25,50,100].includes(Number(params.get("page_size")))?Number(params.get("page_size")):50;
@@ -194,9 +214,15 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
       setWriteError(trackerError(error, ru));
     } finally { setBusy(false); }
   };
-  const availableInstruments=[...new Set([...(data.data?.operations||[]).filter(o=>o.status==="posted").flatMap(o=>[o.instrumentKey,o.distribution?.targetInstrumentKey||""]),...(data.data?.snapshots||[]).flatMap(s=>s.positions.map(p=>p.instrumentKey))].filter(Boolean))].sort();
-  const invalidInstrument=!emptySelection&&!!data.data&&instrumentKeys.some(key=>!availableInstruments.includes(key));
-  const error = ledgers.error || data.error || roles.error || (!analyticsOnly||groupIDs.length?groups.error:undefined);
+  const historyAccounts=historicalPortfolioAccounts(params,ledgers.data||[]);
+  const historyIDs=new Set(historyAccounts.map(l=>l.id));
+  const historyOptions=(groups.data?.history||[]).filter(o=>historyIDs.has(o.ledgerId));
+  const historyStart=historyOptions.filter(o=>include(o.ledgerId,o.instrumentKey)).map(o=>o.firstDate).sort()[0];
+  const historyKeys=(groups.data?.history.length?historyOptions:groups.data?.positions||[]).filter(o=>historyIDs.has(o.ledgerId)).map(o=>o.instrumentKey);
+  const overviewKeys=[...(data.data?.operations||[]).filter(o=>o.status==="posted").flatMap(o=>[o.instrumentKey,o.distribution?.targetInstrumentKey||""]),...(data.data?.snapshots||[]).flatMap(s=>s.positions.map(p=>p.instrumentKey))];
+  const availableInstruments=[...new Set((analyticsOnly?historyKeys:overviewKeys).filter(Boolean))].sort();
+  const invalidInstrument=!emptySelection&&(analyticsOnly?!!groups.data&&!!ledgers.data:!!data.data)&&instrumentKeys.some(key=>!availableInstruments.includes(key));
+  const error = ledgers.error || data.error || roles.error || groups.error;
   return <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
     <div className="page-body grid gap-4">
       <aside className="card portfolio-scope"><div className="flex items-center gap-2 text-lg font-semibold"><Wallet size={20} className="text-emerald-600"/>{tr("Мои портфели", "My portfolios")}</div>
@@ -214,22 +240,23 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
         {invalidGroup&&<p role="alert">{tr("Выбранная группа удалена. Выберите другую группу или сбросьте фильтр.","A selected group was deleted. Choose another group or clear the filter.")}</p>}
 
         {error && <p role="alert" className="rounded-xl bg-rose-50 p-4 text-sm text-rose-800 dark:bg-rose-950 dark:text-rose-200">{tr("Не удалось загрузить портфель. Попробуйте обновить страницу.", "Could not load the portfolio. Try refreshing the page.")}</p>}
-        {(!emptySelection&&!invalidAccount&&(data.isPending || valuationLoading)) && <p role="status" className="py-8 text-slate-500">{tr("Загружаем портфель…", "Loading portfolio…")}</p>}
+        {(!emptySelection&&!invalidAccount&&(analyticsOnly?ledgers.isPending||profiles.isPending||groups.isPending:data.isPending || valuationLoading)) && <p role="status" className="py-8 text-slate-500">{tr("Загружаем портфель…", "Loading portfolio…")}</p>}
         {valuationUnavailable && <p role="alert">{tr("Для этого режима источник валютных курсов недоступен. Суммы в других валютах могут быть неизвестны.", "The exchange rate source is unavailable for this mode. Foreign-currency amounts may be unknown.")}</p>}
         {emptySelection&&<p role="status">{tr("Выберите хотя бы один счёт.","Select at least one account.")}</p>}
-        {data.data && !emptySelection && (valuationReady || view !== "overview") && groupReady && !invalidAccount && !invalidInstrument && <>
+        {analyticsOnly&&policy&&!invalidAccount&&!emptySelection&&groupReady&&!invalidInstrument&&<PortfolioDayResult currency={currency} ru={ru} live={data.data&&valuationReady?[positions,data.data?.operations||[],marketQuotes.data?.quotes||[],currency,rates.data,include]:undefined}/>}
+        {analyticsOnly && !invalidAccount && !emptySelection && !invalidInstrument && groupReady && (groups.data||!instrumentKeys.length) && policy && selected.length > 0 && selected.every(l => l.portfolioTracking) && <PortfolioHistory instrumentKeys={instrumentKeys} instrumentNames={new Map([...(catalog.data?.names||[])].map(([key,value])=>[key,value.ticker||value.name]))} historyStart={historyStart} groupIds={groupIDs} classificationVersion={groupIDs.length?groups.data?.classification?.version||0n:0n} tenantId={tenantId} ledgers={historyAccounts} currency={currency} policyKey={policy.key} policyVersion={policy.version} fxMode={policy.mode}/>}
+        {!analyticsOnly && data.data && !emptySelection && (valuationReady || view !== "overview") && groupReady && !invalidAccount && !invalidInstrument && <>
 
           {!analyticsOnly&&valuationReady&&<div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">{[
             {title:tr("Стоимость","Value"),amount:value,icon:Wallet,partial:!valueKnown},
             {title:tr("Вложено","Invested"),amount:cost,icon:PieChart,partial:!costKnown},
             {title:tr("Прибыль","Profit"),amount:profit,icon:ArrowUpRight,partial:!profitKnown,description:tr("Стоимость текущих бумаг минус стоимость их покупки","Current holdings value minus acquisition principal")},
           ].map(card=><section className={panel+" p-5"} key={card.title} title={card.description}><div className="flex items-center justify-between text-sm text-slate-500 dark:text-slate-400"><h2>{card.title}</h2><card.icon size={17}/></div><p className={"mt-4 text-2xl font-semibold tabular-nums "+(card.title===tr("Прибыль","Profit")&&card.amount?(BigInt(card.amount.numerator)>=0n?"text-emerald-500":"text-rose-500"):"")}>{money(card.amount)}</p>{card.partial&&<span className="mt-2 inline-block text-xs text-amber-600" title={tr("Не все исходные данные доступны","Some source data is unavailable")}>{tr("Неполные данные","Incomplete data")}</span>}</section>)}
-          {policy&&<PortfolioDayResult currency={currency} ru={ru} live={valuationReady?[positions,data.data?.operations||[],marketQuotes.data?.quotes||[],currency,rates.data,include]:undefined}/>}
           </div>}
+        {policy&&<PortfolioDayResult currency={currency} ru={ru} live={data.data&&valuationReady?[positions,data.data?.operations||[],marketQuotes.data?.quotes||[],currency,rates.data,include]:undefined}/>}
           {!analyticsOnly&&valuationReady&&(report.usesStaleFX||usesStaleQuotes)&&<p role="status" className="text-sm text-amber-700 dark:text-amber-400">{report.usesStaleFX?tr("В оценке использованы последние известные валютные курсы. Курсы устарели.", "The valuation uses last-known exchange rates. These rates are stale."):null}{report.usesStaleFX&&usesStaleQuotes?" ":null}{usesStaleQuotes?tr("Часть котировок устарела.", "Some security prices are stale."):null}</p>}
           {!analyticsOnly&&valuationReady&&(report.missingFX.length > 0 || rates.error) && <p role="status" className="text-sm text-amber-700 dark:text-amber-400">{tr("Для части сумм нет валютного курса. Они отмечены как неизвестные; итог может быть неполным.", "Exchange rates are unavailable for some amounts. They remain unknown; totals may be incomplete.")}</p>}
           {view === "overview" ? <>
-            {analyticsOnly && policy && selected.length > 0 && selected.every(l => l.portfolioTracking) && <PortfolioHistory instrumentKeys={instrumentKeys} instrumentNames={new Map([...(catalog.data?.names||[])].map(([key,value])=>[key,value.ticker||value.name]))} historyStart={operations.filter(o=>o.status==="posted"&&o.occurredAt).map(o=>new Date(Number(o.occurredAt!.seconds)*1000).toLocaleDateString("sv-SE",{timeZone:"Europe/Moscow"})).sort()[0]} groupIds={groupIDs} classificationVersion={groupIDs.length?groups.data?.classification?.version||0n:0n} tenantId={tenantId} ledgers={historicalPortfolioAccounts(params,ledgers.data||[])} currency={currency} policyKey={policy.key} policyVersion={policy.version} fxMode={policy.mode}/>}
             {!analyticsOnly&&<><div className="flex items-center justify-between gap-3">{(groupIDs.length>0||instrumentKeys.length>0)&&<button className="text-sm text-sky-500" onClick={()=>update({group:[],instrument:[]})}><span aria-hidden="true">← </span>{tr("Все категории","All categories")}</button>}</div><PortfolioCategories rows={categoryRows} currency={currency} ru={ru} title={categoryTitle} onSelect={id=>{if(groupIDs.length||instrumentKeys.length)router.push(instrumentHref(id,params.toString()));else update({group:[id],instrument:[]});}}/><PortfolioFX tenantId={tenantId} policy={policy} ru={ru}/></>}
           </> : <section className={panel + " overflow-hidden"}><div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-400 dark:bg-slate-900"><tr>{[tr("Дата", "Date"), tr("Бумага", "Security"), tr("Операция", "Operation"), tr("Счёт", "Account"), tr("Количество", "Quantity"), tr("Сумма", "Amount"), ""].map((x, i) => <th className="px-5 py-4 font-medium" key={i}>{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100 dark:divide-slate-800">{pageOperations.map(op => <tr key={op.id}><td className="px-5 py-4 text-slate-500">{op.occurredAt && new Date(Number(op.occurredAt.seconds) * 1000).toLocaleDateString(locale, {timeZone: "Europe/Moscow"})}</td><td className="px-5 py-4 font-medium"><Link className="text-sky-600 hover:underline dark:text-sky-400" href={instrumentHref(op.instrumentKey,params.toString())}>{name(op.instrumentKey)}</Link></td><td className={"px-5 py-4 "+(op.kind==="buy"?"text-emerald-600 dark:text-emerald-400":op.kind==="sell"?"text-rose-600 dark:text-rose-400":"")}>{kind(op.kind)}</td><td className="px-5 py-4 text-slate-500">{ledgers.data?.find(l => l.id === op.ledgerId)?.name}</td><td className="px-5 py-4 tabular-nums">{["buy", "sell"].includes(op.kind) ? hideAmounts ? amountMask : (op.kind==="buy"?"+":"−")+op.quantity : "—"}</td><td className="px-5 py-4 tabular-nums">{money(decimal(op.amount), op.currency)}</td><td className="px-5 py-4">{canWrite && trackerKinds.has(op.kind) && <button className="text-xs text-emerald-700 dark:text-emerald-400" onClick={() => openOperation(op)}>{tr("Изменить", "Edit")}</button>}</td></tr>)}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 text-sm dark:border-slate-700"><span>{visibleOperations.length ? `${(operationPage-1)*pageSize+1}–${Math.min(operationPage*pageSize,visibleOperations.length)} / ${visibleOperations.length}` : "0"}</span><div className="flex items-center gap-3"><select className={secondary} aria-label={tr("Операций на странице","Operations per page")} value={pageSize} onChange={e=>update({page_size:e.target.value,page:""})}>{[25,50,100].map(n=><option key={n} value={n}>{n}</option>)}</select><button className={secondary} disabled={operationPage<=1} onClick={()=>update({page:String(operationPage-1)})}>{tr("Назад","Previous")}</button><span>{operationPage} / {pageCount}</span><button className={secondary} disabled={operationPage>=pageCount} onClick={()=>update({page:String(operationPage+1)})}>{tr("Далее","Next")}</button></div></div>{!visibleOperations.length && <p className="p-8 text-center text-sm text-slate-400">{tr("Операций пока нет", "No operations yet")}</p>}</section>}
         </>}

@@ -3,9 +3,8 @@ package postgres
 import (
 	"context"
 	"errors"
+
 	"github.com/jackc/pgx/v5"
-	nav "github.com/positron48/budget/internal/usecase/investmentvaluation"
-	"time"
 )
 
 // Payloads contain derived daily facts and period totals, never snapshot tokens.
@@ -13,7 +12,7 @@ import (
 func (r *MarketDataRepo) ReadTrackerChart(ctx context.Context, tenant, actor, scope, basis string) ([]byte, error) {
 	var raw []byte
 	err := r.pool.DB.QueryRow(ctx, `UPDATE investment_tracker_charts SET requested_at=now()
- WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4 AND computed_at>now()-interval '24 hours'
+ WHERE tenant_id=$1 AND actor_id=$2 AND scope_key=$3 AND basis_key=$4
  RETURNING projection`, tenant, actor, scope, basis).Scan(&raw)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
@@ -43,24 +42,4 @@ func (r *MarketDataRepo) SaveTrackerChart(ctx context.Context, tenant, actor, sc
 		return err
 	}
 	return tx.Commit(ctx)
-}
-
-// Refresh only recently requested views. A revoked membership is rechecked by
-// the same public calculation path and cannot receive previously cached facts.
-func (r *MarketDataRepo) TrackerChartsToRefresh(ctx context.Context) ([]nav.TrackerChartRefresh, error) {
-	rows, err := r.pool.DB.Query(ctx, `SELECT tenant_id,actor_id,request,computed_at FROM investment_tracker_charts
- WHERE (computed_at<$1 OR computed_at<date_trunc('day',now() AT TIME ZONE 'Europe/Moscow') AT TIME ZONE 'Europe/Moscow') AND requested_at>$2 ORDER BY computed_at LIMIT 24`, time.Now().Add(-6*time.Hour), time.Now().Add(-24*time.Hour))
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	out := []nav.TrackerChartRefresh{}
-	for rows.Next() {
-		var v nav.TrackerChartRefresh
-		if err = rows.Scan(&v.Tenant, &v.Actor, &v.Request, &v.ComputedAt); err != nil {
-			return nil, err
-		}
-		out = append(out, v)
-	}
-	return out, rows.Err()
 }

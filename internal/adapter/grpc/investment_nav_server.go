@@ -39,10 +39,11 @@ type InvestmentNAVServer struct {
 	pb.UnimplementedInvestmentNAVServiceServer
 	repo          InvestmentNAVRepo
 	trackerSigner *nav.TrackerSnapshotSigner
+	chartWake     chan struct{}
 }
 
 func NewInvestmentNAVServer(repo InvestmentNAVRepo, snapshotKey ...string) *InvestmentNAVServer {
-	s := &InvestmentNAVServer{repo: repo}
+	s := &InvestmentNAVServer{repo: repo, chartWake: make(chan struct{}, 1)}
 	if len(snapshotKey) > 0 {
 		s.trackerSigner = nav.NewTrackerSnapshotSigner(snapshotKey[0])
 	}

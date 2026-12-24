@@ -146,7 +146,7 @@ func clearPortfolioArchiveTx(ctx context.Context, tx pgx.Tx, tenant string) erro
 	}
 	names := append([]string(nil), archive.Included...)
 	for name := range archive.Excluded {
-		if name != "investment_asset_activations" && name != "investment_cash_links" && name != "investment_valuation_generations" {
+		if name != "investment_asset_activations" && name != "investment_cash_links" && name != "investment_valuation_generations" && name != "investment_tracker_versions" {
 			names = append(names, name)
 		}
 	}

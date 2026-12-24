@@ -218,12 +218,19 @@ func TestInvestmentTrackerHistoryUsesActualDailyPositionsAndMarketFX(t *testing.
 	}
 
 	basis := r.BasisKey
+	initialBasis, e := repo.TrackerChartBasis(ctx, tenant, actor, q)
+	if e != nil {
+		t.Fatal(e)
+	}
 	if _, e = repo.SaveObservations(ctx, scope, []md.Observation{{InstrumentID: instrument.ID, Kind: "last_price", At: day, SourceKind: "exchange", Adjustment: "unadjusted", PriceUnit: "provider_unspecified", Price: "9999", Complete: true}}); e != nil {
 		t.Fatal(e)
 	}
 	r, e = repo.TrackerHistory(ctx, tenant, actor, q)
 	if e != nil || r.BasisKey != basis || r.Points[0].KnownValue.RatString() != "1600" {
 		t.Fatal("intraday price changed closed history", r, e)
+	}
+	if b, err := repo.TrackerChartBasis(ctx, tenant, actor, q); err != nil || b != initialBasis {
+		t.Fatal("intraday price invalidated completed days", err)
 	}
 	if _, e = repo.SaveObservations(ctx, scope, []md.Observation{{InstrumentID: instrument.ID, Kind: "daily_candle", At: day.Add(-24 * time.Hour), SourceKind: "exchange", Adjustment: "unadjusted", PriceUnit: "provider_unspecified", Price: "11", Open: "11", High: "11", Low: "11", Volume: "1", Complete: true}}); e != nil {
 		t.Fatal(e)
@@ -439,12 +446,64 @@ func TestInvestmentTrackerHistoryUsesActualDailyPositionsAndMarketFX(t *testing.
 	if e != nil || len(r.Points) != 3 || r.Points[0].KnownValue.RatString() != "3682" || r.Points[1].KnownValue.RatString() != "3680" || r.Points[2].KnownValue.RatString() != "2100" || r.Points[2].PricedPositions != 1 {
 		t.Fatal("session nominal not used or missing nominal guessed", r, e)
 	}
+	options, e := repo.TrackerHistoryOptions(ctx, tenant, actor)
+	if e != nil || len(options) != 3 || options[0].FirstDate != q.From {
+		t.Fatal("history selectors", options, e)
+	}
+	chartBasis, e := repo.TrackerChartBasis(ctx, tenant, actor, q)
+	if e != nil {
+		t.Fatal(e)
+	}
+	checkDays := func(to, want string) {
+		t.Helper()
+		read := q
+		read.To = to
+		pages, err := NewMarketDataRepo(pool).TrackerChartHistory(ctx, tenant, actor, read)
+		if err != nil || len(pages) != 1 || pages[0].Points[1].KnownValue.RatString() != want {
+			t.Fatal("durable chart mismatch", pages, err)
+		}
+	}
+	checkDays("2020-01-02", "3680")
+	var initial time.Time
+	if e = pool.DB.QueryRow(ctx, `SELECT max(computed_at) FROM investment_tracker_days`).Scan(&initial); e != nil {
+		t.Fatal(e)
+	}
+	checkDays(q.To, "3680")
+	// A backdated correction dirties only the suffix, even across restarts.
+	correction := fx[1]
+	correction.Rate = "95"
+	correction.EvidenceSHA256 = strings.Repeat("c", 64)
+	if _, e = repo.SaveFXPoints(ctx, tenant, policy.Key, 1, []md.FXPoint{correction}); e != nil {
+		t.Fatal(e)
+	}
+	if latest, err := repo.TrackerChartBasis(ctx, tenant, actor, q); err != nil || latest == chartBasis {
+		t.Fatal("changed FX invisible", err)
+	}
+	checkDays(q.To, "3800")
+	var prefix time.Time
+	if e = pool.DB.QueryRow(ctx, `SELECT max(computed_at) FROM investment_tracker_days WHERE day='2020-01-01'`).Scan(&prefix); e != nil || !prefix.Equal(initial) {
+		t.Fatal("unchanged day rebuilt", prefix, initial, e)
+	}
+	// A late journal amendment must also change the cached flows on its book date.
+	if _, e = svc.Mutate(ctx, tenant, actor, inv.Mutation{Action: "create", RequestKey: uuid.NewString(), ExpectedLedgerVersion: 8, Operation: d.InvestmentOperation{LedgerID: l.ID, Kind: "dividend", InstrumentKey: "S", Currency: "RUB", Amount: "25", OccurredAt: day.Add(28 * time.Hour)}}); e != nil {
+		t.Fatal(e)
+	}
+	amended, e := repo.TrackerChartHistory(ctx, tenant, actor, q)
+	if e != nil || len(amended) != 1 || amended[0].Points[1].StrategyFlow == nil || amended[0].Points[1].StrategyFlow.RatString() != "-25" {
+		t.Fatal("late payout did not update stored flow", e)
+	}
+	if e = pool.DB.QueryRow(ctx, `SELECT max(computed_at) FROM investment_tracker_days WHERE day='2020-01-01'`).Scan(&prefix); e != nil || !prefix.Equal(initial) {
+		t.Fatal("late payout rewrote prior days", prefix, initial, e)
+	}
 	// Even an entirely warm projection must recheck current membership first.
 	if _, e = repo.TrackerHistory(ctx, tenant, actor, q); e != nil {
 		t.Fatal(e)
 	}
 	if _, e = pool.DB.Exec(ctx, `DELETE FROM user_tenants WHERE tenant_id=$1 AND user_id=$2`, tenant, actor); e != nil {
 		t.Fatal(e)
+	}
+	if _, e = repo.TrackerChartBasis(ctx, tenant, actor, q); !errors.Is(e, d.ErrInvestmentForbidden) {
+		t.Fatal("warm chart bypassed revoked membership", e)
 	}
 	if _, e = repo.TrackerHistory(ctx, tenant, actor, q); !errors.Is(e, d.ErrInvestmentForbidden) {
 		t.Fatal("warm projection bypassed revoked membership", e)

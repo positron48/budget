@@ -2692,15 +2692,76 @@ func (x *InvestmentGroupPosition) GetInstrumentKey() string {
 	return ""
 }
 
-type GetInvestmentGroupsRequest struct {
+type TrackerHistoryOption struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	LedgerId      string                 `protobuf:"bytes,1,opt,name=ledger_id,json=ledgerId,proto3" json:"ledger_id,omitempty"`
+	InstrumentKey string                 `protobuf:"bytes,2,opt,name=instrument_key,json=instrumentKey,proto3" json:"instrument_key,omitempty"`
+	FirstDate     string                 `protobuf:"bytes,3,opt,name=first_date,json=firstDate,proto3" json:"first_date,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
+func (x *TrackerHistoryOption) Reset() {
+	*x = TrackerHistoryOption{}
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[35]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *TrackerHistoryOption) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*TrackerHistoryOption) ProtoMessage() {}
+
+func (x *TrackerHistoryOption) ProtoReflect() protoreflect.Message {
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[35]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use TrackerHistoryOption.ProtoReflect.Descriptor instead.
+func (*TrackerHistoryOption) Descriptor() ([]byte, []int) {
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{35}
+}
+
+func (x *TrackerHistoryOption) GetLedgerId() string {
+	if x != nil {
+		return x.LedgerId
+	}
+	return ""
+}
+
+func (x *TrackerHistoryOption) GetInstrumentKey() string {
+	if x != nil {
+		return x.InstrumentKey
+	}
+	return ""
+}
+
+func (x *TrackerHistoryOption) GetFirstDate() string {
+	if x != nil {
+		return x.FirstDate
+	}
+	return ""
+}
+
+type GetInvestmentGroupsRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	IncludeHistory bool                   `protobuf:"varint,1,opt,name=include_history,json=includeHistory,proto3" json:"include_history,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
 func (x *GetInvestmentGroupsRequest) Reset() {
 	*x = GetInvestmentGroupsRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[35]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2712,7 +2773,7 @@ func (x *GetInvestmentGroupsRequest) String() string {
 func (*GetInvestmentGroupsRequest) ProtoMessage() {}
 
 func (x *GetInvestmentGroupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[35]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2725,20 +2786,28 @@ func (x *GetInvestmentGroupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentGroupsRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentGroupsRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{35}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{36}
+}
+
+func (x *GetInvestmentGroupsRequest) GetIncludeHistory() bool {
+	if x != nil {
+		return x.IncludeHistory
+	}
+	return false
 }
 
 type GetInvestmentGroupsResponse struct {
 	state          protoimpl.MessageState     `protogen:"open.v1"`
 	Classification *InvestmentGroups          `protobuf:"bytes,1,opt,name=classification,proto3" json:"classification,omitempty"`
 	Positions      []*InvestmentGroupPosition `protobuf:"bytes,2,rep,name=positions,proto3" json:"positions,omitempty"`
+	History        []*TrackerHistoryOption    `protobuf:"bytes,3,rep,name=history,proto3" json:"history,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetInvestmentGroupsResponse) Reset() {
 	*x = GetInvestmentGroupsResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[36]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2750,7 +2819,7 @@ func (x *GetInvestmentGroupsResponse) String() string {
 func (*GetInvestmentGroupsResponse) ProtoMessage() {}
 
 func (x *GetInvestmentGroupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[36]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2763,7 +2832,7 @@ func (x *GetInvestmentGroupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentGroupsResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentGroupsResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{36}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{37}
 }
 
 func (x *GetInvestmentGroupsResponse) GetClassification() *InvestmentGroups {
@@ -2780,6 +2849,13 @@ func (x *GetInvestmentGroupsResponse) GetPositions() []*InvestmentGroupPosition 
 	return nil
 }
 
+func (x *GetInvestmentGroupsResponse) GetHistory() []*TrackerHistoryOption {
+	if x != nil {
+		return x.History
+	}
+	return nil
+}
+
 type SaveInvestmentGroupsRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Classification *InvestmentGroups      `protobuf:"bytes,1,opt,name=classification,proto3" json:"classification,omitempty"`
@@ -2791,7 +2867,7 @@ type SaveInvestmentGroupsRequest struct {
 
 func (x *SaveInvestmentGroupsRequest) Reset() {
 	*x = SaveInvestmentGroupsRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[37]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2803,7 +2879,7 @@ func (x *SaveInvestmentGroupsRequest) String() string {
 func (*SaveInvestmentGroupsRequest) ProtoMessage() {}
 
 func (x *SaveInvestmentGroupsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[37]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2816,7 +2892,7 @@ func (x *SaveInvestmentGroupsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveInvestmentGroupsRequest.ProtoReflect.Descriptor instead.
 func (*SaveInvestmentGroupsRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{37}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{38}
 }
 
 func (x *SaveInvestmentGroupsRequest) GetClassification() *InvestmentGroups {
@@ -2849,7 +2925,7 @@ type SaveInvestmentGroupsResponse struct {
 
 func (x *SaveInvestmentGroupsResponse) Reset() {
 	*x = SaveInvestmentGroupsResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[38]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2861,7 +2937,7 @@ func (x *SaveInvestmentGroupsResponse) String() string {
 func (*SaveInvestmentGroupsResponse) ProtoMessage() {}
 
 func (x *SaveInvestmentGroupsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[38]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2874,7 +2950,7 @@ func (x *SaveInvestmentGroupsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use SaveInvestmentGroupsResponse.ProtoReflect.Descriptor instead.
 func (*SaveInvestmentGroupsResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{38}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{39}
 }
 
 func (x *SaveInvestmentGroupsResponse) GetClassification() *InvestmentGroups {
@@ -2898,7 +2974,7 @@ type GetInvestmentCompositionHistoryRequest struct {
 
 func (x *GetInvestmentCompositionHistoryRequest) Reset() {
 	*x = GetInvestmentCompositionHistoryRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[39]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2910,7 +2986,7 @@ func (x *GetInvestmentCompositionHistoryRequest) String() string {
 func (*GetInvestmentCompositionHistoryRequest) ProtoMessage() {}
 
 func (x *GetInvestmentCompositionHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[39]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2923,7 +2999,7 @@ func (x *GetInvestmentCompositionHistoryRequest) ProtoReflect() protoreflect.Mes
 
 // Deprecated: Use GetInvestmentCompositionHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentCompositionHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{39}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{40}
 }
 
 func (x *GetInvestmentCompositionHistoryRequest) GetSeriesKey() string {
@@ -2976,7 +3052,7 @@ type InvestmentCompositionPoint struct {
 
 func (x *InvestmentCompositionPoint) Reset() {
 	*x = InvestmentCompositionPoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[40]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2988,7 +3064,7 @@ func (x *InvestmentCompositionPoint) String() string {
 func (*InvestmentCompositionPoint) ProtoMessage() {}
 
 func (x *InvestmentCompositionPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[40]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3001,7 +3077,7 @@ func (x *InvestmentCompositionPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentCompositionPoint.ProtoReflect.Descriptor instead.
 func (*InvestmentCompositionPoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{40}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{41}
 }
 
 func (x *InvestmentCompositionPoint) GetDate() string {
@@ -3067,7 +3143,7 @@ type InvestmentCompositionSegment struct {
 
 func (x *InvestmentCompositionSegment) Reset() {
 	*x = InvestmentCompositionSegment{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[41]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[42]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3079,7 +3155,7 @@ func (x *InvestmentCompositionSegment) String() string {
 func (*InvestmentCompositionSegment) ProtoMessage() {}
 
 func (x *InvestmentCompositionSegment) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[41]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[42]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3092,7 +3168,7 @@ func (x *InvestmentCompositionSegment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentCompositionSegment.ProtoReflect.Descriptor instead.
 func (*InvestmentCompositionSegment) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{41}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{42}
 }
 
 func (x *InvestmentCompositionSegment) GetCategoryKey() string {
@@ -3154,7 +3230,7 @@ type GetInvestmentCompositionHistoryResponse struct {
 
 func (x *GetInvestmentCompositionHistoryResponse) Reset() {
 	*x = GetInvestmentCompositionHistoryResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[42]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[43]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3166,7 +3242,7 @@ func (x *GetInvestmentCompositionHistoryResponse) String() string {
 func (*GetInvestmentCompositionHistoryResponse) ProtoMessage() {}
 
 func (x *GetInvestmentCompositionHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[42]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[43]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3179,7 +3255,7 @@ func (x *GetInvestmentCompositionHistoryResponse) ProtoReflect() protoreflect.Me
 
 // Deprecated: Use GetInvestmentCompositionHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentCompositionHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{42}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{43}
 }
 
 func (x *GetInvestmentCompositionHistoryResponse) GetClassificationVersion() int64 {
@@ -3256,7 +3332,7 @@ type GetInvestmentPositionsRequest struct {
 
 func (x *GetInvestmentPositionsRequest) Reset() {
 	*x = GetInvestmentPositionsRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[43]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[44]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3268,7 +3344,7 @@ func (x *GetInvestmentPositionsRequest) String() string {
 func (*GetInvestmentPositionsRequest) ProtoMessage() {}
 
 func (x *GetInvestmentPositionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[43]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[44]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3281,7 +3357,7 @@ func (x *GetInvestmentPositionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentPositionsRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentPositionsRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{43}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{44}
 }
 
 func (x *GetInvestmentPositionsRequest) GetSeriesKey() string {
@@ -3317,7 +3393,7 @@ type InvestmentPositionPayment struct {
 
 func (x *InvestmentPositionPayment) Reset() {
 	*x = InvestmentPositionPayment{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[44]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[45]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3329,7 +3405,7 @@ func (x *InvestmentPositionPayment) String() string {
 func (*InvestmentPositionPayment) ProtoMessage() {}
 
 func (x *InvestmentPositionPayment) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[44]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[45]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3342,7 +3418,7 @@ func (x *InvestmentPositionPayment) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentPositionPayment.ProtoReflect.Descriptor instead.
 func (*InvestmentPositionPayment) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{44}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{45}
 }
 
 func (x *InvestmentPositionPayment) GetCurrency() string {
@@ -3415,7 +3491,7 @@ type InvestmentPositionDetail struct {
 
 func (x *InvestmentPositionDetail) Reset() {
 	*x = InvestmentPositionDetail{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[45]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[46]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3427,7 +3503,7 @@ func (x *InvestmentPositionDetail) String() string {
 func (*InvestmentPositionDetail) ProtoMessage() {}
 
 func (x *InvestmentPositionDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[45]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[46]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3440,7 +3516,7 @@ func (x *InvestmentPositionDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentPositionDetail.ProtoReflect.Descriptor instead.
 func (*InvestmentPositionDetail) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{45}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{46}
 }
 
 func (x *InvestmentPositionDetail) GetLedgerId() string {
@@ -3695,7 +3771,7 @@ type GetInvestmentPositionsResponse struct {
 
 func (x *GetInvestmentPositionsResponse) Reset() {
 	*x = GetInvestmentPositionsResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[46]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[47]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3707,7 +3783,7 @@ func (x *GetInvestmentPositionsResponse) String() string {
 func (*GetInvestmentPositionsResponse) ProtoMessage() {}
 
 func (x *GetInvestmentPositionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[46]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[47]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3720,7 +3796,7 @@ func (x *GetInvestmentPositionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentPositionsResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentPositionsResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{46}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{47}
 }
 
 func (x *GetInvestmentPositionsResponse) GetDate() string {
@@ -3778,7 +3854,7 @@ type GetInvestmentInstrumentRequest struct {
 
 func (x *GetInvestmentInstrumentRequest) Reset() {
 	*x = GetInvestmentInstrumentRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[47]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[48]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3790,7 +3866,7 @@ func (x *GetInvestmentInstrumentRequest) String() string {
 func (*GetInvestmentInstrumentRequest) ProtoMessage() {}
 
 func (x *GetInvestmentInstrumentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[47]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[48]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3803,7 +3879,7 @@ func (x *GetInvestmentInstrumentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentInstrumentRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentInstrumentRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{47}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{48}
 }
 
 func (x *GetInvestmentInstrumentRequest) GetSeriesKey() string {
@@ -3855,7 +3931,7 @@ type GetInvestmentInstrumentResponse struct {
 
 func (x *GetInvestmentInstrumentResponse) Reset() {
 	*x = GetInvestmentInstrumentResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[48]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[49]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3867,7 +3943,7 @@ func (x *GetInvestmentInstrumentResponse) String() string {
 func (*GetInvestmentInstrumentResponse) ProtoMessage() {}
 
 func (x *GetInvestmentInstrumentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[48]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[49]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3880,7 +3956,7 @@ func (x *GetInvestmentInstrumentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentInstrumentResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentInstrumentResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{48}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{49}
 }
 
 func (x *GetInvestmentInstrumentResponse) GetAsOf() *timestamppb.Timestamp {
@@ -3938,7 +4014,7 @@ type GetInvestmentInstrumentPricesRequest struct {
 
 func (x *GetInvestmentInstrumentPricesRequest) Reset() {
 	*x = GetInvestmentInstrumentPricesRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[49]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[50]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3950,7 +4026,7 @@ func (x *GetInvestmentInstrumentPricesRequest) String() string {
 func (*GetInvestmentInstrumentPricesRequest) ProtoMessage() {}
 
 func (x *GetInvestmentInstrumentPricesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[49]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[50]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3963,7 +4039,7 @@ func (x *GetInvestmentInstrumentPricesRequest) ProtoReflect() protoreflect.Messa
 
 // Deprecated: Use GetInvestmentInstrumentPricesRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentInstrumentPricesRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{49}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{50}
 }
 
 func (x *GetInvestmentInstrumentPricesRequest) GetSeriesKey() string {
@@ -4015,7 +4091,7 @@ type InvestmentAccruedEvidence struct {
 
 func (x *InvestmentAccruedEvidence) Reset() {
 	*x = InvestmentAccruedEvidence{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[50]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[51]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4027,7 +4103,7 @@ func (x *InvestmentAccruedEvidence) String() string {
 func (*InvestmentAccruedEvidence) ProtoMessage() {}
 
 func (x *InvestmentAccruedEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[50]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[51]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4040,7 +4116,7 @@ func (x *InvestmentAccruedEvidence) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentAccruedEvidence.ProtoReflect.Descriptor instead.
 func (*InvestmentAccruedEvidence) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{50}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{51}
 }
 
 func (x *InvestmentAccruedEvidence) GetSourceId() string {
@@ -4107,7 +4183,7 @@ type InvestmentPriceAdjustmentEvidence struct {
 
 func (x *InvestmentPriceAdjustmentEvidence) Reset() {
 	*x = InvestmentPriceAdjustmentEvidence{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[51]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[52]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4119,7 +4195,7 @@ func (x *InvestmentPriceAdjustmentEvidence) String() string {
 func (*InvestmentPriceAdjustmentEvidence) ProtoMessage() {}
 
 func (x *InvestmentPriceAdjustmentEvidence) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[51]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[52]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4132,7 +4208,7 @@ func (x *InvestmentPriceAdjustmentEvidence) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use InvestmentPriceAdjustmentEvidence.ProtoReflect.Descriptor instead.
 func (*InvestmentPriceAdjustmentEvidence) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{51}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{52}
 }
 
 func (x *InvestmentPriceAdjustmentEvidence) GetSourcePrice() string {
@@ -4255,7 +4331,7 @@ type InvestmentInstrumentPricePoint struct {
 
 func (x *InvestmentInstrumentPricePoint) Reset() {
 	*x = InvestmentInstrumentPricePoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[52]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[53]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4267,7 +4343,7 @@ func (x *InvestmentInstrumentPricePoint) String() string {
 func (*InvestmentInstrumentPricePoint) ProtoMessage() {}
 
 func (x *InvestmentInstrumentPricePoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[52]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[53]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4280,7 +4356,7 @@ func (x *InvestmentInstrumentPricePoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentInstrumentPricePoint.ProtoReflect.Descriptor instead.
 func (*InvestmentInstrumentPricePoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{52}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{53}
 }
 
 func (x *InvestmentInstrumentPricePoint) GetAdjustmentEvidence() *InvestmentPriceAdjustmentEvidence {
@@ -4395,7 +4471,7 @@ type GetInvestmentInstrumentPricesResponse struct {
 
 func (x *GetInvestmentInstrumentPricesResponse) Reset() {
 	*x = GetInvestmentInstrumentPricesResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[53]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[54]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4407,7 +4483,7 @@ func (x *GetInvestmentInstrumentPricesResponse) String() string {
 func (*GetInvestmentInstrumentPricesResponse) ProtoMessage() {}
 
 func (x *GetInvestmentInstrumentPricesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[53]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[54]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4420,7 +4496,7 @@ func (x *GetInvestmentInstrumentPricesResponse) ProtoReflect() protoreflect.Mess
 
 // Deprecated: Use GetInvestmentInstrumentPricesResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentInstrumentPricesResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{53}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{54}
 }
 
 func (x *GetInvestmentInstrumentPricesResponse) GetMarkers() []*InvestmentOperation {
@@ -4478,7 +4554,7 @@ type InvestmentProfitPoint struct {
 
 func (x *InvestmentProfitPoint) Reset() {
 	*x = InvestmentProfitPoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[54]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[55]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4490,7 +4566,7 @@ func (x *InvestmentProfitPoint) String() string {
 func (*InvestmentProfitPoint) ProtoMessage() {}
 
 func (x *InvestmentProfitPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[54]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[55]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4503,7 +4579,7 @@ func (x *InvestmentProfitPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentProfitPoint.ProtoReflect.Descriptor instead.
 func (*InvestmentProfitPoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{54}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{55}
 }
 
 func (x *InvestmentProfitPoint) GetDate() string {
@@ -4555,7 +4631,7 @@ type InvestmentProfitBucket struct {
 
 func (x *InvestmentProfitBucket) Reset() {
 	*x = InvestmentProfitBucket{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[55]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[56]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4567,7 +4643,7 @@ func (x *InvestmentProfitBucket) String() string {
 func (*InvestmentProfitBucket) ProtoMessage() {}
 
 func (x *InvestmentProfitBucket) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[55]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[56]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4580,7 +4656,7 @@ func (x *InvestmentProfitBucket) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentProfitBucket.ProtoReflect.Descriptor instead.
 func (*InvestmentProfitBucket) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{55}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{56}
 }
 
 func (x *InvestmentProfitBucket) GetPeriod() string {
@@ -4638,7 +4714,7 @@ type InvestmentProfitComponent struct {
 
 func (x *InvestmentProfitComponent) Reset() {
 	*x = InvestmentProfitComponent{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[56]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[57]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4650,7 +4726,7 @@ func (x *InvestmentProfitComponent) String() string {
 func (*InvestmentProfitComponent) ProtoMessage() {}
 
 func (x *InvestmentProfitComponent) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[56]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[57]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4663,7 +4739,7 @@ func (x *InvestmentProfitComponent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentProfitComponent.ProtoReflect.Descriptor instead.
 func (*InvestmentProfitComponent) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{56}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{57}
 }
 
 func (x *InvestmentProfitComponent) GetKind() string {
@@ -4717,7 +4793,7 @@ type InvestmentInstrumentContribution struct {
 
 func (x *InvestmentInstrumentContribution) Reset() {
 	*x = InvestmentInstrumentContribution{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[57]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[58]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4729,7 +4805,7 @@ func (x *InvestmentInstrumentContribution) String() string {
 func (*InvestmentInstrumentContribution) ProtoMessage() {}
 
 func (x *InvestmentInstrumentContribution) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[57]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[58]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4742,7 +4818,7 @@ func (x *InvestmentInstrumentContribution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentInstrumentContribution.ProtoReflect.Descriptor instead.
 func (*InvestmentInstrumentContribution) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{57}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{58}
 }
 
 func (x *InvestmentInstrumentContribution) GetInstrumentKey() string {
@@ -4829,7 +4905,7 @@ type GetInvestmentProfitResponse struct {
 
 func (x *GetInvestmentProfitResponse) Reset() {
 	*x = GetInvestmentProfitResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[58]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[59]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4841,7 +4917,7 @@ func (x *GetInvestmentProfitResponse) String() string {
 func (*GetInvestmentProfitResponse) ProtoMessage() {}
 
 func (x *GetInvestmentProfitResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[58]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[59]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4854,7 +4930,7 @@ func (x *GetInvestmentProfitResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentProfitResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentProfitResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{58}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{59}
 }
 
 func (x *GetInvestmentProfitResponse) GetSeriesKey() string {
@@ -5018,7 +5094,7 @@ type InvestmentOverviewFX struct {
 
 func (x *InvestmentOverviewFX) Reset() {
 	*x = InvestmentOverviewFX{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[59]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[60]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5030,7 +5106,7 @@ func (x *InvestmentOverviewFX) String() string {
 func (*InvestmentOverviewFX) ProtoMessage() {}
 
 func (x *InvestmentOverviewFX) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[59]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[60]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5043,7 +5119,7 @@ func (x *InvestmentOverviewFX) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentOverviewFX.ProtoReflect.Descriptor instead.
 func (*InvestmentOverviewFX) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{59}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{60}
 }
 
 func (x *InvestmentOverviewFX) GetFromCurrency() string {
@@ -5158,7 +5234,7 @@ type GetInvestmentOverviewResponse struct {
 
 func (x *GetInvestmentOverviewResponse) Reset() {
 	*x = GetInvestmentOverviewResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[60]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[61]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5170,7 +5246,7 @@ func (x *GetInvestmentOverviewResponse) String() string {
 func (*GetInvestmentOverviewResponse) ProtoMessage() {}
 
 func (x *GetInvestmentOverviewResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[60]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[61]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5183,7 +5259,7 @@ func (x *GetInvestmentOverviewResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentOverviewResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentOverviewResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{60}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{61}
 }
 
 func (x *GetInvestmentOverviewResponse) GetSeriesKey() string {
@@ -5292,7 +5368,7 @@ type ExportInvestmentSeriesResponse struct {
 
 func (x *ExportInvestmentSeriesResponse) Reset() {
 	*x = ExportInvestmentSeriesResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[61]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[62]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5304,7 +5380,7 @@ func (x *ExportInvestmentSeriesResponse) String() string {
 func (*ExportInvestmentSeriesResponse) ProtoMessage() {}
 
 func (x *ExportInvestmentSeriesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[61]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[62]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5317,7 +5393,7 @@ func (x *ExportInvestmentSeriesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportInvestmentSeriesResponse.ProtoReflect.Descriptor instead.
 func (*ExportInvestmentSeriesResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{61}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{62}
 }
 
 func (x *ExportInvestmentSeriesResponse) GetFilename() string {
@@ -5380,7 +5456,7 @@ type InvestmentNAVVariantRequest struct {
 
 func (x *InvestmentNAVVariantRequest) Reset() {
 	*x = InvestmentNAVVariantRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[62]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[63]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5392,7 +5468,7 @@ func (x *InvestmentNAVVariantRequest) String() string {
 func (*InvestmentNAVVariantRequest) ProtoMessage() {}
 
 func (x *InvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[62]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[63]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5405,7 +5481,7 @@ func (x *InvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentNAVVariantRequest.ProtoReflect.Descriptor instead.
 func (*InvestmentNAVVariantRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{62}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{63}
 }
 
 func (x *InvestmentNAVVariantRequest) GetSourceSeriesKey() string {
@@ -5440,7 +5516,7 @@ type InvestmentNAVVariantResponse struct {
 
 func (x *InvestmentNAVVariantResponse) Reset() {
 	*x = InvestmentNAVVariantResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[63]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[64]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5452,7 +5528,7 @@ func (x *InvestmentNAVVariantResponse) String() string {
 func (*InvestmentNAVVariantResponse) ProtoMessage() {}
 
 func (x *InvestmentNAVVariantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[63]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[64]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5465,7 +5541,7 @@ func (x *InvestmentNAVVariantResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentNAVVariantResponse.ProtoReflect.Descriptor instead.
 func (*InvestmentNAVVariantResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{63}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{64}
 }
 
 func (x *InvestmentNAVVariantResponse) GetSeries() *InvestmentNAVSeries {
@@ -5514,7 +5590,7 @@ type GetInvestmentCurrentNAVResponse struct {
 
 func (x *GetInvestmentCurrentNAVResponse) Reset() {
 	*x = GetInvestmentCurrentNAVResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[64]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[65]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5526,7 +5602,7 @@ func (x *GetInvestmentCurrentNAVResponse) String() string {
 func (*GetInvestmentCurrentNAVResponse) ProtoMessage() {}
 
 func (x *GetInvestmentCurrentNAVResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[64]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[65]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5539,7 +5615,7 @@ func (x *GetInvestmentCurrentNAVResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentCurrentNAVResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentCurrentNAVResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{64}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{65}
 }
 
 func (x *GetInvestmentCurrentNAVResponse) GetProvisional() bool {
@@ -5677,7 +5753,7 @@ type InvestmentCurrentQuote struct {
 
 func (x *InvestmentCurrentQuote) Reset() {
 	*x = InvestmentCurrentQuote{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[65]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[66]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5689,7 +5765,7 @@ func (x *InvestmentCurrentQuote) String() string {
 func (*InvestmentCurrentQuote) ProtoMessage() {}
 
 func (x *InvestmentCurrentQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[65]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[66]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5702,7 +5778,7 @@ func (x *InvestmentCurrentQuote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentCurrentQuote.ProtoReflect.Descriptor instead.
 func (*InvestmentCurrentQuote) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{65}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{66}
 }
 
 func (x *InvestmentCurrentQuote) GetInstrumentKey() string {
@@ -5829,7 +5905,7 @@ type InvestmentCurrentFXLeg struct {
 
 func (x *InvestmentCurrentFXLeg) Reset() {
 	*x = InvestmentCurrentFXLeg{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[66]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[67]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5841,7 +5917,7 @@ func (x *InvestmentCurrentFXLeg) String() string {
 func (*InvestmentCurrentFXLeg) ProtoMessage() {}
 
 func (x *InvestmentCurrentFXLeg) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[66]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[67]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5854,7 +5930,7 @@ func (x *InvestmentCurrentFXLeg) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentCurrentFXLeg.ProtoReflect.Descriptor instead.
 func (*InvestmentCurrentFXLeg) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{66}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{67}
 }
 
 func (x *InvestmentCurrentFXLeg) GetObservedRate() *InvestmentNAVAmount {
@@ -5947,7 +6023,7 @@ type GetInvestmentLotsRequest struct {
 
 func (x *GetInvestmentLotsRequest) Reset() {
 	*x = GetInvestmentLotsRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[67]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[68]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5959,7 +6035,7 @@ func (x *GetInvestmentLotsRequest) String() string {
 func (*GetInvestmentLotsRequest) ProtoMessage() {}
 
 func (x *GetInvestmentLotsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[67]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[68]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5972,7 +6048,7 @@ func (x *GetInvestmentLotsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentLotsRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentLotsRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{67}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{68}
 }
 
 func (x *GetInvestmentLotsRequest) GetSeriesKey() string {
@@ -6026,7 +6102,7 @@ type InvestmentExactLot struct {
 
 func (x *InvestmentExactLot) Reset() {
 	*x = InvestmentExactLot{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[68]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[69]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6038,7 +6114,7 @@ func (x *InvestmentExactLot) String() string {
 func (*InvestmentExactLot) ProtoMessage() {}
 
 func (x *InvestmentExactLot) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[68]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[69]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6051,7 +6127,7 @@ func (x *InvestmentExactLot) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentExactLot.ProtoReflect.Descriptor instead.
 func (*InvestmentExactLot) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{68}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{69}
 }
 
 func (x *InvestmentExactLot) GetLotId() string {
@@ -6127,7 +6203,7 @@ type InvestmentLotChange struct {
 
 func (x *InvestmentLotChange) Reset() {
 	*x = InvestmentLotChange{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[69]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[70]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6139,7 +6215,7 @@ func (x *InvestmentLotChange) String() string {
 func (*InvestmentLotChange) ProtoMessage() {}
 
 func (x *InvestmentLotChange) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[69]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[70]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6152,7 +6228,7 @@ func (x *InvestmentLotChange) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentLotChange.ProtoReflect.Descriptor instead.
 func (*InvestmentLotChange) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{69}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{70}
 }
 
 func (x *InvestmentLotChange) GetLedgerId() string {
@@ -6240,7 +6316,7 @@ type InvestmentLotDetail struct {
 
 func (x *InvestmentLotDetail) Reset() {
 	*x = InvestmentLotDetail{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[70]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[71]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6252,7 +6328,7 @@ func (x *InvestmentLotDetail) String() string {
 func (*InvestmentLotDetail) ProtoMessage() {}
 
 func (x *InvestmentLotDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[70]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[71]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6265,7 +6341,7 @@ func (x *InvestmentLotDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentLotDetail.ProtoReflect.Descriptor instead.
 func (*InvestmentLotDetail) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{70}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{71}
 }
 
 func (x *InvestmentLotDetail) GetLedgerId() string {
@@ -6380,7 +6456,7 @@ type GetInvestmentLotsResponse struct {
 
 func (x *GetInvestmentLotsResponse) Reset() {
 	*x = GetInvestmentLotsResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[71]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[72]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6392,7 +6468,7 @@ func (x *GetInvestmentLotsResponse) String() string {
 func (*GetInvestmentLotsResponse) ProtoMessage() {}
 
 func (x *GetInvestmentLotsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[71]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[72]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6405,7 +6481,7 @@ func (x *GetInvestmentLotsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentLotsResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentLotsResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{71}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{72}
 }
 
 func (x *GetInvestmentLotsResponse) GetDate() string {
@@ -6460,7 +6536,7 @@ type GetInvestmentCurrentNAVRequest struct {
 
 func (x *GetInvestmentCurrentNAVRequest) Reset() {
 	*x = GetInvestmentCurrentNAVRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[72]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[73]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6472,7 +6548,7 @@ func (x *GetInvestmentCurrentNAVRequest) String() string {
 func (*GetInvestmentCurrentNAVRequest) ProtoMessage() {}
 
 func (x *GetInvestmentCurrentNAVRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[72]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[73]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6485,7 +6561,7 @@ func (x *GetInvestmentCurrentNAVRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentCurrentNAVRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentCurrentNAVRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{72}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{73}
 }
 
 func (x *GetInvestmentCurrentNAVRequest) GetSeriesKey() string {
@@ -6506,7 +6582,7 @@ type ExportInvestmentSeriesRequest struct {
 
 func (x *ExportInvestmentSeriesRequest) Reset() {
 	*x = ExportInvestmentSeriesRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[73]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[74]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6518,7 +6594,7 @@ func (x *ExportInvestmentSeriesRequest) String() string {
 func (*ExportInvestmentSeriesRequest) ProtoMessage() {}
 
 func (x *ExportInvestmentSeriesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[73]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[74]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6531,7 +6607,7 @@ func (x *ExportInvestmentSeriesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExportInvestmentSeriesRequest.ProtoReflect.Descriptor instead.
 func (*ExportInvestmentSeriesRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{73}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{74}
 }
 
 func (x *ExportInvestmentSeriesRequest) GetSeriesKey() string {
@@ -6566,7 +6642,7 @@ type GetInvestmentOverviewRequest struct {
 
 func (x *GetInvestmentOverviewRequest) Reset() {
 	*x = GetInvestmentOverviewRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[74]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[75]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6578,7 +6654,7 @@ func (x *GetInvestmentOverviewRequest) String() string {
 func (*GetInvestmentOverviewRequest) ProtoMessage() {}
 
 func (x *GetInvestmentOverviewRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[74]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[75]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6591,7 +6667,7 @@ func (x *GetInvestmentOverviewRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentOverviewRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentOverviewRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{74}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{75}
 }
 
 func (x *GetInvestmentOverviewRequest) GetSeriesKey() string {
@@ -6626,7 +6702,7 @@ type GetInvestmentProfitRequest struct {
 
 func (x *GetInvestmentProfitRequest) Reset() {
 	*x = GetInvestmentProfitRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[75]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[76]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6638,7 +6714,7 @@ func (x *GetInvestmentProfitRequest) String() string {
 func (*GetInvestmentProfitRequest) ProtoMessage() {}
 
 func (x *GetInvestmentProfitRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[75]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[76]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6651,7 +6727,7 @@ func (x *GetInvestmentProfitRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentProfitRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentProfitRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{75}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{76}
 }
 
 func (x *GetInvestmentProfitRequest) GetSeriesKey() string {
@@ -6686,7 +6762,7 @@ type GetInvestmentNAVVariantRequest struct {
 
 func (x *GetInvestmentNAVVariantRequest) Reset() {
 	*x = GetInvestmentNAVVariantRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[76]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[77]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6698,7 +6774,7 @@ func (x *GetInvestmentNAVVariantRequest) String() string {
 func (*GetInvestmentNAVVariantRequest) ProtoMessage() {}
 
 func (x *GetInvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[76]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[77]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6711,7 +6787,7 @@ func (x *GetInvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentNAVVariantRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentNAVVariantRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{76}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{77}
 }
 
 func (x *GetInvestmentNAVVariantRequest) GetSourceSeriesKey() string {
@@ -6746,7 +6822,7 @@ type PrepareInvestmentNAVVariantRequest struct {
 
 func (x *PrepareInvestmentNAVVariantRequest) Reset() {
 	*x = PrepareInvestmentNAVVariantRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[77]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[78]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6758,7 +6834,7 @@ func (x *PrepareInvestmentNAVVariantRequest) String() string {
 func (*PrepareInvestmentNAVVariantRequest) ProtoMessage() {}
 
 func (x *PrepareInvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[77]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[78]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6771,7 +6847,7 @@ func (x *PrepareInvestmentNAVVariantRequest) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use PrepareInvestmentNAVVariantRequest.ProtoReflect.Descriptor instead.
 func (*PrepareInvestmentNAVVariantRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{77}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{78}
 }
 
 func (x *PrepareInvestmentNAVVariantRequest) GetSourceSeriesKey() string {
@@ -6806,7 +6882,7 @@ type GetInvestmentNAVVariantResponse struct {
 
 func (x *GetInvestmentNAVVariantResponse) Reset() {
 	*x = GetInvestmentNAVVariantResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[78]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[79]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6818,7 +6894,7 @@ func (x *GetInvestmentNAVVariantResponse) String() string {
 func (*GetInvestmentNAVVariantResponse) ProtoMessage() {}
 
 func (x *GetInvestmentNAVVariantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[78]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[79]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6831,7 +6907,7 @@ func (x *GetInvestmentNAVVariantResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentNAVVariantResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentNAVVariantResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{78}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{79}
 }
 
 func (x *GetInvestmentNAVVariantResponse) GetSeries() *InvestmentNAVSeries {
@@ -6866,7 +6942,7 @@ type PrepareInvestmentNAVVariantResponse struct {
 
 func (x *PrepareInvestmentNAVVariantResponse) Reset() {
 	*x = PrepareInvestmentNAVVariantResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[79]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[80]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6878,7 +6954,7 @@ func (x *PrepareInvestmentNAVVariantResponse) String() string {
 func (*PrepareInvestmentNAVVariantResponse) ProtoMessage() {}
 
 func (x *PrepareInvestmentNAVVariantResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[79]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[80]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6891,7 +6967,7 @@ func (x *PrepareInvestmentNAVVariantResponse) ProtoReflect() protoreflect.Messag
 
 // Deprecated: Use PrepareInvestmentNAVVariantResponse.ProtoReflect.Descriptor instead.
 func (*PrepareInvestmentNAVVariantResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{79}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{80}
 }
 
 func (x *PrepareInvestmentNAVVariantResponse) GetSeries() *InvestmentNAVSeries {
@@ -6928,7 +7004,7 @@ type GetInvestmentExchangeRatesRequest struct {
 
 func (x *GetInvestmentExchangeRatesRequest) Reset() {
 	*x = GetInvestmentExchangeRatesRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[80]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[81]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6940,7 +7016,7 @@ func (x *GetInvestmentExchangeRatesRequest) String() string {
 func (*GetInvestmentExchangeRatesRequest) ProtoMessage() {}
 
 func (x *GetInvestmentExchangeRatesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[80]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[81]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6953,7 +7029,7 @@ func (x *GetInvestmentExchangeRatesRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetInvestmentExchangeRatesRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentExchangeRatesRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{80}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{81}
 }
 
 func (x *GetInvestmentExchangeRatesRequest) GetFxPolicyKey() string {
@@ -6999,7 +7075,7 @@ type InvestmentExchangeRate struct {
 
 func (x *InvestmentExchangeRate) Reset() {
 	*x = InvestmentExchangeRate{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[81]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[82]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7011,7 +7087,7 @@ func (x *InvestmentExchangeRate) String() string {
 func (*InvestmentExchangeRate) ProtoMessage() {}
 
 func (x *InvestmentExchangeRate) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[81]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[82]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7024,7 +7100,7 @@ func (x *InvestmentExchangeRate) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentExchangeRate.ProtoReflect.Descriptor instead.
 func (*InvestmentExchangeRate) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{81}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{82}
 }
 
 func (x *InvestmentExchangeRate) GetDate() string {
@@ -7079,7 +7155,7 @@ type GetInvestmentExchangeRatesResponse struct {
 
 func (x *GetInvestmentExchangeRatesResponse) Reset() {
 	*x = GetInvestmentExchangeRatesResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[82]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[83]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7091,7 +7167,7 @@ func (x *GetInvestmentExchangeRatesResponse) String() string {
 func (*GetInvestmentExchangeRatesResponse) ProtoMessage() {}
 
 func (x *GetInvestmentExchangeRatesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[82]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[83]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7104,7 +7180,7 @@ func (x *GetInvestmentExchangeRatesResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetInvestmentExchangeRatesResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentExchangeRatesResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{82}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{83}
 }
 
 func (x *GetInvestmentExchangeRatesResponse) GetCurrency() string {
@@ -7179,7 +7255,7 @@ type GetInvestmentQuotesRequest struct {
 
 func (x *GetInvestmentQuotesRequest) Reset() {
 	*x = GetInvestmentQuotesRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[83]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[84]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7191,7 +7267,7 @@ func (x *GetInvestmentQuotesRequest) String() string {
 func (*GetInvestmentQuotesRequest) ProtoMessage() {}
 
 func (x *GetInvestmentQuotesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[83]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[84]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7204,7 +7280,7 @@ func (x *GetInvestmentQuotesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentQuotesRequest.ProtoReflect.Descriptor instead.
 func (*GetInvestmentQuotesRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{83}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{84}
 }
 
 func (x *GetInvestmentQuotesRequest) GetInstrumentKeys() []string {
@@ -7244,7 +7320,7 @@ type InvestmentQuote struct {
 
 func (x *InvestmentQuote) Reset() {
 	*x = InvestmentQuote{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[84]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[85]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7256,7 +7332,7 @@ func (x *InvestmentQuote) String() string {
 func (*InvestmentQuote) ProtoMessage() {}
 
 func (x *InvestmentQuote) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[84]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[85]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7269,7 +7345,7 @@ func (x *InvestmentQuote) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InvestmentQuote.ProtoReflect.Descriptor instead.
 func (*InvestmentQuote) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{84}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{85}
 }
 
 func (x *InvestmentQuote) GetInstrumentKey() string {
@@ -7415,7 +7491,7 @@ type GetInvestmentQuotesResponse struct {
 
 func (x *GetInvestmentQuotesResponse) Reset() {
 	*x = GetInvestmentQuotesResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[85]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[86]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7427,7 +7503,7 @@ func (x *GetInvestmentQuotesResponse) String() string {
 func (*GetInvestmentQuotesResponse) ProtoMessage() {}
 
 func (x *GetInvestmentQuotesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[85]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[86]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7440,7 +7516,7 @@ func (x *GetInvestmentQuotesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetInvestmentQuotesResponse.ProtoReflect.Descriptor instead.
 func (*GetInvestmentQuotesResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{85}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{86}
 }
 
 func (x *GetInvestmentQuotesResponse) GetReadAt() *timestamppb.Timestamp {
@@ -7474,7 +7550,7 @@ type GetTrackerPerformanceRequest struct {
 
 func (x *GetTrackerPerformanceRequest) Reset() {
 	*x = GetTrackerPerformanceRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[86]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[87]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7486,7 +7562,7 @@ func (x *GetTrackerPerformanceRequest) String() string {
 func (*GetTrackerPerformanceRequest) ProtoMessage() {}
 
 func (x *GetTrackerPerformanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[86]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[87]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7499,7 +7575,7 @@ func (x *GetTrackerPerformanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerPerformanceRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackerPerformanceRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{86}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{87}
 }
 
 func (x *GetTrackerPerformanceRequest) GetLedgerIds() []string {
@@ -7585,7 +7661,7 @@ type GetTrackerHistoryRequest struct {
 
 func (x *GetTrackerHistoryRequest) Reset() {
 	*x = GetTrackerHistoryRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[87]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[88]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7597,7 +7673,7 @@ func (x *GetTrackerHistoryRequest) String() string {
 func (*GetTrackerHistoryRequest) ProtoMessage() {}
 
 func (x *GetTrackerHistoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[87]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[88]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7610,7 +7686,7 @@ func (x *GetTrackerHistoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerHistoryRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackerHistoryRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{87}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{88}
 }
 
 func (x *GetTrackerHistoryRequest) GetCompactIssues() bool {
@@ -7718,7 +7794,7 @@ type TrackerValueDetail struct {
 
 func (x *TrackerValueDetail) Reset() {
 	*x = TrackerValueDetail{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[88]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[89]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7730,7 +7806,7 @@ func (x *TrackerValueDetail) String() string {
 func (*TrackerValueDetail) ProtoMessage() {}
 
 func (x *TrackerValueDetail) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[88]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[89]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7743,7 +7819,7 @@ func (x *TrackerValueDetail) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerValueDetail.ProtoReflect.Descriptor instead.
 func (*TrackerValueDetail) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{88}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{89}
 }
 
 func (x *TrackerValueDetail) GetLedgerId() string {
@@ -7855,7 +7931,7 @@ type TrackerHistoryPoint struct {
 
 func (x *TrackerHistoryPoint) Reset() {
 	*x = TrackerHistoryPoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[89]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[90]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7867,7 +7943,7 @@ func (x *TrackerHistoryPoint) String() string {
 func (*TrackerHistoryPoint) ProtoMessage() {}
 
 func (x *TrackerHistoryPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[89]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[90]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7880,7 +7956,7 @@ func (x *TrackerHistoryPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerHistoryPoint.ProtoReflect.Descriptor instead.
 func (*TrackerHistoryPoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{89}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{90}
 }
 
 func (x *TrackerHistoryPoint) GetIssueCount() int32 {
@@ -7981,7 +8057,7 @@ type GetTrackerHistoryResponse struct {
 
 func (x *GetTrackerHistoryResponse) Reset() {
 	*x = GetTrackerHistoryResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[90]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[91]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -7993,7 +8069,7 @@ func (x *GetTrackerHistoryResponse) String() string {
 func (*GetTrackerHistoryResponse) ProtoMessage() {}
 
 func (x *GetTrackerHistoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[90]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[91]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8006,7 +8082,7 @@ func (x *GetTrackerHistoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerHistoryResponse.ProtoReflect.Descriptor instead.
 func (*GetTrackerHistoryResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{90}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{91}
 }
 
 func (x *GetTrackerHistoryResponse) GetPoints() []*TrackerHistoryPoint {
@@ -8168,7 +8244,7 @@ type GetTrackerInstrumentPricesRequest struct {
 
 func (x *GetTrackerInstrumentPricesRequest) Reset() {
 	*x = GetTrackerInstrumentPricesRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[91]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[92]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8180,7 +8256,7 @@ func (x *GetTrackerInstrumentPricesRequest) String() string {
 func (*GetTrackerInstrumentPricesRequest) ProtoMessage() {}
 
 func (x *GetTrackerInstrumentPricesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[91]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[92]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8193,7 +8269,7 @@ func (x *GetTrackerInstrumentPricesRequest) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use GetTrackerInstrumentPricesRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackerInstrumentPricesRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{91}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{92}
 }
 
 func (x *GetTrackerInstrumentPricesRequest) GetPageDays() int32 {
@@ -8283,7 +8359,7 @@ type TrackerInstrumentListing struct {
 
 func (x *TrackerInstrumentListing) Reset() {
 	*x = TrackerInstrumentListing{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[92]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[93]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8295,7 +8371,7 @@ func (x *TrackerInstrumentListing) String() string {
 func (*TrackerInstrumentListing) ProtoMessage() {}
 
 func (x *TrackerInstrumentListing) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[92]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[93]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8308,7 +8384,7 @@ func (x *TrackerInstrumentListing) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerInstrumentListing.ProtoReflect.Descriptor instead.
 func (*TrackerInstrumentListing) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{92}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{93}
 }
 
 func (x *TrackerInstrumentListing) GetId() string {
@@ -8399,7 +8475,7 @@ type TrackerInstrumentPricePoint struct {
 
 func (x *TrackerInstrumentPricePoint) Reset() {
 	*x = TrackerInstrumentPricePoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[93]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[94]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8411,7 +8487,7 @@ func (x *TrackerInstrumentPricePoint) String() string {
 func (*TrackerInstrumentPricePoint) ProtoMessage() {}
 
 func (x *TrackerInstrumentPricePoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[93]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[94]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8424,7 +8500,7 @@ func (x *TrackerInstrumentPricePoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerInstrumentPricePoint.ProtoReflect.Descriptor instead.
 func (*TrackerInstrumentPricePoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{93}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{94}
 }
 
 func (x *TrackerInstrumentPricePoint) GetDate() string {
@@ -8575,7 +8651,7 @@ type GetTrackerInstrumentPricesResponse struct {
 
 func (x *GetTrackerInstrumentPricesResponse) Reset() {
 	*x = GetTrackerInstrumentPricesResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[94]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[95]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8587,7 +8663,7 @@ func (x *GetTrackerInstrumentPricesResponse) String() string {
 func (*GetTrackerInstrumentPricesResponse) ProtoMessage() {}
 
 func (x *GetTrackerInstrumentPricesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[94]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[95]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8600,7 +8676,7 @@ func (x *GetTrackerInstrumentPricesResponse) ProtoReflect() protoreflect.Message
 
 // Deprecated: Use GetTrackerInstrumentPricesResponse.ProtoReflect.Descriptor instead.
 func (*GetTrackerInstrumentPricesResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{94}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{95}
 }
 
 func (x *GetTrackerInstrumentPricesResponse) GetInstrumentKey() string {
@@ -8771,7 +8847,7 @@ type TrackerAnalyticsPoint struct {
 
 func (x *TrackerAnalyticsPoint) Reset() {
 	*x = TrackerAnalyticsPoint{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[95]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[96]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8783,7 +8859,7 @@ func (x *TrackerAnalyticsPoint) String() string {
 func (*TrackerAnalyticsPoint) ProtoMessage() {}
 
 func (x *TrackerAnalyticsPoint) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[95]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[96]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8796,7 +8872,7 @@ func (x *TrackerAnalyticsPoint) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerAnalyticsPoint.ProtoReflect.Descriptor instead.
 func (*TrackerAnalyticsPoint) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{95}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{96}
 }
 
 func (x *TrackerAnalyticsPoint) GetDate() string {
@@ -8892,7 +8968,7 @@ type TrackerAnalyticsPeriod struct {
 
 func (x *TrackerAnalyticsPeriod) Reset() {
 	*x = TrackerAnalyticsPeriod{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[96]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[97]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8904,7 +8980,7 @@ func (x *TrackerAnalyticsPeriod) String() string {
 func (*TrackerAnalyticsPeriod) ProtoMessage() {}
 
 func (x *TrackerAnalyticsPeriod) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[96]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[97]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -8917,7 +8993,7 @@ func (x *TrackerAnalyticsPeriod) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerAnalyticsPeriod.ProtoReflect.Descriptor instead.
 func (*TrackerAnalyticsPeriod) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{96}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{97}
 }
 
 func (x *TrackerAnalyticsPeriod) GetKey() string {
@@ -8984,7 +9060,7 @@ type GetTrackerContributionsRequest struct {
 
 func (x *GetTrackerContributionsRequest) Reset() {
 	*x = GetTrackerContributionsRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[97]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[98]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -8996,7 +9072,7 @@ func (x *GetTrackerContributionsRequest) String() string {
 func (*GetTrackerContributionsRequest) ProtoMessage() {}
 
 func (x *GetTrackerContributionsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[97]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[98]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9009,7 +9085,7 @@ func (x *GetTrackerContributionsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerContributionsRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackerContributionsRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{97}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{98}
 }
 
 func (x *GetTrackerContributionsRequest) GetLedgerIds() []string {
@@ -9083,7 +9159,7 @@ type TrackerContribution struct {
 
 func (x *TrackerContribution) Reset() {
 	*x = TrackerContribution{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[98]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[99]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9095,7 +9171,7 @@ func (x *TrackerContribution) String() string {
 func (*TrackerContribution) ProtoMessage() {}
 
 func (x *TrackerContribution) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[98]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[99]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9108,7 +9184,7 @@ func (x *TrackerContribution) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerContribution.ProtoReflect.Descriptor instead.
 func (*TrackerContribution) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{98}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{99}
 }
 
 func (x *TrackerContribution) GetLedgerId() string {
@@ -9233,7 +9309,7 @@ type GetTrackerContributionsResponse struct {
 
 func (x *GetTrackerContributionsResponse) Reset() {
 	*x = GetTrackerContributionsResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[99]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[100]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9245,7 +9321,7 @@ func (x *GetTrackerContributionsResponse) String() string {
 func (*GetTrackerContributionsResponse) ProtoMessage() {}
 
 func (x *GetTrackerContributionsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[99]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[100]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9258,7 +9334,7 @@ func (x *GetTrackerContributionsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerContributionsResponse.ProtoReflect.Descriptor instead.
 func (*GetTrackerContributionsResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{99}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{100}
 }
 
 func (x *GetTrackerContributionsResponse) GetFromDate() string {
@@ -9383,13 +9459,17 @@ type GetTrackerChartRequest struct {
 	FxPolicyKey    string                 `protobuf:"bytes,5,opt,name=fx_policy_key,json=fxPolicyKey,proto3" json:"fx_policy_key,omitempty"`
 	FromDate       string                 `protobuf:"bytes,6,opt,name=from_date,json=fromDate,proto3" json:"from_date,omitempty"`
 	ToDate         string                 `protobuf:"bytes,7,opt,name=to_date,json=toDate,proto3" json:"to_date,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	// Opt in to durable preparation and compact transport. Old clients remain synchronous.
+	Prepare       bool `protobuf:"varint,8,opt,name=prepare,proto3" json:"prepare,omitempty"`
+	AcceptGzip    bool `protobuf:"varint,9,opt,name=accept_gzip,json=acceptGzip,proto3" json:"accept_gzip,omitempty"`
+	FollowLatest  bool `protobuf:"varint,10,opt,name=follow_latest,json=followLatest,proto3" json:"follow_latest,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetTrackerChartRequest) Reset() {
 	*x = GetTrackerChartRequest{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[100]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[101]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9401,7 +9481,7 @@ func (x *GetTrackerChartRequest) String() string {
 func (*GetTrackerChartRequest) ProtoMessage() {}
 
 func (x *GetTrackerChartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[100]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[101]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9414,7 +9494,7 @@ func (x *GetTrackerChartRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerChartRequest.ProtoReflect.Descriptor instead.
 func (*GetTrackerChartRequest) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{100}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{101}
 }
 
 func (x *GetTrackerChartRequest) GetLedgerIds() []string {
@@ -9466,6 +9546,27 @@ func (x *GetTrackerChartRequest) GetToDate() string {
 	return ""
 }
 
+func (x *GetTrackerChartRequest) GetPrepare() bool {
+	if x != nil {
+		return x.Prepare
+	}
+	return false
+}
+
+func (x *GetTrackerChartRequest) GetAcceptGzip() bool {
+	if x != nil {
+		return x.AcceptGzip
+	}
+	return false
+}
+
+func (x *GetTrackerChartRequest) GetFollowLatest() bool {
+	if x != nil {
+		return x.FollowLatest
+	}
+	return false
+}
+
 type TrackerChartCalculation struct {
 	state         protoimpl.MessageState            `protogen:"open.v1"`
 	Pages         []*GetTrackerHistoryResponse      `protobuf:"bytes,1,rep,name=pages,proto3" json:"pages,omitempty"`
@@ -9476,7 +9577,7 @@ type TrackerChartCalculation struct {
 
 func (x *TrackerChartCalculation) Reset() {
 	*x = TrackerChartCalculation{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[101]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[102]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9488,7 +9589,7 @@ func (x *TrackerChartCalculation) String() string {
 func (*TrackerChartCalculation) ProtoMessage() {}
 
 func (x *TrackerChartCalculation) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[101]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[102]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9501,7 +9602,7 @@ func (x *TrackerChartCalculation) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use TrackerChartCalculation.ProtoReflect.Descriptor instead.
 func (*TrackerChartCalculation) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{101}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{102}
 }
 
 func (x *TrackerChartCalculation) GetPages() []*GetTrackerHistoryResponse {
@@ -9519,20 +9620,23 @@ func (x *TrackerChartCalculation) GetPerformance() *GetInvestmentPerformanceResp
 }
 
 type GetTrackerChartResponse struct {
-	state           protoimpl.MessageState   `protogen:"open.v1"`
-	Portfolio       *TrackerChartCalculation `protobuf:"bytes,1,opt,name=portfolio,proto3" json:"portfolio,omitempty"`
-	KnownPortfolio  *TrackerChartCalculation `protobuf:"bytes,2,opt,name=known_portfolio,json=knownPortfolio,proto3" json:"known_portfolio,omitempty"`
-	GrowthPortfolio *TrackerChartCalculation `protobuf:"bytes,6,opt,name=growth_portfolio,json=growthPortfolio,proto3" json:"growth_portfolio,omitempty"`
-	ExcludedKeys    []string                 `protobuf:"bytes,3,rep,name=excluded_keys,json=excludedKeys,proto3" json:"excluded_keys,omitempty"`
-	ComputedAt      *timestamppb.Timestamp   `protobuf:"bytes,4,opt,name=computed_at,json=computedAt,proto3" json:"computed_at,omitempty"`
-	CacheHit        bool                     `protobuf:"varint,5,opt,name=cache_hit,json=cacheHit,proto3" json:"cache_hit,omitempty"`
+	state           protoimpl.MessageState           `protogen:"open.v1"`
+	Portfolio       *TrackerChartCalculation         `protobuf:"bytes,1,opt,name=portfolio,proto3" json:"portfolio,omitempty"`
+	KnownPortfolio  *TrackerChartCalculation         `protobuf:"bytes,2,opt,name=known_portfolio,json=knownPortfolio,proto3" json:"known_portfolio,omitempty"`
+	GrowthPortfolio *TrackerChartCalculation         `protobuf:"bytes,6,opt,name=growth_portfolio,json=growthPortfolio,proto3" json:"growth_portfolio,omitempty"`
+	ExcludedKeys    []string                         `protobuf:"bytes,3,rep,name=excluded_keys,json=excludedKeys,proto3" json:"excluded_keys,omitempty"`
+	ComputedAt      *timestamppb.Timestamp           `protobuf:"bytes,4,opt,name=computed_at,json=computedAt,proto3" json:"computed_at,omitempty"`
+	CacheHit        bool                             `protobuf:"varint,5,opt,name=cache_hit,json=cacheHit,proto3" json:"cache_hit,omitempty"`
+	Preparing       bool                             `protobuf:"varint,7,opt,name=preparing,proto3" json:"preparing,omitempty"`
+	GzipChart       []byte                           `protobuf:"bytes,8,opt,name=gzip_chart,json=gzipChart,proto3" json:"gzip_chart,omitempty"`
+	Contributions   *GetTrackerContributionsResponse `protobuf:"bytes,9,opt,name=contributions,proto3" json:"contributions,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
 
 func (x *GetTrackerChartResponse) Reset() {
 	*x = GetTrackerChartResponse{}
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[102]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[103]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -9544,7 +9648,7 @@ func (x *GetTrackerChartResponse) String() string {
 func (*GetTrackerChartResponse) ProtoMessage() {}
 
 func (x *GetTrackerChartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_budget_v1_investment_nav_proto_msgTypes[102]
+	mi := &file_budget_v1_investment_nav_proto_msgTypes[103]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -9557,7 +9661,7 @@ func (x *GetTrackerChartResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetTrackerChartResponse.ProtoReflect.Descriptor instead.
 func (*GetTrackerChartResponse) Descriptor() ([]byte, []int) {
-	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{102}
+	return file_budget_v1_investment_nav_proto_rawDescGZIP(), []int{103}
 }
 
 func (x *GetTrackerChartResponse) GetPortfolio() *TrackerChartCalculation {
@@ -9600,6 +9704,27 @@ func (x *GetTrackerChartResponse) GetCacheHit() bool {
 		return x.CacheHit
 	}
 	return false
+}
+
+func (x *GetTrackerChartResponse) GetPreparing() bool {
+	if x != nil {
+		return x.Preparing
+	}
+	return false
+}
+
+func (x *GetTrackerChartResponse) GetGzipChart() []byte {
+	if x != nil {
+		return x.GzipChart
+	}
+	return nil
+}
+
+func (x *GetTrackerChartResponse) GetContributions() *GetTrackerContributionsResponse {
+	if x != nil {
+		return x.Contributions
+	}
+	return nil
 }
 
 var File_budget_v1_investment_nav_proto protoreflect.FileDescriptor
@@ -9858,11 +9983,18 @@ const file_budget_v1_investment_nav_proto_rawDesc = "" +
 	"\tledger_id\x18\x01 \x01(\tR\bledgerId\x12\x1f\n" +
 	"\vledger_name\x18\x02 \x01(\tR\n" +
 	"ledgerName\x12%\n" +
-	"\x0einstrument_key\x18\x03 \x01(\tR\rinstrumentKey\"\x1c\n" +
-	"\x1aGetInvestmentGroupsRequest\"\xa4\x01\n" +
+	"\x0einstrument_key\x18\x03 \x01(\tR\rinstrumentKey\"y\n" +
+	"\x14TrackerHistoryOption\x12\x1b\n" +
+	"\tledger_id\x18\x01 \x01(\tR\bledgerId\x12%\n" +
+	"\x0einstrument_key\x18\x02 \x01(\tR\rinstrumentKey\x12\x1d\n" +
+	"\n" +
+	"first_date\x18\x03 \x01(\tR\tfirstDate\"E\n" +
+	"\x1aGetInvestmentGroupsRequest\x12'\n" +
+	"\x0finclude_history\x18\x01 \x01(\bR\x0eincludeHistory\"\xdf\x01\n" +
 	"\x1bGetInvestmentGroupsResponse\x12C\n" +
 	"\x0eclassification\x18\x01 \x01(\v2\x1b.budget.v1.InvestmentGroupsR\x0eclassification\x12@\n" +
-	"\tpositions\x18\x02 \x03(\v2\".budget.v1.InvestmentGroupPositionR\tpositions\"\x9b\x01\n" +
+	"\tpositions\x18\x02 \x03(\v2\".budget.v1.InvestmentGroupPositionR\tpositions\x129\n" +
+	"\ahistory\x18\x03 \x03(\v2\x1f.budget.v1.TrackerHistoryOptionR\ahistory\"\x9b\x01\n" +
 	"\x1bSaveInvestmentGroupsRequest\x12C\n" +
 	"\x0eclassification\x18\x01 \x01(\v2\x1b.budget.v1.InvestmentGroupsR\x0eclassification\x12\x1f\n" +
 	"\vrequest_key\x18\x02 \x01(\tR\n" +
@@ -10578,7 +10710,7 @@ const file_budget_v1_investment_nav_proto_rawDesc = "" +
 	"\fknown_profit\x18\r \x01(\v2\x1e.budget.v1.InvestmentNAVAmountR\vknownProfit\x12\x16\n" +
 	"\x06reason\x18\x0e \x01(\tR\x06reason\x12'\n" +
 	"\x0finstrument_keys\x18\x0f \x03(\tR\x0einstrumentKeys\x12\x1b\n" +
-	"\tgroup_ids\x18\x10 \x03(\tR\bgroupIds\"\xf3\x01\n" +
+	"\tgroup_ids\x18\x10 \x03(\tR\bgroupIds\"\xd3\x02\n" +
 	"\x16GetTrackerChartRequest\x12\x1d\n" +
 	"\n" +
 	"ledger_ids\x18\x01 \x03(\tR\tledgerIds\x12\x1b\n" +
@@ -10587,10 +10719,15 @@ const file_budget_v1_investment_nav_proto_rawDesc = "" +
 	"\bcurrency\x18\x04 \x01(\tR\bcurrency\x12\"\n" +
 	"\rfx_policy_key\x18\x05 \x01(\tR\vfxPolicyKey\x12\x1b\n" +
 	"\tfrom_date\x18\x06 \x01(\tR\bfromDate\x12\x17\n" +
-	"\ato_date\x18\a \x01(\tR\x06toDate\"\xa4\x01\n" +
+	"\ato_date\x18\a \x01(\tR\x06toDate\x12\x18\n" +
+	"\aprepare\x18\b \x01(\bR\aprepare\x12\x1f\n" +
+	"\vaccept_gzip\x18\t \x01(\bR\n" +
+	"acceptGzip\x12#\n" +
+	"\rfollow_latest\x18\n" +
+	" \x01(\bR\ffollowLatest\"\xa4\x01\n" +
 	"\x17TrackerChartCalculation\x12:\n" +
 	"\x05pages\x18\x01 \x03(\v2$.budget.v1.GetTrackerHistoryResponseR\x05pages\x12M\n" +
-	"\vperformance\x18\x02 \x01(\v2+.budget.v1.GetInvestmentPerformanceResponseR\vperformance\"\xf6\x02\n" +
+	"\vperformance\x18\x02 \x01(\v2+.budget.v1.GetInvestmentPerformanceResponseR\vperformance\"\x85\x04\n" +
 	"\x17GetTrackerChartResponse\x12@\n" +
 	"\tportfolio\x18\x01 \x01(\v2\".budget.v1.TrackerChartCalculationR\tportfolio\x12K\n" +
 	"\x0fknown_portfolio\x18\x02 \x01(\v2\".budget.v1.TrackerChartCalculationR\x0eknownPortfolio\x12M\n" +
@@ -10598,7 +10735,11 @@ const file_budget_v1_investment_nav_proto_rawDesc = "" +
 	"\rexcluded_keys\x18\x03 \x03(\tR\fexcludedKeys\x12;\n" +
 	"\vcomputed_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"computedAt\x12\x1b\n" +
-	"\tcache_hit\x18\x05 \x01(\bR\bcacheHit2\x8b\x1b\n" +
+	"\tcache_hit\x18\x05 \x01(\bR\bcacheHit\x12\x1c\n" +
+	"\tpreparing\x18\a \x01(\bR\tpreparing\x12\x1d\n" +
+	"\n" +
+	"gzip_chart\x18\b \x01(\fR\tgzipChart\x12P\n" +
+	"\rcontributions\x18\t \x01(\v2*.budget.v1.GetTrackerContributionsResponseR\rcontributions2\x8b\x1b\n" +
 	"\x14InvestmentNAVService\x12y\n" +
 	"\x1aGetTrackerInstrumentPrices\x12,.budget.v1.GetTrackerInstrumentPricesRequest\x1a-.budget.v1.GetTrackerInstrumentPricesResponse\x12X\n" +
 	"\x0fGetTrackerChart\x12!.budget.v1.GetTrackerChartRequest\x1a\".budget.v1.GetTrackerChartResponse\x12^\n" +
@@ -10643,7 +10784,7 @@ func file_budget_v1_investment_nav_proto_rawDescGZIP() []byte {
 	return file_budget_v1_investment_nav_proto_rawDescData
 }
 
-var file_budget_v1_investment_nav_proto_msgTypes = make([]protoimpl.MessageInfo, 103)
+var file_budget_v1_investment_nav_proto_msgTypes = make([]protoimpl.MessageInfo, 104)
 var file_budget_v1_investment_nav_proto_goTypes = []any{
 	(*InvestmentNAVSeries)(nil),                      // 0: budget.v1.InvestmentNAVSeries
 	(*InvestmentNAVIssue)(nil),                       // 1: budget.v1.InvestmentNAVIssue
@@ -10680,89 +10821,90 @@ var file_budget_v1_investment_nav_proto_goTypes = []any{
 	(*InvestmentGroupMembership)(nil),                // 32: budget.v1.InvestmentGroupMembership
 	(*InvestmentGroups)(nil),                         // 33: budget.v1.InvestmentGroups
 	(*InvestmentGroupPosition)(nil),                  // 34: budget.v1.InvestmentGroupPosition
-	(*GetInvestmentGroupsRequest)(nil),               // 35: budget.v1.GetInvestmentGroupsRequest
-	(*GetInvestmentGroupsResponse)(nil),              // 36: budget.v1.GetInvestmentGroupsResponse
-	(*SaveInvestmentGroupsRequest)(nil),              // 37: budget.v1.SaveInvestmentGroupsRequest
-	(*SaveInvestmentGroupsResponse)(nil),             // 38: budget.v1.SaveInvestmentGroupsResponse
-	(*GetInvestmentCompositionHistoryRequest)(nil),   // 39: budget.v1.GetInvestmentCompositionHistoryRequest
-	(*InvestmentCompositionPoint)(nil),               // 40: budget.v1.InvestmentCompositionPoint
-	(*InvestmentCompositionSegment)(nil),             // 41: budget.v1.InvestmentCompositionSegment
-	(*GetInvestmentCompositionHistoryResponse)(nil),  // 42: budget.v1.GetInvestmentCompositionHistoryResponse
-	(*GetInvestmentPositionsRequest)(nil),            // 43: budget.v1.GetInvestmentPositionsRequest
-	(*InvestmentPositionPayment)(nil),                // 44: budget.v1.InvestmentPositionPayment
-	(*InvestmentPositionDetail)(nil),                 // 45: budget.v1.InvestmentPositionDetail
-	(*GetInvestmentPositionsResponse)(nil),           // 46: budget.v1.GetInvestmentPositionsResponse
-	(*GetInvestmentInstrumentRequest)(nil),           // 47: budget.v1.GetInvestmentInstrumentRequest
-	(*GetInvestmentInstrumentResponse)(nil),          // 48: budget.v1.GetInvestmentInstrumentResponse
-	(*GetInvestmentInstrumentPricesRequest)(nil),     // 49: budget.v1.GetInvestmentInstrumentPricesRequest
-	(*InvestmentAccruedEvidence)(nil),                // 50: budget.v1.InvestmentAccruedEvidence
-	(*InvestmentPriceAdjustmentEvidence)(nil),        // 51: budget.v1.InvestmentPriceAdjustmentEvidence
-	(*InvestmentInstrumentPricePoint)(nil),           // 52: budget.v1.InvestmentInstrumentPricePoint
-	(*GetInvestmentInstrumentPricesResponse)(nil),    // 53: budget.v1.GetInvestmentInstrumentPricesResponse
-	(*InvestmentProfitPoint)(nil),                    // 54: budget.v1.InvestmentProfitPoint
-	(*InvestmentProfitBucket)(nil),                   // 55: budget.v1.InvestmentProfitBucket
-	(*InvestmentProfitComponent)(nil),                // 56: budget.v1.InvestmentProfitComponent
-	(*InvestmentInstrumentContribution)(nil),         // 57: budget.v1.InvestmentInstrumentContribution
-	(*GetInvestmentProfitResponse)(nil),              // 58: budget.v1.GetInvestmentProfitResponse
-	(*InvestmentOverviewFX)(nil),                     // 59: budget.v1.InvestmentOverviewFX
-	(*GetInvestmentOverviewResponse)(nil),            // 60: budget.v1.GetInvestmentOverviewResponse
-	(*ExportInvestmentSeriesResponse)(nil),           // 61: budget.v1.ExportInvestmentSeriesResponse
-	(*InvestmentNAVVariantRequest)(nil),              // 62: budget.v1.InvestmentNAVVariantRequest
-	(*InvestmentNAVVariantResponse)(nil),             // 63: budget.v1.InvestmentNAVVariantResponse
-	(*GetInvestmentCurrentNAVResponse)(nil),          // 64: budget.v1.GetInvestmentCurrentNAVResponse
-	(*InvestmentCurrentQuote)(nil),                   // 65: budget.v1.InvestmentCurrentQuote
-	(*InvestmentCurrentFXLeg)(nil),                   // 66: budget.v1.InvestmentCurrentFXLeg
-	(*GetInvestmentLotsRequest)(nil),                 // 67: budget.v1.GetInvestmentLotsRequest
-	(*InvestmentExactLot)(nil),                       // 68: budget.v1.InvestmentExactLot
-	(*InvestmentLotChange)(nil),                      // 69: budget.v1.InvestmentLotChange
-	(*InvestmentLotDetail)(nil),                      // 70: budget.v1.InvestmentLotDetail
-	(*GetInvestmentLotsResponse)(nil),                // 71: budget.v1.GetInvestmentLotsResponse
-	(*GetInvestmentCurrentNAVRequest)(nil),           // 72: budget.v1.GetInvestmentCurrentNAVRequest
-	(*ExportInvestmentSeriesRequest)(nil),            // 73: budget.v1.ExportInvestmentSeriesRequest
-	(*GetInvestmentOverviewRequest)(nil),             // 74: budget.v1.GetInvestmentOverviewRequest
-	(*GetInvestmentProfitRequest)(nil),               // 75: budget.v1.GetInvestmentProfitRequest
-	(*GetInvestmentNAVVariantRequest)(nil),           // 76: budget.v1.GetInvestmentNAVVariantRequest
-	(*PrepareInvestmentNAVVariantRequest)(nil),       // 77: budget.v1.PrepareInvestmentNAVVariantRequest
-	(*GetInvestmentNAVVariantResponse)(nil),          // 78: budget.v1.GetInvestmentNAVVariantResponse
-	(*PrepareInvestmentNAVVariantResponse)(nil),      // 79: budget.v1.PrepareInvestmentNAVVariantResponse
-	(*GetInvestmentExchangeRatesRequest)(nil),        // 80: budget.v1.GetInvestmentExchangeRatesRequest
-	(*InvestmentExchangeRate)(nil),                   // 81: budget.v1.InvestmentExchangeRate
-	(*GetInvestmentExchangeRatesResponse)(nil),       // 82: budget.v1.GetInvestmentExchangeRatesResponse
-	(*GetInvestmentQuotesRequest)(nil),               // 83: budget.v1.GetInvestmentQuotesRequest
-	(*InvestmentQuote)(nil),                          // 84: budget.v1.InvestmentQuote
-	(*GetInvestmentQuotesResponse)(nil),              // 85: budget.v1.GetInvestmentQuotesResponse
-	(*GetTrackerPerformanceRequest)(nil),             // 86: budget.v1.GetTrackerPerformanceRequest
-	(*GetTrackerHistoryRequest)(nil),                 // 87: budget.v1.GetTrackerHistoryRequest
-	(*TrackerValueDetail)(nil),                       // 88: budget.v1.TrackerValueDetail
-	(*TrackerHistoryPoint)(nil),                      // 89: budget.v1.TrackerHistoryPoint
-	(*GetTrackerHistoryResponse)(nil),                // 90: budget.v1.GetTrackerHistoryResponse
-	(*GetTrackerInstrumentPricesRequest)(nil),        // 91: budget.v1.GetTrackerInstrumentPricesRequest
-	(*TrackerInstrumentListing)(nil),                 // 92: budget.v1.TrackerInstrumentListing
-	(*TrackerInstrumentPricePoint)(nil),              // 93: budget.v1.TrackerInstrumentPricePoint
-	(*GetTrackerInstrumentPricesResponse)(nil),       // 94: budget.v1.GetTrackerInstrumentPricesResponse
-	(*TrackerAnalyticsPoint)(nil),                    // 95: budget.v1.TrackerAnalyticsPoint
-	(*TrackerAnalyticsPeriod)(nil),                   // 96: budget.v1.TrackerAnalyticsPeriod
-	(*GetTrackerContributionsRequest)(nil),           // 97: budget.v1.GetTrackerContributionsRequest
-	(*TrackerContribution)(nil),                      // 98: budget.v1.TrackerContribution
-	(*GetTrackerContributionsResponse)(nil),          // 99: budget.v1.GetTrackerContributionsResponse
-	(*GetTrackerChartRequest)(nil),                   // 100: budget.v1.GetTrackerChartRequest
-	(*TrackerChartCalculation)(nil),                  // 101: budget.v1.TrackerChartCalculation
-	(*GetTrackerChartResponse)(nil),                  // 102: budget.v1.GetTrackerChartResponse
-	(*timestamppb.Timestamp)(nil),                    // 103: google.protobuf.Timestamp
-	(*MarketInstrument)(nil),                         // 104: budget.v1.MarketInstrument
-	(*InvestmentOperation)(nil),                      // 105: budget.v1.InvestmentOperation
-	(*MarketSourceKey)(nil),                          // 106: budget.v1.MarketSourceKey
-	(*GetMarketBondFactsResponse)(nil),               // 107: budget.v1.GetMarketBondFactsResponse
+	(*TrackerHistoryOption)(nil),                     // 35: budget.v1.TrackerHistoryOption
+	(*GetInvestmentGroupsRequest)(nil),               // 36: budget.v1.GetInvestmentGroupsRequest
+	(*GetInvestmentGroupsResponse)(nil),              // 37: budget.v1.GetInvestmentGroupsResponse
+	(*SaveInvestmentGroupsRequest)(nil),              // 38: budget.v1.SaveInvestmentGroupsRequest
+	(*SaveInvestmentGroupsResponse)(nil),             // 39: budget.v1.SaveInvestmentGroupsResponse
+	(*GetInvestmentCompositionHistoryRequest)(nil),   // 40: budget.v1.GetInvestmentCompositionHistoryRequest
+	(*InvestmentCompositionPoint)(nil),               // 41: budget.v1.InvestmentCompositionPoint
+	(*InvestmentCompositionSegment)(nil),             // 42: budget.v1.InvestmentCompositionSegment
+	(*GetInvestmentCompositionHistoryResponse)(nil),  // 43: budget.v1.GetInvestmentCompositionHistoryResponse
+	(*GetInvestmentPositionsRequest)(nil),            // 44: budget.v1.GetInvestmentPositionsRequest
+	(*InvestmentPositionPayment)(nil),                // 45: budget.v1.InvestmentPositionPayment
+	(*InvestmentPositionDetail)(nil),                 // 46: budget.v1.InvestmentPositionDetail
+	(*GetInvestmentPositionsResponse)(nil),           // 47: budget.v1.GetInvestmentPositionsResponse
+	(*GetInvestmentInstrumentRequest)(nil),           // 48: budget.v1.GetInvestmentInstrumentRequest
+	(*GetInvestmentInstrumentResponse)(nil),          // 49: budget.v1.GetInvestmentInstrumentResponse
+	(*GetInvestmentInstrumentPricesRequest)(nil),     // 50: budget.v1.GetInvestmentInstrumentPricesRequest
+	(*InvestmentAccruedEvidence)(nil),                // 51: budget.v1.InvestmentAccruedEvidence
+	(*InvestmentPriceAdjustmentEvidence)(nil),        // 52: budget.v1.InvestmentPriceAdjustmentEvidence
+	(*InvestmentInstrumentPricePoint)(nil),           // 53: budget.v1.InvestmentInstrumentPricePoint
+	(*GetInvestmentInstrumentPricesResponse)(nil),    // 54: budget.v1.GetInvestmentInstrumentPricesResponse
+	(*InvestmentProfitPoint)(nil),                    // 55: budget.v1.InvestmentProfitPoint
+	(*InvestmentProfitBucket)(nil),                   // 56: budget.v1.InvestmentProfitBucket
+	(*InvestmentProfitComponent)(nil),                // 57: budget.v1.InvestmentProfitComponent
+	(*InvestmentInstrumentContribution)(nil),         // 58: budget.v1.InvestmentInstrumentContribution
+	(*GetInvestmentProfitResponse)(nil),              // 59: budget.v1.GetInvestmentProfitResponse
+	(*InvestmentOverviewFX)(nil),                     // 60: budget.v1.InvestmentOverviewFX
+	(*GetInvestmentOverviewResponse)(nil),            // 61: budget.v1.GetInvestmentOverviewResponse
+	(*ExportInvestmentSeriesResponse)(nil),           // 62: budget.v1.ExportInvestmentSeriesResponse
+	(*InvestmentNAVVariantRequest)(nil),              // 63: budget.v1.InvestmentNAVVariantRequest
+	(*InvestmentNAVVariantResponse)(nil),             // 64: budget.v1.InvestmentNAVVariantResponse
+	(*GetInvestmentCurrentNAVResponse)(nil),          // 65: budget.v1.GetInvestmentCurrentNAVResponse
+	(*InvestmentCurrentQuote)(nil),                   // 66: budget.v1.InvestmentCurrentQuote
+	(*InvestmentCurrentFXLeg)(nil),                   // 67: budget.v1.InvestmentCurrentFXLeg
+	(*GetInvestmentLotsRequest)(nil),                 // 68: budget.v1.GetInvestmentLotsRequest
+	(*InvestmentExactLot)(nil),                       // 69: budget.v1.InvestmentExactLot
+	(*InvestmentLotChange)(nil),                      // 70: budget.v1.InvestmentLotChange
+	(*InvestmentLotDetail)(nil),                      // 71: budget.v1.InvestmentLotDetail
+	(*GetInvestmentLotsResponse)(nil),                // 72: budget.v1.GetInvestmentLotsResponse
+	(*GetInvestmentCurrentNAVRequest)(nil),           // 73: budget.v1.GetInvestmentCurrentNAVRequest
+	(*ExportInvestmentSeriesRequest)(nil),            // 74: budget.v1.ExportInvestmentSeriesRequest
+	(*GetInvestmentOverviewRequest)(nil),             // 75: budget.v1.GetInvestmentOverviewRequest
+	(*GetInvestmentProfitRequest)(nil),               // 76: budget.v1.GetInvestmentProfitRequest
+	(*GetInvestmentNAVVariantRequest)(nil),           // 77: budget.v1.GetInvestmentNAVVariantRequest
+	(*PrepareInvestmentNAVVariantRequest)(nil),       // 78: budget.v1.PrepareInvestmentNAVVariantRequest
+	(*GetInvestmentNAVVariantResponse)(nil),          // 79: budget.v1.GetInvestmentNAVVariantResponse
+	(*PrepareInvestmentNAVVariantResponse)(nil),      // 80: budget.v1.PrepareInvestmentNAVVariantResponse
+	(*GetInvestmentExchangeRatesRequest)(nil),        // 81: budget.v1.GetInvestmentExchangeRatesRequest
+	(*InvestmentExchangeRate)(nil),                   // 82: budget.v1.InvestmentExchangeRate
+	(*GetInvestmentExchangeRatesResponse)(nil),       // 83: budget.v1.GetInvestmentExchangeRatesResponse
+	(*GetInvestmentQuotesRequest)(nil),               // 84: budget.v1.GetInvestmentQuotesRequest
+	(*InvestmentQuote)(nil),                          // 85: budget.v1.InvestmentQuote
+	(*GetInvestmentQuotesResponse)(nil),              // 86: budget.v1.GetInvestmentQuotesResponse
+	(*GetTrackerPerformanceRequest)(nil),             // 87: budget.v1.GetTrackerPerformanceRequest
+	(*GetTrackerHistoryRequest)(nil),                 // 88: budget.v1.GetTrackerHistoryRequest
+	(*TrackerValueDetail)(nil),                       // 89: budget.v1.TrackerValueDetail
+	(*TrackerHistoryPoint)(nil),                      // 90: budget.v1.TrackerHistoryPoint
+	(*GetTrackerHistoryResponse)(nil),                // 91: budget.v1.GetTrackerHistoryResponse
+	(*GetTrackerInstrumentPricesRequest)(nil),        // 92: budget.v1.GetTrackerInstrumentPricesRequest
+	(*TrackerInstrumentListing)(nil),                 // 93: budget.v1.TrackerInstrumentListing
+	(*TrackerInstrumentPricePoint)(nil),              // 94: budget.v1.TrackerInstrumentPricePoint
+	(*GetTrackerInstrumentPricesResponse)(nil),       // 95: budget.v1.GetTrackerInstrumentPricesResponse
+	(*TrackerAnalyticsPoint)(nil),                    // 96: budget.v1.TrackerAnalyticsPoint
+	(*TrackerAnalyticsPeriod)(nil),                   // 97: budget.v1.TrackerAnalyticsPeriod
+	(*GetTrackerContributionsRequest)(nil),           // 98: budget.v1.GetTrackerContributionsRequest
+	(*TrackerContribution)(nil),                      // 99: budget.v1.TrackerContribution
+	(*GetTrackerContributionsResponse)(nil),          // 100: budget.v1.GetTrackerContributionsResponse
+	(*GetTrackerChartRequest)(nil),                   // 101: budget.v1.GetTrackerChartRequest
+	(*TrackerChartCalculation)(nil),                  // 102: budget.v1.TrackerChartCalculation
+	(*GetTrackerChartResponse)(nil),                  // 103: budget.v1.GetTrackerChartResponse
+	(*timestamppb.Timestamp)(nil),                    // 104: google.protobuf.Timestamp
+	(*MarketInstrument)(nil),                         // 105: budget.v1.MarketInstrument
+	(*InvestmentOperation)(nil),                      // 106: budget.v1.InvestmentOperation
+	(*MarketSourceKey)(nil),                          // 107: budget.v1.MarketSourceKey
+	(*GetMarketBondFactsResponse)(nil),               // 108: budget.v1.GetMarketBondFactsResponse
 }
 var file_budget_v1_investment_nav_proto_depIdxs = []int32{
-	103, // 0: budget.v1.InvestmentNAVPoint.computed_at:type_name -> google.protobuf.Timestamp
+	104, // 0: budget.v1.InvestmentNAVPoint.computed_at:type_name -> google.protobuf.Timestamp
 	2,   // 1: budget.v1.InvestmentNAVPoint.known_value:type_name -> budget.v1.InvestmentNAVAmount
 	1,   // 2: budget.v1.InvestmentNAVPoint.issues:type_name -> budget.v1.InvestmentNAVIssue
 	1,   // 3: budget.v1.InvestmentNAVPoint.warnings:type_name -> budget.v1.InvestmentNAVIssue
-	103, // 4: budget.v1.InvestmentNAVPoint.as_of:type_name -> google.protobuf.Timestamp
+	104, // 4: budget.v1.InvestmentNAVPoint.as_of:type_name -> google.protobuf.Timestamp
 	0,   // 5: budget.v1.ListInvestmentNAVSeriesResponse.series:type_name -> budget.v1.InvestmentNAVSeries
 	3,   // 6: budget.v1.GetInvestmentNAVHistoryResponse.points:type_name -> budget.v1.InvestmentNAVPoint
-	103, // 7: budget.v1.InvestmentPortfolio.updated_at:type_name -> google.protobuf.Timestamp
+	104, // 7: budget.v1.InvestmentPortfolio.updated_at:type_name -> google.protobuf.Timestamp
 	10,  // 8: budget.v1.SaveInvestmentPortfolioResponse.portfolio:type_name -> budget.v1.InvestmentPortfolio
 	10,  // 9: budget.v1.ListInvestmentPortfoliosResponse.portfolios:type_name -> budget.v1.InvestmentPortfolio
 	15,  // 10: budget.v1.ListInvestmentValuationProfilesResponse.price_profiles:type_name -> budget.v1.InvestmentValuationProfileOption
@@ -10776,13 +10918,13 @@ var file_budget_v1_investment_nav_proto_depIdxs = []int32{
 	2,   // 18: budget.v1.GetInvestmentPerformanceResponse.twr:type_name -> budget.v1.InvestmentNAVAmount
 	21,  // 19: budget.v1.GetInvestmentPerformanceResponse.twr_points:type_name -> budget.v1.InvestmentTWRPoint
 	24,  // 20: budget.v1.GetInvestmentPerformanceResponse.tracker_benchmarks:type_name -> budget.v1.TrackerBenchmarkLine
-	95,  // 21: budget.v1.GetInvestmentPerformanceResponse.analytics_points:type_name -> budget.v1.TrackerAnalyticsPoint
-	96,  // 22: budget.v1.GetInvestmentPerformanceResponse.monthly_profit:type_name -> budget.v1.TrackerAnalyticsPeriod
-	96,  // 23: budget.v1.GetInvestmentPerformanceResponse.yearly_profit:type_name -> budget.v1.TrackerAnalyticsPeriod
+	96,  // 21: budget.v1.GetInvestmentPerformanceResponse.analytics_points:type_name -> budget.v1.TrackerAnalyticsPoint
+	97,  // 22: budget.v1.GetInvestmentPerformanceResponse.monthly_profit:type_name -> budget.v1.TrackerAnalyticsPeriod
+	97,  // 23: budget.v1.GetInvestmentPerformanceResponse.yearly_profit:type_name -> budget.v1.TrackerAnalyticsPeriod
 	2,   // 24: budget.v1.TrackerBenchmarkPoint.index:type_name -> budget.v1.InvestmentNAVAmount
 	2,   // 25: budget.v1.TrackerBenchmarkPoint.virtual_value:type_name -> budget.v1.InvestmentNAVAmount
 	2,   // 26: budget.v1.TrackerBenchmarkPoint.virtual_profit:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 27: budget.v1.TrackerBenchmarkLine.read_at:type_name -> google.protobuf.Timestamp
+	104, // 27: budget.v1.TrackerBenchmarkLine.read_at:type_name -> google.protobuf.Timestamp
 	23,  // 28: budget.v1.TrackerBenchmarkLine.points:type_name -> budget.v1.TrackerBenchmarkPoint
 	25,  // 29: budget.v1.ListInvestmentBenchmarksResponse.benchmarks:type_name -> budget.v1.InvestmentBenchmark
 	2,   // 30: budget.v1.InvestmentBenchmarkPoint.portfolio_index:type_name -> budget.v1.InvestmentNAVAmount
@@ -10798,251 +10940,253 @@ var file_budget_v1_investment_nav_proto_depIdxs = []int32{
 	32,  // 40: budget.v1.InvestmentGroups.memberships:type_name -> budget.v1.InvestmentGroupMembership
 	33,  // 41: budget.v1.GetInvestmentGroupsResponse.classification:type_name -> budget.v1.InvestmentGroups
 	34,  // 42: budget.v1.GetInvestmentGroupsResponse.positions:type_name -> budget.v1.InvestmentGroupPosition
-	33,  // 43: budget.v1.SaveInvestmentGroupsRequest.classification:type_name -> budget.v1.InvestmentGroups
-	33,  // 44: budget.v1.SaveInvestmentGroupsResponse.classification:type_name -> budget.v1.InvestmentGroups
-	2,   // 45: budget.v1.InvestmentCompositionPoint.securities_known:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 46: budget.v1.InvestmentCompositionPoint.cash_known:type_name -> budget.v1.InvestmentNAVAmount
-	1,   // 47: budget.v1.InvestmentCompositionPoint.issues:type_name -> budget.v1.InvestmentNAVIssue
-	2,   // 48: budget.v1.InvestmentCompositionSegment.known_value:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 49: budget.v1.InvestmentCompositionSegment.weight:type_name -> budget.v1.InvestmentNAVAmount
-	40,  // 50: budget.v1.GetInvestmentCompositionHistoryResponse.points:type_name -> budget.v1.InvestmentCompositionPoint
-	41,  // 51: budget.v1.GetInvestmentCompositionHistoryResponse.segments:type_name -> budget.v1.InvestmentCompositionSegment
-	31,  // 52: budget.v1.GetInvestmentCompositionHistoryResponse.groups:type_name -> budget.v1.InvestmentGroup
-	2,   // 53: budget.v1.InvestmentPositionPayment.gross:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 54: budget.v1.InvestmentPositionPayment.tax:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 55: budget.v1.InvestmentPositionPayment.net:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 56: budget.v1.InvestmentPositionDetail.value:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 57: budget.v1.InvestmentPositionDetail.weight:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 58: budget.v1.InvestmentPositionDetail.unrealized_clean:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 59: budget.v1.InvestmentPositionDetail.unrealized_dirty:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 60: budget.v1.InvestmentPositionDetail.clean_price_per_security:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 61: budget.v1.InvestmentPositionDetail.accrued_per_security:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 62: budget.v1.InvestmentPositionDetail.dirty_price_per_security:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 63: budget.v1.InvestmentPositionDetail.price_at:type_name -> google.protobuf.Timestamp
-	44,  // 64: budget.v1.InvestmentPositionDetail.payments:type_name -> budget.v1.InvestmentPositionPayment
-	1,   // 65: budget.v1.InvestmentPositionDetail.issues:type_name -> budget.v1.InvestmentNAVIssue
-	104, // 66: budget.v1.InvestmentPositionDetail.metadata:type_name -> budget.v1.MarketInstrument
-	2,   // 67: budget.v1.InvestmentPositionDetail.historical_clean_cost:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 68: budget.v1.InvestmentPositionDetail.historical_acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
-	45,  // 69: budget.v1.GetInvestmentPositionsResponse.positions:type_name -> budget.v1.InvestmentPositionDetail
-	103, // 70: budget.v1.GetInvestmentInstrumentResponse.as_of:type_name -> google.protobuf.Timestamp
-	46,  // 71: budget.v1.GetInvestmentInstrumentResponse.holdings:type_name -> budget.v1.GetInvestmentPositionsResponse
-	104, // 72: budget.v1.GetInvestmentInstrumentResponse.metadata:type_name -> budget.v1.MarketInstrument
-	105, // 73: budget.v1.GetInvestmentInstrumentResponse.operations:type_name -> budget.v1.InvestmentOperation
-	103, // 74: budget.v1.InvestmentAccruedEvidence.from:type_name -> google.protobuf.Timestamp
-	103, // 75: budget.v1.InvestmentAccruedEvidence.to:type_name -> google.protobuf.Timestamp
-	51,  // 76: budget.v1.InvestmentInstrumentPricePoint.adjustment_evidence:type_name -> budget.v1.InvestmentPriceAdjustmentEvidence
-	50,  // 77: budget.v1.InvestmentInstrumentPricePoint.accrued_evidence:type_name -> budget.v1.InvestmentAccruedEvidence
-	2,   // 78: budget.v1.InvestmentInstrumentPricePoint.percent:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 79: budget.v1.InvestmentInstrumentPricePoint.native_clean:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 80: budget.v1.InvestmentInstrumentPricePoint.native_dirty:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 81: budget.v1.InvestmentInstrumentPricePoint.target_clean:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 82: budget.v1.InvestmentInstrumentPricePoint.target_dirty:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 83: budget.v1.InvestmentInstrumentPricePoint.price_at:type_name -> google.protobuf.Timestamp
-	1,   // 84: budget.v1.InvestmentInstrumentPricePoint.issues:type_name -> budget.v1.InvestmentNAVIssue
-	105, // 85: budget.v1.GetInvestmentInstrumentPricesResponse.markers:type_name -> budget.v1.InvestmentOperation
-	52,  // 86: budget.v1.GetInvestmentInstrumentPricesResponse.points:type_name -> budget.v1.InvestmentInstrumentPricePoint
-	2,   // 87: budget.v1.InvestmentProfitPoint.daily:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 88: budget.v1.InvestmentProfitPoint.cumulative:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 89: budget.v1.InvestmentProfitBucket.profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 90: budget.v1.InvestmentProfitBucket.net_contributions:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 91: budget.v1.InvestmentProfitComponent.known:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 92: budget.v1.InvestmentInstrumentContribution.known:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 93: budget.v1.InvestmentInstrumentContribution.share:type_name -> budget.v1.InvestmentNAVAmount
-	56,  // 94: budget.v1.InvestmentInstrumentContribution.components:type_name -> budget.v1.InvestmentProfitComponent
-	104, // 95: budget.v1.InvestmentInstrumentContribution.metadata:type_name -> budget.v1.MarketInstrument
-	2,   // 96: budget.v1.GetInvestmentProfitResponse.profit:type_name -> budget.v1.InvestmentNAVAmount
-	54,  // 97: budget.v1.GetInvestmentProfitResponse.points:type_name -> budget.v1.InvestmentProfitPoint
-	55,  // 98: budget.v1.GetInvestmentProfitResponse.months:type_name -> budget.v1.InvestmentProfitBucket
-	55,  // 99: budget.v1.GetInvestmentProfitResponse.years:type_name -> budget.v1.InvestmentProfitBucket
-	56,  // 100: budget.v1.GetInvestmentProfitResponse.components:type_name -> budget.v1.InvestmentProfitComponent
-	57,  // 101: budget.v1.GetInvestmentProfitResponse.instruments:type_name -> budget.v1.InvestmentInstrumentContribution
-	56,  // 102: budget.v1.GetInvestmentProfitResponse.instrument_remainder:type_name -> budget.v1.InvestmentProfitComponent
-	2,   // 103: budget.v1.GetInvestmentProfitResponse.instrument_remainder_share:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 104: budget.v1.InvestmentOverviewFX.rate:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 105: budget.v1.InvestmentOverviewFX.change:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 106: budget.v1.InvestmentOverviewFX.as_of:type_name -> google.protobuf.Timestamp
-	103, // 107: budget.v1.InvestmentOverviewFX.available_at:type_name -> google.protobuf.Timestamp
-	103, // 108: budget.v1.InvestmentOverviewFX.valid_until:type_name -> google.protobuf.Timestamp
-	22,  // 109: budget.v1.GetInvestmentOverviewResponse.performance:type_name -> budget.v1.GetInvestmentPerformanceResponse
-	3,   // 110: budget.v1.GetInvestmentOverviewResponse.nav:type_name -> budget.v1.InvestmentNAVPoint
-	2,   // 111: budget.v1.GetInvestmentOverviewResponse.securities_known:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 112: budget.v1.GetInvestmentOverviewResponse.cash_known:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 113: budget.v1.GetInvestmentOverviewResponse.daily_profit:type_name -> budget.v1.InvestmentNAVAmount
-	59,  // 114: budget.v1.GetInvestmentOverviewResponse.fx:type_name -> budget.v1.InvestmentOverviewFX
-	103, // 115: budget.v1.GetInvestmentOverviewResponse.read_at:type_name -> google.protobuf.Timestamp
-	1,   // 116: budget.v1.GetInvestmentOverviewResponse.breakdown_issues:type_name -> budget.v1.InvestmentNAVIssue
-	0,   // 117: budget.v1.InvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
-	103, // 118: budget.v1.GetInvestmentCurrentNAVResponse.as_of:type_name -> google.protobuf.Timestamp
-	2,   // 119: budget.v1.GetInvestmentCurrentNAVResponse.known_value:type_name -> budget.v1.InvestmentNAVAmount
-	1,   // 120: budget.v1.GetInvestmentCurrentNAVResponse.issues:type_name -> budget.v1.InvestmentNAVIssue
-	1,   // 121: budget.v1.GetInvestmentCurrentNAVResponse.warnings:type_name -> budget.v1.InvestmentNAVIssue
-	65,  // 122: budget.v1.GetInvestmentCurrentNAVResponse.quotes:type_name -> budget.v1.InvestmentCurrentQuote
-	66,  // 123: budget.v1.GetInvestmentCurrentNAVResponse.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
-	2,   // 124: budget.v1.InvestmentCurrentQuote.candidate_price:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 125: budget.v1.InvestmentCurrentQuote.price_at:type_name -> google.protobuf.Timestamp
-	103, // 126: budget.v1.InvestmentCurrentQuote.received_at:type_name -> google.protobuf.Timestamp
-	103, // 127: budget.v1.InvestmentCurrentQuote.valid_until:type_name -> google.protobuf.Timestamp
-	2,   // 128: budget.v1.InvestmentCurrentFXLeg.observed_rate:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 129: budget.v1.InvestmentCurrentFXLeg.as_of:type_name -> google.protobuf.Timestamp
-	103, // 130: budget.v1.InvestmentCurrentFXLeg.available_at:type_name -> google.protobuf.Timestamp
-	103, // 131: budget.v1.InvestmentCurrentFXLeg.valid_until:type_name -> google.protobuf.Timestamp
-	103, // 132: budget.v1.InvestmentExactLot.acquired_at:type_name -> google.protobuf.Timestamp
-	2,   // 133: budget.v1.InvestmentExactLot.quantity:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 134: budget.v1.InvestmentExactLot.clean_cost:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 135: budget.v1.InvestmentExactLot.acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 136: budget.v1.InvestmentLotChange.at:type_name -> google.protobuf.Timestamp
-	68,  // 137: budget.v1.InvestmentLotChange.before:type_name -> budget.v1.InvestmentExactLot
-	68,  // 138: budget.v1.InvestmentLotChange.after:type_name -> budget.v1.InvestmentExactLot
-	68,  // 139: budget.v1.InvestmentLotDetail.lot:type_name -> budget.v1.InvestmentExactLot
-	105, // 140: budget.v1.InvestmentLotDetail.origin:type_name -> budget.v1.InvestmentOperation
-	2,   // 141: budget.v1.InvestmentLotDetail.historical_clean_cost:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 142: budget.v1.InvestmentLotDetail.historical_acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 143: budget.v1.InvestmentLotDetail.acquisition_fx_rate:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 144: budget.v1.InvestmentLotDetail.acquisition_fx_cutoff:type_name -> google.protobuf.Timestamp
-	66,  // 145: budget.v1.InvestmentLotDetail.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
-	69,  // 146: budget.v1.InvestmentLotDetail.changes:type_name -> budget.v1.InvestmentLotChange
-	70,  // 147: budget.v1.GetInvestmentLotsResponse.lots:type_name -> budget.v1.InvestmentLotDetail
-	0,   // 148: budget.v1.GetInvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
-	0,   // 149: budget.v1.PrepareInvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
-	2,   // 150: budget.v1.InvestmentExchangeRate.rate:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 151: budget.v1.InvestmentExchangeRate.previous_rate:type_name -> budget.v1.InvestmentNAVAmount
-	66,  // 152: budget.v1.InvestmentExchangeRate.previous_fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
-	103, // 153: budget.v1.GetInvestmentExchangeRatesResponse.read_at:type_name -> google.protobuf.Timestamp
-	81,  // 154: budget.v1.GetInvestmentExchangeRatesResponse.rates:type_name -> budget.v1.InvestmentExchangeRate
-	66,  // 155: budget.v1.GetInvestmentExchangeRatesResponse.current_fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
-	2,   // 156: budget.v1.InvestmentQuote.clean_price:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 157: budget.v1.InvestmentQuote.price_at:type_name -> google.protobuf.Timestamp
-	104, // 158: budget.v1.InvestmentQuote.instrument:type_name -> budget.v1.MarketInstrument
-	103, // 159: budget.v1.InvestmentQuote.metadata_at:type_name -> google.protobuf.Timestamp
-	2,   // 160: budget.v1.InvestmentQuote.raw_price:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 161: budget.v1.InvestmentQuote.nominal:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 162: budget.v1.InvestmentQuote.accrued:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 163: budget.v1.InvestmentQuote.accrued_at:type_name -> google.protobuf.Timestamp
-	2,   // 164: budget.v1.InvestmentQuote.previous_close:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 165: budget.v1.InvestmentQuote.previous_close_at:type_name -> google.protobuf.Timestamp
-	103, // 166: budget.v1.GetInvestmentQuotesResponse.read_at:type_name -> google.protobuf.Timestamp
-	84,  // 167: budget.v1.GetInvestmentQuotesResponse.quotes:type_name -> budget.v1.InvestmentQuote
-	2,   // 168: budget.v1.TrackerValueDetail.quantity:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 169: budget.v1.TrackerValueDetail.unit_price:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 170: budget.v1.TrackerValueDetail.native_value:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 171: budget.v1.TrackerValueDetail.value:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 172: budget.v1.TrackerValueDetail.fx_rate:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 173: budget.v1.TrackerValueDetail.price_at:type_name -> google.protobuf.Timestamp
-	2,   // 174: budget.v1.TrackerHistoryPoint.known_value:type_name -> budget.v1.InvestmentNAVAmount
-	1,   // 175: budget.v1.TrackerHistoryPoint.issues:type_name -> budget.v1.InvestmentNAVIssue
-	88,  // 176: budget.v1.TrackerHistoryPoint.details:type_name -> budget.v1.TrackerValueDetail
-	66,  // 177: budget.v1.TrackerHistoryPoint.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
-	89,  // 178: budget.v1.GetTrackerHistoryResponse.points:type_name -> budget.v1.TrackerHistoryPoint
-	103, // 179: budget.v1.GetTrackerHistoryResponse.read_at:type_name -> google.protobuf.Timestamp
-	106, // 180: budget.v1.TrackerInstrumentListing.source:type_name -> budget.v1.MarketSourceKey
-	103, // 181: budget.v1.TrackerInstrumentListing.from:type_name -> google.protobuf.Timestamp
-	103, // 182: budget.v1.TrackerInstrumentListing.to:type_name -> google.protobuf.Timestamp
-	2,   // 183: budget.v1.TrackerInstrumentPricePoint.raw:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 184: budget.v1.TrackerInstrumentPricePoint.native_clean:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 185: budget.v1.TrackerInstrumentPricePoint.clean:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 186: budget.v1.TrackerInstrumentPricePoint.accrued:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 187: budget.v1.TrackerInstrumentPricePoint.native_dirty:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 188: budget.v1.TrackerInstrumentPricePoint.dirty:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 189: budget.v1.GetTrackerInstrumentPricesResponse.read_at:type_name -> google.protobuf.Timestamp
-	92,  // 190: budget.v1.GetTrackerInstrumentPricesResponse.listings:type_name -> budget.v1.TrackerInstrumentListing
-	104, // 191: budget.v1.GetTrackerInstrumentPricesResponse.instrument:type_name -> budget.v1.MarketInstrument
-	103, // 192: budget.v1.GetTrackerInstrumentPricesResponse.metadata_at:type_name -> google.protobuf.Timestamp
-	84,  // 193: budget.v1.GetTrackerInstrumentPricesResponse.quote:type_name -> budget.v1.InvestmentQuote
-	107, // 194: budget.v1.GetTrackerInstrumentPricesResponse.bond:type_name -> budget.v1.GetMarketBondFactsResponse
-	106, // 195: budget.v1.GetTrackerInstrumentPricesResponse.source:type_name -> budget.v1.MarketSourceKey
-	93,  // 196: budget.v1.GetTrackerInstrumentPricesResponse.points:type_name -> budget.v1.TrackerInstrumentPricePoint
-	2,   // 197: budget.v1.TrackerAnalyticsPoint.value:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 198: budget.v1.TrackerAnalyticsPoint.flow:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 199: budget.v1.TrackerAnalyticsPoint.contributions:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 200: budget.v1.TrackerAnalyticsPoint.invested:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 201: budget.v1.TrackerAnalyticsPoint.profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 202: budget.v1.TrackerAnalyticsPoint.daily_profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 203: budget.v1.TrackerAnalyticsPoint.recorded_capital:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 204: budget.v1.TrackerAnalyticsPeriod.profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 205: budget.v1.TrackerAnalyticsPeriod.known_profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 206: budget.v1.TrackerContribution.opening:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 207: budget.v1.TrackerContribution.closing:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 208: budget.v1.TrackerContribution.flow:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 209: budget.v1.TrackerContribution.profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 210: budget.v1.TrackerContribution.opening_quantity:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 211: budget.v1.TrackerContribution.closing_quantity:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 212: budget.v1.TrackerContribution.profit_share:type_name -> budget.v1.InvestmentNAVAmount
-	103, // 213: budget.v1.GetTrackerContributionsResponse.read_at:type_name -> google.protobuf.Timestamp
-	98,  // 214: budget.v1.GetTrackerContributionsResponse.rows:type_name -> budget.v1.TrackerContribution
-	2,   // 215: budget.v1.GetTrackerContributionsResponse.profit:type_name -> budget.v1.InvestmentNAVAmount
-	2,   // 216: budget.v1.GetTrackerContributionsResponse.known_profit:type_name -> budget.v1.InvestmentNAVAmount
-	90,  // 217: budget.v1.TrackerChartCalculation.pages:type_name -> budget.v1.GetTrackerHistoryResponse
-	22,  // 218: budget.v1.TrackerChartCalculation.performance:type_name -> budget.v1.GetInvestmentPerformanceResponse
-	101, // 219: budget.v1.GetTrackerChartResponse.portfolio:type_name -> budget.v1.TrackerChartCalculation
-	101, // 220: budget.v1.GetTrackerChartResponse.known_portfolio:type_name -> budget.v1.TrackerChartCalculation
-	101, // 221: budget.v1.GetTrackerChartResponse.growth_portfolio:type_name -> budget.v1.TrackerChartCalculation
-	103, // 222: budget.v1.GetTrackerChartResponse.computed_at:type_name -> google.protobuf.Timestamp
-	91,  // 223: budget.v1.InvestmentNAVService.GetTrackerInstrumentPrices:input_type -> budget.v1.GetTrackerInstrumentPricesRequest
-	100, // 224: budget.v1.InvestmentNAVService.GetTrackerChart:input_type -> budget.v1.GetTrackerChartRequest
-	87,  // 225: budget.v1.InvestmentNAVService.GetTrackerHistory:input_type -> budget.v1.GetTrackerHistoryRequest
-	97,  // 226: budget.v1.InvestmentNAVService.GetTrackerContributions:input_type -> budget.v1.GetTrackerContributionsRequest
-	86,  // 227: budget.v1.InvestmentNAVService.GetTrackerPerformance:input_type -> budget.v1.GetTrackerPerformanceRequest
-	67,  // 228: budget.v1.InvestmentNAVService.GetInvestmentLots:input_type -> budget.v1.GetInvestmentLotsRequest
-	72,  // 229: budget.v1.InvestmentNAVService.GetInvestmentCurrentNAV:input_type -> budget.v1.GetInvestmentCurrentNAVRequest
-	76,  // 230: budget.v1.InvestmentNAVService.GetInvestmentNAVVariant:input_type -> budget.v1.GetInvestmentNAVVariantRequest
-	77,  // 231: budget.v1.InvestmentNAVService.PrepareInvestmentNAVVariant:input_type -> budget.v1.PrepareInvestmentNAVVariantRequest
-	73,  // 232: budget.v1.InvestmentNAVService.ExportInvestmentSeries:input_type -> budget.v1.ExportInvestmentSeriesRequest
-	74,  // 233: budget.v1.InvestmentNAVService.GetInvestmentOverview:input_type -> budget.v1.GetInvestmentOverviewRequest
-	75,  // 234: budget.v1.InvestmentNAVService.GetInvestmentProfit:input_type -> budget.v1.GetInvestmentProfitRequest
-	26,  // 235: budget.v1.InvestmentNAVService.ListInvestmentBenchmarks:input_type -> budget.v1.ListInvestmentBenchmarksRequest
-	28,  // 236: budget.v1.InvestmentNAVService.GetInvestmentBenchmarkComparison:input_type -> budget.v1.GetInvestmentBenchmarkComparisonRequest
-	20,  // 237: budget.v1.InvestmentNAVService.GetInvestmentPerformance:input_type -> budget.v1.GetInvestmentPerformanceRequest
-	18,  // 238: budget.v1.InvestmentNAVService.GetInvestmentNAVSeries:input_type -> budget.v1.GetInvestmentNAVSeriesRequest
-	49,  // 239: budget.v1.InvestmentNAVService.GetInvestmentInstrumentPrices:input_type -> budget.v1.GetInvestmentInstrumentPricesRequest
-	43,  // 240: budget.v1.InvestmentNAVService.GetInvestmentPositions:input_type -> budget.v1.GetInvestmentPositionsRequest
-	47,  // 241: budget.v1.InvestmentNAVService.GetInvestmentInstrument:input_type -> budget.v1.GetInvestmentInstrumentRequest
-	39,  // 242: budget.v1.InvestmentNAVService.GetInvestmentCompositionHistory:input_type -> budget.v1.GetInvestmentCompositionHistoryRequest
-	35,  // 243: budget.v1.InvestmentNAVService.GetInvestmentGroups:input_type -> budget.v1.GetInvestmentGroupsRequest
-	37,  // 244: budget.v1.InvestmentNAVService.SaveInvestmentGroups:input_type -> budget.v1.SaveInvestmentGroupsRequest
-	11,  // 245: budget.v1.InvestmentNAVService.SaveInvestmentPortfolio:input_type -> budget.v1.SaveInvestmentPortfolioRequest
-	13,  // 246: budget.v1.InvestmentNAVService.ListInvestmentPortfolios:input_type -> budget.v1.ListInvestmentPortfoliosRequest
-	16,  // 247: budget.v1.InvestmentNAVService.ListInvestmentValuationProfiles:input_type -> budget.v1.ListInvestmentValuationProfilesRequest
-	4,   // 248: budget.v1.InvestmentNAVService.ListInvestmentNAVSeries:input_type -> budget.v1.ListInvestmentNAVSeriesRequest
-	6,   // 249: budget.v1.InvestmentNAVService.GetInvestmentNAVHistory:input_type -> budget.v1.GetInvestmentNAVHistoryRequest
-	8,   // 250: budget.v1.InvestmentNAVService.RequestInvestmentNAVRefresh:input_type -> budget.v1.RequestInvestmentNAVRefreshRequest
-	80,  // 251: budget.v1.InvestmentNAVService.GetInvestmentExchangeRates:input_type -> budget.v1.GetInvestmentExchangeRatesRequest
-	83,  // 252: budget.v1.InvestmentNAVService.GetInvestmentQuotes:input_type -> budget.v1.GetInvestmentQuotesRequest
-	94,  // 253: budget.v1.InvestmentNAVService.GetTrackerInstrumentPrices:output_type -> budget.v1.GetTrackerInstrumentPricesResponse
-	102, // 254: budget.v1.InvestmentNAVService.GetTrackerChart:output_type -> budget.v1.GetTrackerChartResponse
-	90,  // 255: budget.v1.InvestmentNAVService.GetTrackerHistory:output_type -> budget.v1.GetTrackerHistoryResponse
-	99,  // 256: budget.v1.InvestmentNAVService.GetTrackerContributions:output_type -> budget.v1.GetTrackerContributionsResponse
-	22,  // 257: budget.v1.InvestmentNAVService.GetTrackerPerformance:output_type -> budget.v1.GetInvestmentPerformanceResponse
-	71,  // 258: budget.v1.InvestmentNAVService.GetInvestmentLots:output_type -> budget.v1.GetInvestmentLotsResponse
-	64,  // 259: budget.v1.InvestmentNAVService.GetInvestmentCurrentNAV:output_type -> budget.v1.GetInvestmentCurrentNAVResponse
-	78,  // 260: budget.v1.InvestmentNAVService.GetInvestmentNAVVariant:output_type -> budget.v1.GetInvestmentNAVVariantResponse
-	79,  // 261: budget.v1.InvestmentNAVService.PrepareInvestmentNAVVariant:output_type -> budget.v1.PrepareInvestmentNAVVariantResponse
-	61,  // 262: budget.v1.InvestmentNAVService.ExportInvestmentSeries:output_type -> budget.v1.ExportInvestmentSeriesResponse
-	60,  // 263: budget.v1.InvestmentNAVService.GetInvestmentOverview:output_type -> budget.v1.GetInvestmentOverviewResponse
-	58,  // 264: budget.v1.InvestmentNAVService.GetInvestmentProfit:output_type -> budget.v1.GetInvestmentProfitResponse
-	27,  // 265: budget.v1.InvestmentNAVService.ListInvestmentBenchmarks:output_type -> budget.v1.ListInvestmentBenchmarksResponse
-	30,  // 266: budget.v1.InvestmentNAVService.GetInvestmentBenchmarkComparison:output_type -> budget.v1.GetInvestmentBenchmarkComparisonResponse
-	22,  // 267: budget.v1.InvestmentNAVService.GetInvestmentPerformance:output_type -> budget.v1.GetInvestmentPerformanceResponse
-	19,  // 268: budget.v1.InvestmentNAVService.GetInvestmentNAVSeries:output_type -> budget.v1.GetInvestmentNAVSeriesResponse
-	53,  // 269: budget.v1.InvestmentNAVService.GetInvestmentInstrumentPrices:output_type -> budget.v1.GetInvestmentInstrumentPricesResponse
-	46,  // 270: budget.v1.InvestmentNAVService.GetInvestmentPositions:output_type -> budget.v1.GetInvestmentPositionsResponse
-	48,  // 271: budget.v1.InvestmentNAVService.GetInvestmentInstrument:output_type -> budget.v1.GetInvestmentInstrumentResponse
-	42,  // 272: budget.v1.InvestmentNAVService.GetInvestmentCompositionHistory:output_type -> budget.v1.GetInvestmentCompositionHistoryResponse
-	36,  // 273: budget.v1.InvestmentNAVService.GetInvestmentGroups:output_type -> budget.v1.GetInvestmentGroupsResponse
-	38,  // 274: budget.v1.InvestmentNAVService.SaveInvestmentGroups:output_type -> budget.v1.SaveInvestmentGroupsResponse
-	12,  // 275: budget.v1.InvestmentNAVService.SaveInvestmentPortfolio:output_type -> budget.v1.SaveInvestmentPortfolioResponse
-	14,  // 276: budget.v1.InvestmentNAVService.ListInvestmentPortfolios:output_type -> budget.v1.ListInvestmentPortfoliosResponse
-	17,  // 277: budget.v1.InvestmentNAVService.ListInvestmentValuationProfiles:output_type -> budget.v1.ListInvestmentValuationProfilesResponse
-	5,   // 278: budget.v1.InvestmentNAVService.ListInvestmentNAVSeries:output_type -> budget.v1.ListInvestmentNAVSeriesResponse
-	7,   // 279: budget.v1.InvestmentNAVService.GetInvestmentNAVHistory:output_type -> budget.v1.GetInvestmentNAVHistoryResponse
-	9,   // 280: budget.v1.InvestmentNAVService.RequestInvestmentNAVRefresh:output_type -> budget.v1.RequestInvestmentNAVRefreshResponse
-	82,  // 281: budget.v1.InvestmentNAVService.GetInvestmentExchangeRates:output_type -> budget.v1.GetInvestmentExchangeRatesResponse
-	85,  // 282: budget.v1.InvestmentNAVService.GetInvestmentQuotes:output_type -> budget.v1.GetInvestmentQuotesResponse
-	253, // [253:283] is the sub-list for method output_type
-	223, // [223:253] is the sub-list for method input_type
-	223, // [223:223] is the sub-list for extension type_name
-	223, // [223:223] is the sub-list for extension extendee
-	0,   // [0:223] is the sub-list for field type_name
+	35,  // 43: budget.v1.GetInvestmentGroupsResponse.history:type_name -> budget.v1.TrackerHistoryOption
+	33,  // 44: budget.v1.SaveInvestmentGroupsRequest.classification:type_name -> budget.v1.InvestmentGroups
+	33,  // 45: budget.v1.SaveInvestmentGroupsResponse.classification:type_name -> budget.v1.InvestmentGroups
+	2,   // 46: budget.v1.InvestmentCompositionPoint.securities_known:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 47: budget.v1.InvestmentCompositionPoint.cash_known:type_name -> budget.v1.InvestmentNAVAmount
+	1,   // 48: budget.v1.InvestmentCompositionPoint.issues:type_name -> budget.v1.InvestmentNAVIssue
+	2,   // 49: budget.v1.InvestmentCompositionSegment.known_value:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 50: budget.v1.InvestmentCompositionSegment.weight:type_name -> budget.v1.InvestmentNAVAmount
+	41,  // 51: budget.v1.GetInvestmentCompositionHistoryResponse.points:type_name -> budget.v1.InvestmentCompositionPoint
+	42,  // 52: budget.v1.GetInvestmentCompositionHistoryResponse.segments:type_name -> budget.v1.InvestmentCompositionSegment
+	31,  // 53: budget.v1.GetInvestmentCompositionHistoryResponse.groups:type_name -> budget.v1.InvestmentGroup
+	2,   // 54: budget.v1.InvestmentPositionPayment.gross:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 55: budget.v1.InvestmentPositionPayment.tax:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 56: budget.v1.InvestmentPositionPayment.net:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 57: budget.v1.InvestmentPositionDetail.value:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 58: budget.v1.InvestmentPositionDetail.weight:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 59: budget.v1.InvestmentPositionDetail.unrealized_clean:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 60: budget.v1.InvestmentPositionDetail.unrealized_dirty:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 61: budget.v1.InvestmentPositionDetail.clean_price_per_security:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 62: budget.v1.InvestmentPositionDetail.accrued_per_security:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 63: budget.v1.InvestmentPositionDetail.dirty_price_per_security:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 64: budget.v1.InvestmentPositionDetail.price_at:type_name -> google.protobuf.Timestamp
+	45,  // 65: budget.v1.InvestmentPositionDetail.payments:type_name -> budget.v1.InvestmentPositionPayment
+	1,   // 66: budget.v1.InvestmentPositionDetail.issues:type_name -> budget.v1.InvestmentNAVIssue
+	105, // 67: budget.v1.InvestmentPositionDetail.metadata:type_name -> budget.v1.MarketInstrument
+	2,   // 68: budget.v1.InvestmentPositionDetail.historical_clean_cost:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 69: budget.v1.InvestmentPositionDetail.historical_acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
+	46,  // 70: budget.v1.GetInvestmentPositionsResponse.positions:type_name -> budget.v1.InvestmentPositionDetail
+	104, // 71: budget.v1.GetInvestmentInstrumentResponse.as_of:type_name -> google.protobuf.Timestamp
+	47,  // 72: budget.v1.GetInvestmentInstrumentResponse.holdings:type_name -> budget.v1.GetInvestmentPositionsResponse
+	105, // 73: budget.v1.GetInvestmentInstrumentResponse.metadata:type_name -> budget.v1.MarketInstrument
+	106, // 74: budget.v1.GetInvestmentInstrumentResponse.operations:type_name -> budget.v1.InvestmentOperation
+	104, // 75: budget.v1.InvestmentAccruedEvidence.from:type_name -> google.protobuf.Timestamp
+	104, // 76: budget.v1.InvestmentAccruedEvidence.to:type_name -> google.protobuf.Timestamp
+	52,  // 77: budget.v1.InvestmentInstrumentPricePoint.adjustment_evidence:type_name -> budget.v1.InvestmentPriceAdjustmentEvidence
+	51,  // 78: budget.v1.InvestmentInstrumentPricePoint.accrued_evidence:type_name -> budget.v1.InvestmentAccruedEvidence
+	2,   // 79: budget.v1.InvestmentInstrumentPricePoint.percent:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 80: budget.v1.InvestmentInstrumentPricePoint.native_clean:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 81: budget.v1.InvestmentInstrumentPricePoint.native_dirty:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 82: budget.v1.InvestmentInstrumentPricePoint.target_clean:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 83: budget.v1.InvestmentInstrumentPricePoint.target_dirty:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 84: budget.v1.InvestmentInstrumentPricePoint.price_at:type_name -> google.protobuf.Timestamp
+	1,   // 85: budget.v1.InvestmentInstrumentPricePoint.issues:type_name -> budget.v1.InvestmentNAVIssue
+	106, // 86: budget.v1.GetInvestmentInstrumentPricesResponse.markers:type_name -> budget.v1.InvestmentOperation
+	53,  // 87: budget.v1.GetInvestmentInstrumentPricesResponse.points:type_name -> budget.v1.InvestmentInstrumentPricePoint
+	2,   // 88: budget.v1.InvestmentProfitPoint.daily:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 89: budget.v1.InvestmentProfitPoint.cumulative:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 90: budget.v1.InvestmentProfitBucket.profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 91: budget.v1.InvestmentProfitBucket.net_contributions:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 92: budget.v1.InvestmentProfitComponent.known:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 93: budget.v1.InvestmentInstrumentContribution.known:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 94: budget.v1.InvestmentInstrumentContribution.share:type_name -> budget.v1.InvestmentNAVAmount
+	57,  // 95: budget.v1.InvestmentInstrumentContribution.components:type_name -> budget.v1.InvestmentProfitComponent
+	105, // 96: budget.v1.InvestmentInstrumentContribution.metadata:type_name -> budget.v1.MarketInstrument
+	2,   // 97: budget.v1.GetInvestmentProfitResponse.profit:type_name -> budget.v1.InvestmentNAVAmount
+	55,  // 98: budget.v1.GetInvestmentProfitResponse.points:type_name -> budget.v1.InvestmentProfitPoint
+	56,  // 99: budget.v1.GetInvestmentProfitResponse.months:type_name -> budget.v1.InvestmentProfitBucket
+	56,  // 100: budget.v1.GetInvestmentProfitResponse.years:type_name -> budget.v1.InvestmentProfitBucket
+	57,  // 101: budget.v1.GetInvestmentProfitResponse.components:type_name -> budget.v1.InvestmentProfitComponent
+	58,  // 102: budget.v1.GetInvestmentProfitResponse.instruments:type_name -> budget.v1.InvestmentInstrumentContribution
+	57,  // 103: budget.v1.GetInvestmentProfitResponse.instrument_remainder:type_name -> budget.v1.InvestmentProfitComponent
+	2,   // 104: budget.v1.GetInvestmentProfitResponse.instrument_remainder_share:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 105: budget.v1.InvestmentOverviewFX.rate:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 106: budget.v1.InvestmentOverviewFX.change:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 107: budget.v1.InvestmentOverviewFX.as_of:type_name -> google.protobuf.Timestamp
+	104, // 108: budget.v1.InvestmentOverviewFX.available_at:type_name -> google.protobuf.Timestamp
+	104, // 109: budget.v1.InvestmentOverviewFX.valid_until:type_name -> google.protobuf.Timestamp
+	22,  // 110: budget.v1.GetInvestmentOverviewResponse.performance:type_name -> budget.v1.GetInvestmentPerformanceResponse
+	3,   // 111: budget.v1.GetInvestmentOverviewResponse.nav:type_name -> budget.v1.InvestmentNAVPoint
+	2,   // 112: budget.v1.GetInvestmentOverviewResponse.securities_known:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 113: budget.v1.GetInvestmentOverviewResponse.cash_known:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 114: budget.v1.GetInvestmentOverviewResponse.daily_profit:type_name -> budget.v1.InvestmentNAVAmount
+	60,  // 115: budget.v1.GetInvestmentOverviewResponse.fx:type_name -> budget.v1.InvestmentOverviewFX
+	104, // 116: budget.v1.GetInvestmentOverviewResponse.read_at:type_name -> google.protobuf.Timestamp
+	1,   // 117: budget.v1.GetInvestmentOverviewResponse.breakdown_issues:type_name -> budget.v1.InvestmentNAVIssue
+	0,   // 118: budget.v1.InvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
+	104, // 119: budget.v1.GetInvestmentCurrentNAVResponse.as_of:type_name -> google.protobuf.Timestamp
+	2,   // 120: budget.v1.GetInvestmentCurrentNAVResponse.known_value:type_name -> budget.v1.InvestmentNAVAmount
+	1,   // 121: budget.v1.GetInvestmentCurrentNAVResponse.issues:type_name -> budget.v1.InvestmentNAVIssue
+	1,   // 122: budget.v1.GetInvestmentCurrentNAVResponse.warnings:type_name -> budget.v1.InvestmentNAVIssue
+	66,  // 123: budget.v1.GetInvestmentCurrentNAVResponse.quotes:type_name -> budget.v1.InvestmentCurrentQuote
+	67,  // 124: budget.v1.GetInvestmentCurrentNAVResponse.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
+	2,   // 125: budget.v1.InvestmentCurrentQuote.candidate_price:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 126: budget.v1.InvestmentCurrentQuote.price_at:type_name -> google.protobuf.Timestamp
+	104, // 127: budget.v1.InvestmentCurrentQuote.received_at:type_name -> google.protobuf.Timestamp
+	104, // 128: budget.v1.InvestmentCurrentQuote.valid_until:type_name -> google.protobuf.Timestamp
+	2,   // 129: budget.v1.InvestmentCurrentFXLeg.observed_rate:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 130: budget.v1.InvestmentCurrentFXLeg.as_of:type_name -> google.protobuf.Timestamp
+	104, // 131: budget.v1.InvestmentCurrentFXLeg.available_at:type_name -> google.protobuf.Timestamp
+	104, // 132: budget.v1.InvestmentCurrentFXLeg.valid_until:type_name -> google.protobuf.Timestamp
+	104, // 133: budget.v1.InvestmentExactLot.acquired_at:type_name -> google.protobuf.Timestamp
+	2,   // 134: budget.v1.InvestmentExactLot.quantity:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 135: budget.v1.InvestmentExactLot.clean_cost:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 136: budget.v1.InvestmentExactLot.acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 137: budget.v1.InvestmentLotChange.at:type_name -> google.protobuf.Timestamp
+	69,  // 138: budget.v1.InvestmentLotChange.before:type_name -> budget.v1.InvestmentExactLot
+	69,  // 139: budget.v1.InvestmentLotChange.after:type_name -> budget.v1.InvestmentExactLot
+	69,  // 140: budget.v1.InvestmentLotDetail.lot:type_name -> budget.v1.InvestmentExactLot
+	106, // 141: budget.v1.InvestmentLotDetail.origin:type_name -> budget.v1.InvestmentOperation
+	2,   // 142: budget.v1.InvestmentLotDetail.historical_clean_cost:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 143: budget.v1.InvestmentLotDetail.historical_acquired_accrued:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 144: budget.v1.InvestmentLotDetail.acquisition_fx_rate:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 145: budget.v1.InvestmentLotDetail.acquisition_fx_cutoff:type_name -> google.protobuf.Timestamp
+	67,  // 146: budget.v1.InvestmentLotDetail.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
+	70,  // 147: budget.v1.InvestmentLotDetail.changes:type_name -> budget.v1.InvestmentLotChange
+	71,  // 148: budget.v1.GetInvestmentLotsResponse.lots:type_name -> budget.v1.InvestmentLotDetail
+	0,   // 149: budget.v1.GetInvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
+	0,   // 150: budget.v1.PrepareInvestmentNAVVariantResponse.series:type_name -> budget.v1.InvestmentNAVSeries
+	2,   // 151: budget.v1.InvestmentExchangeRate.rate:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 152: budget.v1.InvestmentExchangeRate.previous_rate:type_name -> budget.v1.InvestmentNAVAmount
+	67,  // 153: budget.v1.InvestmentExchangeRate.previous_fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
+	104, // 154: budget.v1.GetInvestmentExchangeRatesResponse.read_at:type_name -> google.protobuf.Timestamp
+	82,  // 155: budget.v1.GetInvestmentExchangeRatesResponse.rates:type_name -> budget.v1.InvestmentExchangeRate
+	67,  // 156: budget.v1.GetInvestmentExchangeRatesResponse.current_fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
+	2,   // 157: budget.v1.InvestmentQuote.clean_price:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 158: budget.v1.InvestmentQuote.price_at:type_name -> google.protobuf.Timestamp
+	105, // 159: budget.v1.InvestmentQuote.instrument:type_name -> budget.v1.MarketInstrument
+	104, // 160: budget.v1.InvestmentQuote.metadata_at:type_name -> google.protobuf.Timestamp
+	2,   // 161: budget.v1.InvestmentQuote.raw_price:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 162: budget.v1.InvestmentQuote.nominal:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 163: budget.v1.InvestmentQuote.accrued:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 164: budget.v1.InvestmentQuote.accrued_at:type_name -> google.protobuf.Timestamp
+	2,   // 165: budget.v1.InvestmentQuote.previous_close:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 166: budget.v1.InvestmentQuote.previous_close_at:type_name -> google.protobuf.Timestamp
+	104, // 167: budget.v1.GetInvestmentQuotesResponse.read_at:type_name -> google.protobuf.Timestamp
+	85,  // 168: budget.v1.GetInvestmentQuotesResponse.quotes:type_name -> budget.v1.InvestmentQuote
+	2,   // 169: budget.v1.TrackerValueDetail.quantity:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 170: budget.v1.TrackerValueDetail.unit_price:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 171: budget.v1.TrackerValueDetail.native_value:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 172: budget.v1.TrackerValueDetail.value:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 173: budget.v1.TrackerValueDetail.fx_rate:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 174: budget.v1.TrackerValueDetail.price_at:type_name -> google.protobuf.Timestamp
+	2,   // 175: budget.v1.TrackerHistoryPoint.known_value:type_name -> budget.v1.InvestmentNAVAmount
+	1,   // 176: budget.v1.TrackerHistoryPoint.issues:type_name -> budget.v1.InvestmentNAVIssue
+	89,  // 177: budget.v1.TrackerHistoryPoint.details:type_name -> budget.v1.TrackerValueDetail
+	67,  // 178: budget.v1.TrackerHistoryPoint.fx_legs:type_name -> budget.v1.InvestmentCurrentFXLeg
+	90,  // 179: budget.v1.GetTrackerHistoryResponse.points:type_name -> budget.v1.TrackerHistoryPoint
+	104, // 180: budget.v1.GetTrackerHistoryResponse.read_at:type_name -> google.protobuf.Timestamp
+	107, // 181: budget.v1.TrackerInstrumentListing.source:type_name -> budget.v1.MarketSourceKey
+	104, // 182: budget.v1.TrackerInstrumentListing.from:type_name -> google.protobuf.Timestamp
+	104, // 183: budget.v1.TrackerInstrumentListing.to:type_name -> google.protobuf.Timestamp
+	2,   // 184: budget.v1.TrackerInstrumentPricePoint.raw:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 185: budget.v1.TrackerInstrumentPricePoint.native_clean:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 186: budget.v1.TrackerInstrumentPricePoint.clean:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 187: budget.v1.TrackerInstrumentPricePoint.accrued:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 188: budget.v1.TrackerInstrumentPricePoint.native_dirty:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 189: budget.v1.TrackerInstrumentPricePoint.dirty:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 190: budget.v1.GetTrackerInstrumentPricesResponse.read_at:type_name -> google.protobuf.Timestamp
+	93,  // 191: budget.v1.GetTrackerInstrumentPricesResponse.listings:type_name -> budget.v1.TrackerInstrumentListing
+	105, // 192: budget.v1.GetTrackerInstrumentPricesResponse.instrument:type_name -> budget.v1.MarketInstrument
+	104, // 193: budget.v1.GetTrackerInstrumentPricesResponse.metadata_at:type_name -> google.protobuf.Timestamp
+	85,  // 194: budget.v1.GetTrackerInstrumentPricesResponse.quote:type_name -> budget.v1.InvestmentQuote
+	108, // 195: budget.v1.GetTrackerInstrumentPricesResponse.bond:type_name -> budget.v1.GetMarketBondFactsResponse
+	107, // 196: budget.v1.GetTrackerInstrumentPricesResponse.source:type_name -> budget.v1.MarketSourceKey
+	94,  // 197: budget.v1.GetTrackerInstrumentPricesResponse.points:type_name -> budget.v1.TrackerInstrumentPricePoint
+	2,   // 198: budget.v1.TrackerAnalyticsPoint.value:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 199: budget.v1.TrackerAnalyticsPoint.flow:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 200: budget.v1.TrackerAnalyticsPoint.contributions:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 201: budget.v1.TrackerAnalyticsPoint.invested:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 202: budget.v1.TrackerAnalyticsPoint.profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 203: budget.v1.TrackerAnalyticsPoint.daily_profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 204: budget.v1.TrackerAnalyticsPoint.recorded_capital:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 205: budget.v1.TrackerAnalyticsPeriod.profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 206: budget.v1.TrackerAnalyticsPeriod.known_profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 207: budget.v1.TrackerContribution.opening:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 208: budget.v1.TrackerContribution.closing:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 209: budget.v1.TrackerContribution.flow:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 210: budget.v1.TrackerContribution.profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 211: budget.v1.TrackerContribution.opening_quantity:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 212: budget.v1.TrackerContribution.closing_quantity:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 213: budget.v1.TrackerContribution.profit_share:type_name -> budget.v1.InvestmentNAVAmount
+	104, // 214: budget.v1.GetTrackerContributionsResponse.read_at:type_name -> google.protobuf.Timestamp
+	99,  // 215: budget.v1.GetTrackerContributionsResponse.rows:type_name -> budget.v1.TrackerContribution
+	2,   // 216: budget.v1.GetTrackerContributionsResponse.profit:type_name -> budget.v1.InvestmentNAVAmount
+	2,   // 217: budget.v1.GetTrackerContributionsResponse.known_profit:type_name -> budget.v1.InvestmentNAVAmount
+	91,  // 218: budget.v1.TrackerChartCalculation.pages:type_name -> budget.v1.GetTrackerHistoryResponse
+	22,  // 219: budget.v1.TrackerChartCalculation.performance:type_name -> budget.v1.GetInvestmentPerformanceResponse
+	102, // 220: budget.v1.GetTrackerChartResponse.portfolio:type_name -> budget.v1.TrackerChartCalculation
+	102, // 221: budget.v1.GetTrackerChartResponse.known_portfolio:type_name -> budget.v1.TrackerChartCalculation
+	102, // 222: budget.v1.GetTrackerChartResponse.growth_portfolio:type_name -> budget.v1.TrackerChartCalculation
+	104, // 223: budget.v1.GetTrackerChartResponse.computed_at:type_name -> google.protobuf.Timestamp
+	100, // 224: budget.v1.GetTrackerChartResponse.contributions:type_name -> budget.v1.GetTrackerContributionsResponse
+	92,  // 225: budget.v1.InvestmentNAVService.GetTrackerInstrumentPrices:input_type -> budget.v1.GetTrackerInstrumentPricesRequest
+	101, // 226: budget.v1.InvestmentNAVService.GetTrackerChart:input_type -> budget.v1.GetTrackerChartRequest
+	88,  // 227: budget.v1.InvestmentNAVService.GetTrackerHistory:input_type -> budget.v1.GetTrackerHistoryRequest
+	98,  // 228: budget.v1.InvestmentNAVService.GetTrackerContributions:input_type -> budget.v1.GetTrackerContributionsRequest
+	87,  // 229: budget.v1.InvestmentNAVService.GetTrackerPerformance:input_type -> budget.v1.GetTrackerPerformanceRequest
+	68,  // 230: budget.v1.InvestmentNAVService.GetInvestmentLots:input_type -> budget.v1.GetInvestmentLotsRequest
+	73,  // 231: budget.v1.InvestmentNAVService.GetInvestmentCurrentNAV:input_type -> budget.v1.GetInvestmentCurrentNAVRequest
+	77,  // 232: budget.v1.InvestmentNAVService.GetInvestmentNAVVariant:input_type -> budget.v1.GetInvestmentNAVVariantRequest
+	78,  // 233: budget.v1.InvestmentNAVService.PrepareInvestmentNAVVariant:input_type -> budget.v1.PrepareInvestmentNAVVariantRequest
+	74,  // 234: budget.v1.InvestmentNAVService.ExportInvestmentSeries:input_type -> budget.v1.ExportInvestmentSeriesRequest
+	75,  // 235: budget.v1.InvestmentNAVService.GetInvestmentOverview:input_type -> budget.v1.GetInvestmentOverviewRequest
+	76,  // 236: budget.v1.InvestmentNAVService.GetInvestmentProfit:input_type -> budget.v1.GetInvestmentProfitRequest
+	26,  // 237: budget.v1.InvestmentNAVService.ListInvestmentBenchmarks:input_type -> budget.v1.ListInvestmentBenchmarksRequest
+	28,  // 238: budget.v1.InvestmentNAVService.GetInvestmentBenchmarkComparison:input_type -> budget.v1.GetInvestmentBenchmarkComparisonRequest
+	20,  // 239: budget.v1.InvestmentNAVService.GetInvestmentPerformance:input_type -> budget.v1.GetInvestmentPerformanceRequest
+	18,  // 240: budget.v1.InvestmentNAVService.GetInvestmentNAVSeries:input_type -> budget.v1.GetInvestmentNAVSeriesRequest
+	50,  // 241: budget.v1.InvestmentNAVService.GetInvestmentInstrumentPrices:input_type -> budget.v1.GetInvestmentInstrumentPricesRequest
+	44,  // 242: budget.v1.InvestmentNAVService.GetInvestmentPositions:input_type -> budget.v1.GetInvestmentPositionsRequest
+	48,  // 243: budget.v1.InvestmentNAVService.GetInvestmentInstrument:input_type -> budget.v1.GetInvestmentInstrumentRequest
+	40,  // 244: budget.v1.InvestmentNAVService.GetInvestmentCompositionHistory:input_type -> budget.v1.GetInvestmentCompositionHistoryRequest
+	36,  // 245: budget.v1.InvestmentNAVService.GetInvestmentGroups:input_type -> budget.v1.GetInvestmentGroupsRequest
+	38,  // 246: budget.v1.InvestmentNAVService.SaveInvestmentGroups:input_type -> budget.v1.SaveInvestmentGroupsRequest
+	11,  // 247: budget.v1.InvestmentNAVService.SaveInvestmentPortfolio:input_type -> budget.v1.SaveInvestmentPortfolioRequest
+	13,  // 248: budget.v1.InvestmentNAVService.ListInvestmentPortfolios:input_type -> budget.v1.ListInvestmentPortfoliosRequest
+	16,  // 249: budget.v1.InvestmentNAVService.ListInvestmentValuationProfiles:input_type -> budget.v1.ListInvestmentValuationProfilesRequest
+	4,   // 250: budget.v1.InvestmentNAVService.ListInvestmentNAVSeries:input_type -> budget.v1.ListInvestmentNAVSeriesRequest
+	6,   // 251: budget.v1.InvestmentNAVService.GetInvestmentNAVHistory:input_type -> budget.v1.GetInvestmentNAVHistoryRequest
+	8,   // 252: budget.v1.InvestmentNAVService.RequestInvestmentNAVRefresh:input_type -> budget.v1.RequestInvestmentNAVRefreshRequest
+	81,  // 253: budget.v1.InvestmentNAVService.GetInvestmentExchangeRates:input_type -> budget.v1.GetInvestmentExchangeRatesRequest
+	84,  // 254: budget.v1.InvestmentNAVService.GetInvestmentQuotes:input_type -> budget.v1.GetInvestmentQuotesRequest
+	95,  // 255: budget.v1.InvestmentNAVService.GetTrackerInstrumentPrices:output_type -> budget.v1.GetTrackerInstrumentPricesResponse
+	103, // 256: budget.v1.InvestmentNAVService.GetTrackerChart:output_type -> budget.v1.GetTrackerChartResponse
+	91,  // 257: budget.v1.InvestmentNAVService.GetTrackerHistory:output_type -> budget.v1.GetTrackerHistoryResponse
+	100, // 258: budget.v1.InvestmentNAVService.GetTrackerContributions:output_type -> budget.v1.GetTrackerContributionsResponse
+	22,  // 259: budget.v1.InvestmentNAVService.GetTrackerPerformance:output_type -> budget.v1.GetInvestmentPerformanceResponse
+	72,  // 260: budget.v1.InvestmentNAVService.GetInvestmentLots:output_type -> budget.v1.GetInvestmentLotsResponse
+	65,  // 261: budget.v1.InvestmentNAVService.GetInvestmentCurrentNAV:output_type -> budget.v1.GetInvestmentCurrentNAVResponse
+	79,  // 262: budget.v1.InvestmentNAVService.GetInvestmentNAVVariant:output_type -> budget.v1.GetInvestmentNAVVariantResponse
+	80,  // 263: budget.v1.InvestmentNAVService.PrepareInvestmentNAVVariant:output_type -> budget.v1.PrepareInvestmentNAVVariantResponse
+	62,  // 264: budget.v1.InvestmentNAVService.ExportInvestmentSeries:output_type -> budget.v1.ExportInvestmentSeriesResponse
+	61,  // 265: budget.v1.InvestmentNAVService.GetInvestmentOverview:output_type -> budget.v1.GetInvestmentOverviewResponse
+	59,  // 266: budget.v1.InvestmentNAVService.GetInvestmentProfit:output_type -> budget.v1.GetInvestmentProfitResponse
+	27,  // 267: budget.v1.InvestmentNAVService.ListInvestmentBenchmarks:output_type -> budget.v1.ListInvestmentBenchmarksResponse
+	30,  // 268: budget.v1.InvestmentNAVService.GetInvestmentBenchmarkComparison:output_type -> budget.v1.GetInvestmentBenchmarkComparisonResponse
+	22,  // 269: budget.v1.InvestmentNAVService.GetInvestmentPerformance:output_type -> budget.v1.GetInvestmentPerformanceResponse
+	19,  // 270: budget.v1.InvestmentNAVService.GetInvestmentNAVSeries:output_type -> budget.v1.GetInvestmentNAVSeriesResponse
+	54,  // 271: budget.v1.InvestmentNAVService.GetInvestmentInstrumentPrices:output_type -> budget.v1.GetInvestmentInstrumentPricesResponse
+	47,  // 272: budget.v1.InvestmentNAVService.GetInvestmentPositions:output_type -> budget.v1.GetInvestmentPositionsResponse
+	49,  // 273: budget.v1.InvestmentNAVService.GetInvestmentInstrument:output_type -> budget.v1.GetInvestmentInstrumentResponse
+	43,  // 274: budget.v1.InvestmentNAVService.GetInvestmentCompositionHistory:output_type -> budget.v1.GetInvestmentCompositionHistoryResponse
+	37,  // 275: budget.v1.InvestmentNAVService.GetInvestmentGroups:output_type -> budget.v1.GetInvestmentGroupsResponse
+	39,  // 276: budget.v1.InvestmentNAVService.SaveInvestmentGroups:output_type -> budget.v1.SaveInvestmentGroupsResponse
+	12,  // 277: budget.v1.InvestmentNAVService.SaveInvestmentPortfolio:output_type -> budget.v1.SaveInvestmentPortfolioResponse
+	14,  // 278: budget.v1.InvestmentNAVService.ListInvestmentPortfolios:output_type -> budget.v1.ListInvestmentPortfoliosResponse
+	17,  // 279: budget.v1.InvestmentNAVService.ListInvestmentValuationProfiles:output_type -> budget.v1.ListInvestmentValuationProfilesResponse
+	5,   // 280: budget.v1.InvestmentNAVService.ListInvestmentNAVSeries:output_type -> budget.v1.ListInvestmentNAVSeriesResponse
+	7,   // 281: budget.v1.InvestmentNAVService.GetInvestmentNAVHistory:output_type -> budget.v1.GetInvestmentNAVHistoryResponse
+	9,   // 282: budget.v1.InvestmentNAVService.RequestInvestmentNAVRefresh:output_type -> budget.v1.RequestInvestmentNAVRefreshResponse
+	83,  // 283: budget.v1.InvestmentNAVService.GetInvestmentExchangeRates:output_type -> budget.v1.GetInvestmentExchangeRatesResponse
+	86,  // 284: budget.v1.InvestmentNAVService.GetInvestmentQuotes:output_type -> budget.v1.GetInvestmentQuotesResponse
+	255, // [255:285] is the sub-list for method output_type
+	225, // [225:255] is the sub-list for method input_type
+	225, // [225:225] is the sub-list for extension type_name
+	225, // [225:225] is the sub-list for extension extendee
+	0,   // [0:225] is the sub-list for field type_name
 }
 
 func init() { file_budget_v1_investment_nav_proto_init() }
@@ -11059,7 +11203,7 @@ func file_budget_v1_investment_nav_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_budget_v1_investment_nav_proto_rawDesc), len(file_budget_v1_investment_nav_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   103,
+			NumMessages:   104,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

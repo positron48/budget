@@ -1,4 +1,6 @@
 import {chartHistoryPages,chartPageDays} from "./portfolio-history-pages";
+import {fromBinary} from "@bufbuild/protobuf";
+import {GetTrackerChartResponseSchema, type GetTrackerContributionsResponse} from "@/proto/budget/v1/investment_nav_pb";
 import type {GetTrackerHistoryResponse, GetTrackerChartResponse, GetInvestmentPerformanceResponse, TrackerHistoryPoint} from "@/proto/budget/v1/investment_nav_pb";
 import {analyticsNumber} from "./portfolio-analytics";
 import {Code, ConnectError} from "@connectrpc/connect";
@@ -14,14 +16,64 @@ export function lastHistoryDate(): string {
 export async function loadPortfolioHistory(api: HistoryAPI, scope: HistoryScope, signal: AbortSignal, progress: (points: TrackerHistoryPoint[]) => void): Promise<TrackerHistoryPoint[]> {
   return (await historyPages(api, scope, signal, progress, false)).points;
 }
-type PerformanceAPI = HistoryAPI & {getTrackerChart?(input:Omit<HistoryScope,"fxPolicyVersion"|"fxMode"|"classificationVersion">,options:{signal:AbortSignal;timeoutMs?:number}):Promise<GetTrackerChartResponse>;getTrackerPerformance(input: Omit<HistoryScope, "fxPolicyVersion" | "fxMode" | "classificationVersion"> & {snapshotTokens: string[];monetaryOnly?:boolean}, options: {signal: AbortSignal}): Promise<GetInvestmentPerformanceResponse>};
-export type PerformanceHistoryResult = {points:TrackerHistoryPoint[];basisKey:string;performance?:GetInvestmentPerformanceResponse;partialPoints?:TrackerHistoryPoint[];partialBasisKey?:string;partialPerformance?:GetInvestmentPerformanceResponse;growthPerformance?:GetInvestmentPerformanceResponse;excludedKeys?:string[];partialUnavailable?:boolean};
+type PerformanceAPI = HistoryAPI & {getTrackerChart?(input:Omit<HistoryScope,"fxPolicyVersion"|"fxMode"|"classificationVersion"> & {prepare:boolean; acceptGzip:boolean; followLatest:boolean},options:{signal:AbortSignal;timeoutMs?:number}):Promise<GetTrackerChartResponse>;getTrackerPerformance(input: Omit<HistoryScope, "fxPolicyVersion" | "fxMode" | "classificationVersion"> & {snapshotTokens: string[];monetaryOnly?:boolean}, options: {signal: AbortSignal}): Promise<GetInvestmentPerformanceResponse>};
+export type PerformanceHistoryResult = {contributions?:GetTrackerContributionsResponse;points:TrackerHistoryPoint[];basisKey:string;performance?:GetInvestmentPerformanceResponse;partialPoints?:TrackerHistoryPoint[];partialBasisKey?:string;partialPerformance?:GetInvestmentPerformanceResponse;growthPerformance?:GetInvestmentPerformanceResponse;excludedKeys?:string[];partialUnavailable?:boolean};
+function waitForChart(ms:number,signal:AbortSignal) {
+  signal.throwIfAborted();
+  return new Promise<void>((resolve,reject)=>{
+    const cancel=()=>{clearTimeout(timer);reject(signal.reason);};
+    const timer=setTimeout(()=>{signal.removeEventListener("abort",cancel);resolve();},ms);
+    signal.addEventListener("abort",cancel,{once:true});
+  });
+}
+
+async function unpackChart(chart:GetTrackerChartResponse,signal:AbortSignal){
+  if(!chart.gzipChart?.length)return chart;
+  const reader=new Blob([Uint8Array.from(chart.gzipChart)]).stream().pipeThrough(new DecompressionStream("gzip")).getReader();
+  const chunks:Uint8Array[]=[];
+  let size=0;
+  try {
+    for(;;){
+      signal.throwIfAborted();
+      const chunk=await reader.read();
+      if(chunk.done)break;
+      size+=chunk.value.length;
+      if(size>16*1024*1024)throw new Error("invalid_chart_size");
+      chunks.push(chunk.value);
+    }
+  } finally {await reader.cancel();}
+  const raw=new Uint8Array(size);
+  let offset=0;
+  for(const chunk of chunks){raw.set(chunk,offset);offset+=chunk.length;}
+  return fromBinary(GetTrackerChartResponseSchema,raw);
+}
+
 export async function loadPortfolioPerformanceHistory(api: PerformanceAPI, scope: HistoryScope, signal: AbortSignal, progress: (points: TrackerHistoryPoint[], loaded?:number) => void, allowPartial=true):Promise<PerformanceHistoryResult> {
   if(api.getTrackerChart){
     const {fxPolicyVersion:_v,fxMode:_m,classificationVersion:_c,...request}=scope;
+    const preview=new AbortController();
+    let pending=false;
     try {
-      // A cold multi-year projection must not block the first visible history page.
-      const chart=await api.getTrackerChart(request,{signal,timeoutMs:4000});signal.throwIfAborted();
+      const probe=()=>api.getTrackerChart!({...request,prepare:true,acceptGzip:typeof DecompressionStream==="function",followLatest:request.toDate===lastHistoryDate()},{signal,timeoutMs:20000});
+      let response=await probe();
+      signal.throwIfAborted();
+      if(response.preparing){
+        pending=true;
+        // A preview owns its own basis. Never merge its points with the final series.
+        const recent=shiftHistoryDate(scope.toDate,1-chartPageDays);
+        const previewSignal=AbortSignal.any([signal,preview.signal]);
+        void loadPortfolioHistory(api,{...scope,fromDate:recent>scope.fromDate?recent:scope.fromDate},previewSignal,
+          points=>{if(!previewSignal.aborted)progress(points);}).catch(()=>{});
+        const until=Date.now()+360000;
+        for(let delay=600;response.preparing;delay=Math.min(2000,delay+400)){
+          if(Date.now()>until)throw new Error("chart_preparation_timeout");
+          await waitForChart(delay,signal);
+          response=await probe();
+          signal.throwIfAborted();
+        }
+        preview.abort();
+      }
+      const chart=await unpackChart(response,signal);
       if(!chart.portfolio?.performance||!chart.portfolio.pages.length)throw new Error("invalid_chart");
       const calculations=[chart.portfolio,...(chart.knownPortfolio?[chart.knownPortfolio]:[]),...(chart.growthPortfolio?[chart.growthPortfolio]:[])].map(c=>({...c,pages:c.pages}));
       // Run the same continuity, exact arithmetic and selection validators as
@@ -36,16 +88,17 @@ export async function loadPortfolioPerformanceHistory(api: PerformanceAPI, scope
         },
         async getTrackerPerformance(input){const c=calculations.find(c=>historySelectionEqual(c.performance!.instrumentKeys,input.instrumentKeys));if(!c?.performance)throw new Error("invalid_chart_scope");return c.performance;}
       };
-      const validated=await loadPortfolioPerformanceHistory(local,scope,signal,progress,allowPartial);
+      const validated=await loadPortfolioPerformanceHistory(local,scope,signal,()=>{},allowPartial);
       if(!historySelectionEqual(chart.excludedKeys,validated.excludedKeys))throw new Error("invalid_chart_scope");
-      if(chart.growthPortfolio?.performance){
+      if(!validated.growthPerformance&&chart.growthPortfolio?.performance){
         const growth=await loadPortfolioPerformanceHistory(local,{...scope,instrumentKeys:chart.growthPortfolio.performance.instrumentKeys},signal,()=>{},false);
         validated.growthPerformance=growth.performance;
       }
+      validated.contributions=chart.contributions;
       return validated;
     } catch(error){
       signal.throwIfAborted();
-      if(!(error instanceof ConnectError&&[Code.Unimplemented,Code.DeadlineExceeded].includes(error.code)))throw error;
+      if(pending||!(error instanceof ConnectError&&[Code.Unimplemented,Code.DeadlineExceeded].includes(error.code)))throw error;
       if(error.code===Code.DeadlineExceeded){
         const paginated:PerformanceAPI={getTrackerHistory:(input,options)=>api.getTrackerHistory(input,options),getTrackerPerformance:(input,options)=>api.getTrackerPerformance(input,options)};
         const previewController=new AbortController();
@@ -61,7 +114,7 @@ export async function loadPortfolioPerformanceHistory(api: PerformanceAPI, scope
           finished=true;if(recentPoints)progress(result.points,result.points.length);return result;
         }finally{finished=true;previewController.abort();}
       }
-    }
+    }finally{preview.abort();}
   }
   const result = await historyPages(api, scope, signal, progress, true);
   if (!result.tokens.length) return {points: result.points, basisKey:result.basisKey, performance: undefined};

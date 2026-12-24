@@ -34,13 +34,21 @@ func historyPeriodKey(p md.MappingPeriod) string {
 // The existing worker hydrates mapped open/closed positions; this read neither
 // contacts a provider nor writes financial facts or legacy NAV projections.
 func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor string, input nav.TrackerHistoryRequest) (nav.TrackerHistory, error) {
+	return r.trackerHistory(ctx, tenant, actor, input, nil)
+}
+
+func (r *MarketDataRepo) trackerHistory(ctx context.Context, tenant, actor string, input nav.TrackerHistoryRequest, batch *[]nav.TrackerHistory) (nav.TrackerHistory, error) {
 	out := nav.TrackerHistory{ReadAt: time.Now().UTC().Truncate(time.Microsecond)}
 	q, e := nav.NormalizeTrackerHistory(input, out.ReadAt)
 	if e != nil {
 		return out, e
 	}
 	out.Currency, out.FXPolicyKey = q.Currency, q.FXPolicyKey
-	ctx, cancel := context.WithTimeout(ctx, 45*time.Second)
+	timeout, access := 45*time.Second, pgx.ReadOnly
+	if batch != nil {
+		timeout, access = 4*time.Minute, pgx.ReadWrite
+	}
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	release, e := r.acquireTrackerHistorySlot(ctx)
 	if e != nil {
@@ -48,7 +56,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	}
 	defer release()
 
-	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: pgx.ReadOnly})
+	tx, e := r.pool.DB.BeginTx(ctx, pgx.TxOptions{IsoLevel: pgx.RepeatableRead, AccessMode: access})
 	if e != nil {
 		return out, e
 	}
@@ -264,14 +272,18 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	if err != nil {
 		return out, err
 	}
-	collectExclusions := func() {
+	collectExclusions := func(out *nav.TrackerHistory) {
 		if out.Baseline != nil {
 			out.AnalyticsExcludedKeys = append(out.AnalyticsExcludedKeys, out.Baseline.AnalyticsExcludedKeys...)
 			out.MonetaryExcludedKeys = append(out.MonetaryExcludedKeys, out.Baseline.MonetaryExcludedKeys...)
+			out.MonetaryExcludedKeys = append(out.MonetaryExcludedKeys, out.Baseline.BoundaryExcludedKeys...)
 		}
 		for _, point := range out.Points {
 			out.AnalyticsExcludedKeys = append(out.AnalyticsExcludedKeys, point.AnalyticsExcludedKeys...)
 			out.MonetaryExcludedKeys = append(out.MonetaryExcludedKeys, point.MonetaryExcludedKeys...)
+			if point.Date == q.To {
+				out.MonetaryExcludedKeys = append(out.MonetaryExcludedKeys, point.BoundaryExcludedKeys...)
+			}
 		}
 		out.AnalyticsExcludedKeys = closeTrackerReturnExclusions(out.AnalyticsExcludedKeys, analyticsKeys, inputs, through)
 		slices.Sort(out.AnalyticsExcludedKeys)
@@ -300,6 +312,52 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	if q.BasisOnly {
 		return out, tx.Commit(ctx)
 	}
+	window := trackerWindow{inputs, scopedOperations, startsFromZero, splits, classification, selected, basisKeys, policy, fixings, fxSeries, nil}
+	if batch != nil {
+		window.store, e = newTrackerDayStore(ctx, tx, tenant, actor, q, heads, startsFromZero)
+		if e != nil {
+			return out, e
+		}
+	}
+	for {
+		header := out
+		header.AnalyticsExcludedKeys = slices.Clone(out.AnalyticsExcludedKeys)
+		header.MonetaryExcludedKeys = slices.Clone(out.MonetaryExcludedKeys)
+		page, err := r.trackerWindow(ctx, tx, tenant, actor, q, header, window)
+		if err != nil {
+			return out, err
+		}
+		collectExclusions(&page)
+		if batch == nil {
+			return page, tx.Commit(ctx)
+		}
+		*batch = append(*batch, page)
+		if page.NextDate == "" {
+			return page, tx.Commit(ctx)
+		}
+		q.From = page.NextDate
+	}
+}
+
+type trackerWindow struct {
+	inputs           map[string]investmentReplayInput
+	scopedOperations map[string][]d.InvestmentOperation
+	startsFromZero   map[string]bool
+	splits           map[string]map[string][]d.InvestmentOperation
+	classification   *nav.InstrumentGroups
+	selected         func(string, string) bool
+	basisKeys        map[string]bool
+	policy           md.SavedFXPolicy
+	fixings          []calc.FXFixing
+	fxSeries         *calc.FXSeries
+	store            *trackerDayStore
+}
+
+func (r *MarketDataRepo) trackerWindow(ctx context.Context, tx pgx.Tx, tenant, actor string, q nav.TrackerHistoryRequest, out nav.TrackerHistory, w trackerWindow) (nav.TrackerHistory, error) {
+	inputs, scopedOperations, startsFromZero, splits := w.inputs, w.scopedOperations, w.startsFromZero, w.splits
+	classification, selected, basisKeys := w.classification, w.selected, w.basisKeys
+	policy, fixings, fxSeries := w.policy, w.fixings, w.fxSeries
+	var e error
 	first, _ := time.Parse(time.DateOnly, q.From)
 	performanceBaseline := ""
 	if q.PerformanceFrom != "" {
@@ -327,7 +385,12 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 		out.NextDate = ""
 	}
 	cacheKey := ""
-	if !q.ContributionOnly && q.DetailDate == "" {
+	if w.store != nil {
+		calculationFirst, e = w.store.prefix(ctx, tx, calculationFirst, end, performanceBaseline, &out)
+		if e != nil || calculationFirst.After(end) {
+			return out, e
+		}
+	} else if !q.ContributionOnly && q.DetailDate == "" {
 		cacheKey = investmentHash(struct {
 			Tenant, Actor, Basis, Currency, Through, PerformanceFrom string
 			Performance, MonetaryOnly, CompactIssues                 bool
@@ -350,8 +413,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 					out.Points = append(out.Points, point)
 				}
 			}
-			collectExclusions()
-			return out, tx.Commit(ctx)
+			return out, nil
 		}
 	}
 
@@ -359,6 +421,20 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	days := []time.Time{}
 	states := [][]d.InvestmentSnapshot{}
 	allKeys := map[string]bool{}
+	savedHoldings, saveHoldings := map[string]map[string]trackerHolding{}, map[string]map[string]trackerHolding{}
+	if w.store != nil {
+		e = w.store.read(ctx, tx, w.store.holdings, calculationFirst.Format(time.DateOnly), end.Format(time.DateOnly), func(day string, raw []byte) error {
+			var h map[string]trackerHolding
+			if json.Unmarshal(raw, &h) == nil {
+				savedHoldings[day] = h
+			}
+			return nil
+		})
+		if e != nil {
+			return out, e
+		}
+	}
+	needed := map[string]bool{}
 	for day := calculationFirst; !day.After(end); day = day.AddDate(0, 0, 1) {
 		at, err := nav.DayCutoff(day.Format(time.DateOnly))
 		if err != nil {
@@ -440,6 +516,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 		return out, e
 	}
 	for i, at := range days {
+		previous := savedHoldings[at.In(moscow).Format(time.DateOnly)]
 		var replay inv.PortfolioReplay
 		if needsReplay {
 			replay, e = readConnectedInvestmentReplay(ctx, tx, tenant, q.LedgerIDs, inputs, at, nil)
@@ -478,6 +555,9 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 				}
 				if v.Sign() > 0 {
 					allKeys[p.InstrumentKey] = true
+					if previous[id+":"+p.InstrumentKey].Quantity != p.Quantity || q.PerformanceFrom == q.From {
+						needed[p.InstrumentKey] = true
+					}
 				}
 			}
 		}
@@ -488,6 +568,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 			for _, op := range input.Operations {
 				if op.Status == "posted" && selected(op.LedgerID, op.InstrumentKey) && (op.Kind == "security_transfer_in" || op.Kind == "security_transfer_out") && !op.OccurredAt.Before(days[0].Add(-24*time.Hour)) && !op.OccurredAt.After(days[len(days)-1]) {
 					allKeys[op.InstrumentKey] = true
+					needed[op.InstrumentKey] = true
 				}
 			}
 		}
@@ -496,7 +577,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 		return out, d.ErrInvestmentLimit
 	}
 	keys := []string{}
-	for key := range allKeys {
+	for key := range needed {
 		keys = append(keys, key)
 	}
 	sparse := []time.Time{}
@@ -536,7 +617,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	var openingCapital *big.Rat
 	openingCapitalReason := ""
 	var openingCapitalExcluded []string
-	if q.PerformanceFrom == q.From && q.PerformanceFrom != "" && q.DetailDate == "" {
+	if q.PerformanceFrom == q.From && q.PerformanceFrom != "" && q.DetailDate == "" && out.Baseline == nil {
 		openingCapital, openingCapitalReason, openingCapitalExcluded, e = trackerOpeningCapital(ctx, tx, tenant, q, inputs, market, splits, fixings, md.FXPolicyRef(policy.Key, policy.Version), days[0], out.ReadAt, selected)
 		if e != nil {
 			return out, e
@@ -544,6 +625,9 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 	}
 	for i, at := range days {
 		row := nav.TrackerHistoryPoint{Date: at.In(moscow).Format(time.DateOnly), State: "ready"}
+		if w.store != nil && w.store.saveHoldings && savedHoldings[row.Date] == nil {
+			saveHoldings[row.Date] = map[string]trackerHolding{}
+		}
 		if i == 0 {
 			row.OpeningRecordedCapital = openingCapital
 			row.OpeningCapitalReason = openingCapitalReason
@@ -588,6 +672,20 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 					continue
 				}
 				required[p.InstrumentKey]++
+				id := s.Ledger.ID + ":" + p.InstrumentKey
+				if cached, ok := savedHoldings[row.Date][id]; ok && cached.Quantity == p.Quantity {
+					if cached.Native == nil {
+						for _, issue := range cached.Issues {
+							row.Issues = append(row.Issues, calc.QualityIssue{ComponentID: id, Code: issue})
+						}
+					} else {
+						if err := addTrackerAmount(amounts, p.InstrumentKey, cached.Currency, cached.Native); err != nil {
+							return out, err
+						}
+						priced[p.InstrumentKey]++
+					}
+					continue
+				}
 				quote, ok := quotes[p.InstrumentKey]
 				if !ok {
 					quote, e = trackerHistoricalQuote(tenant, p.InstrumentKey, market[p.InstrumentKey], at, out.ReadAt)
@@ -596,7 +694,6 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 					}
 					quotes[p.InstrumentKey] = quote
 				}
-				id := s.Ledger.ID + ":" + p.InstrumentKey
 				if captureComponents {
 					row.Components[id] = nav.TrackerContributionValue{Quantity: new(big.Rat).Set(quantity)}
 				}
@@ -608,6 +705,9 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 					details[id] = detail
 				}
 				if !nav.UsablePortfolioQuote(quote) {
+					if h := saveHoldings[row.Date]; h != nil {
+						h[id] = trackerHolding{Quantity: p.Quantity, Issues: quote.Issues}
+					}
 					for _, issue := range quote.Issues {
 						row.Issues = append(row.Issues, calc.QualityIssue{ComponentID: id, Code: issue})
 					}
@@ -626,13 +726,12 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 				if captureComponents {
 					componentKey = id
 				}
-				if existing, ok := amounts[componentKey]; ok {
-					if existing.Currency != quote.Currency {
-						return out, d.ErrInvestmentPrecondition
-					}
-					amount.Add(amount, existing.Amount)
+				if h := saveHoldings[row.Date]; h != nil {
+					h[id] = trackerHolding{Quantity: p.Quantity, Currency: quote.Currency, Native: amount}
 				}
-				amounts[componentKey] = calc.ExactComponent{ID: componentKey, Currency: quote.Currency, Amount: amount}
+				if err := addTrackerAmount(amounts, componentKey, quote.Currency, amount); err != nil {
+					return out, err
+				}
 				priced[p.InstrumentKey]++
 			}
 		}
@@ -754,9 +853,7 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 			}
 			if basisKeys[key] {
 				row.AnalyticsExcludedKeys = append(row.AnalyticsExcludedKeys, key)
-				if row.Date == q.To || row.Date == performanceBaseline {
-					row.MonetaryExcludedKeys = append(row.MonetaryExcludedKeys, key)
-				}
+				row.BoundaryExcludedKeys = append(row.BoundaryExcludedKeys, key)
 			}
 		}
 		slices.Sort(row.AnalyticsExcludedKeys)
@@ -786,9 +883,8 @@ func (r *MarketDataRepo) TrackerHistory(ctx context.Context, tenant, actor strin
 			return out, e
 		}
 	}
-	collectExclusions()
-	if e = tx.Commit(ctx); e != nil {
-		return out, e
+	if w.store != nil {
+		return out, w.store.save(ctx, tx, calculationFirst, out, saveHoldings)
 	}
 	if cacheKey != "" {
 		if out.Baseline != nil {

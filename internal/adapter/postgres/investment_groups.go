@@ -254,3 +254,29 @@ func (r *MarketDataRepo) InvestmentCompositionHistory(ctx context.Context, tenan
 	}
 	return out, tx.Commit(ctx)
 }
+
+// Include sold securities, distributions and archived accounts in the history
+// selectors without transferring snapshots or the transaction journal.
+func (r *MarketDataRepo) TrackerHistoryOptions(ctx context.Context, tenant, actor string) ([]nav.TrackerHistoryOption, error) {
+	rows, err := r.pool.DB.Query(ctx, `SELECT o.ledger_id,k.key,min(o.occurred_at AT TIME ZONE 'Europe/Moscow')::date::text
+ FROM investment_operations o JOIN user_tenants u ON u.tenant_id=o.tenant_id AND u.user_id=$2
+ CROSS JOIN LATERAL (VALUES(coalesce(o.data->>'InstrumentKey','')), (nullif(o.data#>>'{Distribution,TargetInstrumentKey}',''))) k(key)
+ WHERE o.tenant_id=$1 AND o.status='posted' AND u.role IN ('owner','admin','member') AND k.key IS NOT NULL
+ GROUP BY 1,2 ORDER BY 1,2 LIMIT 10001`, tenant, actor)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var out []nav.TrackerHistoryOption
+	for rows.Next() {
+		var h nav.TrackerHistoryOption
+		if err = rows.Scan(&h.LedgerID, &h.InstrumentKey, &h.FirstDate); err != nil {
+			return nil, err
+		}
+		out = append(out, h)
+	}
+	if len(out) > 10000 {
+		return nil, d.ErrInvestmentLimit
+	}
+	return out, rows.Err()
+}

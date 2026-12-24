@@ -81,9 +81,6 @@ func (r *chartStub) SaveTrackerChart(_ context.Context, t, a, k, b string, _, v 
 	r.saved[t+a+k+b] = append([]byte(nil), v...)
 	return nil
 }
-func (r *chartStub) TrackerChartsToRefresh(context.Context) ([]nav.TrackerChartRefresh, error) {
-	return nil, nil
-}
 func TestTrackerChartPersistedProjectionRechecksMembershipAndBothBases(t *testing.T) {
 	r := &chartStub{trackerPerformanceStub: trackerPerformanceStub{basis: strings.Repeat("a", 64)}, saved: map[string][]byte{}}
 	ctx := ctxutil.WithUserID(ctxutil.WithTenantID(context.Background(), "tenant"), "actor")

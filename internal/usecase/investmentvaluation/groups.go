@@ -23,6 +23,7 @@ type SaveInstrumentGroups struct {
 	InstrumentGroups
 	RequestKey, Reason string
 }
+type TrackerHistoryOption struct{ LedgerID, InstrumentKey, FirstDate string }
 type GroupPosition struct{ LedgerID, LedgerName, InstrumentKey string }
 
 func groupText(s string, max int) bool {
