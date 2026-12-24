@@ -1,5 +1,5 @@
 "use client";
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import { useLocale, useTranslations } from "next-intl";
 import Icon from "@/components/Icon";
 import { assetMoney } from "@/lib/assets";
@@ -13,6 +13,7 @@ export default function PaymentSummary({
   month: string;
   showPaid?: boolean;
 }) {
+  const { hidden } = useAmountVisibility();
   const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("payments"),
     locale = useLocale();
@@ -50,7 +51,7 @@ export default function PaymentSummary({
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <span className="text-sm text-muted-foreground">{t("remaining")}</span>
         <strong className="text-xl tabular-nums">
-          {summary.estimated?.minorUnits ? "≈ " : ""}
+          {!hidden && summary.estimated?.minorUnits ? "≈ " : ""}
           {displayAssetMoney(remaining, summary.exact?.currencyCode || "RUB", locale)}
         </strong>
         <span className="ml-auto text-xs capitalize text-muted-foreground">

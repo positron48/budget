@@ -32,6 +32,6 @@ it("preserves percentage series without scaling them again", () => {
 
 it("does not divide by zero for a flat empty balance", () => {
   const { container } = chart([0, 0]);
-  expect(container.querySelector("polyline title")).toHaveTextContent("••••");
+  expect(container.querySelector("polyline title")).toHaveTextContent("···");
   expect(container).not.toHaveTextContent(/NaN|∞|\$/);
 });

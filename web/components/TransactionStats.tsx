@@ -1,4 +1,4 @@
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { amountMask, useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight } from "lucide-react";
@@ -23,11 +23,13 @@ export default function TransactionStats({
   journal,
   netLabel,
 }: TransactionStatsProps) {
+  const { hidden } = useAmountVisibility();
   const displayMoney = useMoneyFormatter(formatCurrency);
   const t = useTranslations("transactions");
   const home = useTranslations("home");
   const net = totalIncome - totalExpenses;
   const spent = totalIncome > 0 ? Math.round((totalExpenses / totalIncome) * 100) : null;
+  const netPercent = spent === null ? null : 100 - spent;
   const over = totalIncome > 0 && net < 0;
   const fill = over ? 100 * totalIncome / totalExpenses : Math.max(0, spent ?? 0);
   const metrics = [
@@ -38,7 +40,11 @@ export default function TransactionStats({
   return (
     <section className="card balance-panel">
       {metrics.map(({ type, label, amount }) => {
-        const value = (type === undefined && amount > 0 ? "+" : "") + displayMoney(amount, currencyCode);
+        const value = hidden
+          ? type === undefined && netPercent !== null
+            ? `${netPercent > 0 ? "+" : ""}${netPercent}%`
+            : amountMask
+          : (type === undefined && amount > 0 ? "+" : "") + formatCurrency(amount, currencyCode);
         return (
           <div className="balance-metric" key={type ?? "net"}>
             <div className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
@@ -46,7 +52,7 @@ export default function TransactionStats({
               {type === "expense" && <ArrowUpRight size={16} className="text-[hsl(var(--negative))]" />}
               {label}
             </div>
-            <div className={`money ${!type ? (net < 0 ? "text-[hsl(var(--negative))]" : "text-primary") : ""}`}>
+            <div className={`money ${value === amountMask ? "masked" : !type ? (net < 0 ? "text-[hsl(var(--negative))]" : "text-primary") : ""}`}>
               {journal ? <Link href={journalHref(journal, type)}>{value}</Link> : value}
             </div>
           </div>
@@ -57,7 +63,7 @@ export default function TransactionStats({
           {period && (
             <span>
               {net >= 0 ? t("profit") : t("loss")} {period}{" "}
-              {spent !== null && (
+              {!hidden && spent !== null && (
                 <b>
                   {net >= 0 ? "+" : "-"}
                   {Math.round(Math.abs((net / totalIncome) * 100))}%

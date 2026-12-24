@@ -126,6 +126,9 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
   letter-spacing: -.055em; line-height: 1.12; overflow-wrap: anywhere;
 }
 .balance-metric:first-child .money { font-size: clamp(24px, 3.8cqw, 42px); letter-spacing: -.068em; }
+.balance-metric .money.masked {
+  color: hsl(var(--muted-foreground)); letter-spacing: .1em; font-weight: 500;
+}
 .balance-metric a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .balance-ratio { grid-column: 1/-1; display: flex; align-items: center; gap: 14px; color: hsl(var(--muted-foreground)); font-size: 12px; }
 .balance-ratio b { color: hsl(var(--foreground)); font-weight: 600; }

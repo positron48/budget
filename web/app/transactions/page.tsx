@@ -1,5 +1,5 @@
 "use client";
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import {useDisplayCurrency} from "@/lib/display-currency";
 
 import Link from "next/link";
@@ -388,6 +388,7 @@ function TransactionTable({
   currentSort: string;
   onSort: (field: string, direction: "asc" | "desc" | null) => void;
 }) {
+  const { hidden } = useAmountVisibility();
   const displayAssetMoney = useMoneyFormatter(assetMoney);
   const { transaction } = useClients();
   const t = useTranslations("transactions");
@@ -655,8 +656,8 @@ function TransactionTable({
                           : "text-[hsl(var(--positive))]"
                       }`}
                     >
-                      {tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "-" : "+"}
-                      {displayAssetMoney(tx.refundOf ? -tx.amount.minorUnits : tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {displayAssetMoney(tx.refundOf ? -tx.displayAmount.minorUnits : tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
+                      {!hidden && (tx?.type === TransactionType.EXPENSE && !tx.refundOf ? "-" : "+")}
+                      {displayAssetMoney(tx.refundOf ? -tx.amount.minorUnits : tx?.amount?.minorUnits ?? 0n, tx?.amount?.currencyCode, locale)}{!hidden && tx?.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && <span className="block text-xs text-muted-foreground">≈ {displayAssetMoney(tx.refundOf ? -tx.displayAmount.minorUnits : tx.displayAmount.minorUnits, tx.displayAmount.currencyCode, locale)}</span>}
                     </div>
                   )}
                   {tx.refundedMinorUnits > 0n && <p className="text-xs text-muted-foreground">{t("refundedSummary", {

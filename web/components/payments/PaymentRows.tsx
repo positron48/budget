@@ -1,5 +1,5 @@
 "use client";
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import { useQuery } from "@tanstack/react-query";
 import { useClients } from "@/app/providers";
 import { useDisplayCurrency } from "@/lib/display-currency";
@@ -13,6 +13,7 @@ export default function PaymentRows({
   items: PaymentOccurrence[];
   onAction: (o: PaymentOccurrence, action: string) => void;
 }) {
+  const { hidden } = useAmountVisibility();
   const displayAssetMoney = useMoneyFormatter(assetMoney);
   const t = useTranslations("payments"),
     locale = useLocale();
@@ -66,7 +67,7 @@ export default function PaymentRows({
               </p>
             </div>
           </div>
-          {o.displayAmount &&
+          {!hidden && o.displayAmount &&
             o.displayAmount.currencyCode !== o.currencyCode && (
               <p className="text-sm text-muted-foreground">
                 ≈{" "}

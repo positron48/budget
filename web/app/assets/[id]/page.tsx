@@ -1,6 +1,6 @@
 "use client";
 
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import { useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
@@ -32,6 +32,7 @@ type DeleteAction = {
   version: bigint;
 };
 function AssetAccountDetail() {
+  const { hidden } = useAmountVisibility();
   const displayAssetMoney = useMoneyFormatter(assetMoney);
   const params = useParams<{ id: string }>();
   const id = params.id;
@@ -406,7 +407,7 @@ function AssetAccountDetail() {
                     <p
                       className={`whitespace-nowrap text-sm font-semibold tabular-nums ${isSnapshot ? "" : positive ? "text-[hsl(var(--positive))]" : "text-[hsl(var(--negative))]"}`}
                     >
-                      {!isSnapshot && positive ? "+" : ""}
+                      {!hidden && !isSnapshot && positive ? "+" : ""}
                       {displayAssetMoney(
                         item.amount?.minorUnits,
                         item.amount?.currencyCode,

@@ -191,7 +191,7 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await fit(320);
   expect(Math.abs((await hide.boundingBox())!.y - (await page.locator(".menu-toggle").boundingBox())!.y)).toBeLessThan(5);
   await hide.click();
-  await expect(page.locator(".balance-panel")).toContainText("••••");
+  await expect(page.locator(".balance-panel")).toContainText("···");
   await expect(page.locator("main")).not.toContainText("₽");
   await expect(page.locator(".balance-ratio")).toContainText("%");
   await page.reload();
@@ -230,6 +230,7 @@ test("год, сводный отчёт и журнал сохраняют пе�
   await expect(page.getByText(/максимум по модулю/).first()).toBeVisible();
   await expect(page.locator("main")).not.toContainText("₽");
   await expect(page.locator("main [aria-label*='₽'], main [title*='₽']")).toHaveCount(0);
+  await expect(page.locator(".balance-metric .money")).toHaveText(["+29%", "···", "···"]);
   await capture("year-hidden");
   await show.click();
   await expect(page.locator(".balance-panel")).toHaveText(totals, { useInnerText: true });

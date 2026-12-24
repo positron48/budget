@@ -3,7 +3,7 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
 import { useLocale } from "next-intl";
 
-export const amountMask = "••••";
+export const amountMask = "···";
 const Visibility = createContext({ locale: "en", hidden: false, toggle: () => {} });
 
 export function AmountVisibility({ initialHidden, children }: { initialHidden: boolean; children: ReactNode }) {

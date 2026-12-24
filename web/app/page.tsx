@@ -1,5 +1,5 @@
 "use client";
-import { useMoneyFormatter } from "@/components/AmountVisibility";
+import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useDisplayCurrency } from "@/lib/display-currency";
 
@@ -28,6 +28,7 @@ import { chartPalettes } from "@/lib/theme/colors";
 import { journalHref } from "@/lib/transaction-period";
 
 function DashboardInner() {
+  const { hidden } = useAmountVisibility();
   const displayMoney = useMoneyFormatter(formatCurrency);
   const { report, transaction } = useClients();
   const t = useTranslations("home");
@@ -228,9 +229,9 @@ function DashboardInner() {
                           isExpense ? "text-[hsl(var(--negative))]" : "text-[hsl(var(--positive))]"
                         }`}
                       >
-                        {isExpense ? "−" : "+"}
+                        {!hidden && (isExpense ? "−" : "+")}
                         {displayMoney(amount, tx?.amount?.currencyCode || currencyCode)}
-                        {tx.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && (
+                        {!hidden && tx.displayAmount && tx.amount?.currencyCode !== tx.displayAmount.currencyCode && (
                           <span className="block text-xs text-muted-foreground">
                             ≈{" "}
                             {displayMoney(
