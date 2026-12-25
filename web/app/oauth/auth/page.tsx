@@ -1,186 +1,124 @@
-'use client';
+"use client";
 
-import { useState, useEffect, useCallback } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
-import { Card } from '@/components/Card';
-import Button from '@/components/Button';
+import { useTranslations } from "next-intl";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { CheckCircle, Send } from "lucide-react";
+import { useClients } from "@/app/providers";
+import { useSession } from "@/lib/session";
+import GoogleAuthButton from "@/components/GoogleAuthButton";
+import { botURL } from "@/components/GettingStarted";
+import { authStore } from "@/lib/auth/store";
 
-import LoadingSpinner from '@/components/LoadingSpinner';
-import Icon from '@/components/Icon';
+type Recipient = { telegramId: string; username: string };
+type Grant = { token: string; code: string };
 
-interface AuthState {
-  step: 'loading' | 'verification' | 'success' | 'error';
-  token?: string;
-  verificationCode?: string;
-  error?: string;
+async function send(key: string, grant?: Grant) {
+  const response = await fetch("/api/telegram/link", {
+    method: "POST", cache: "no-store", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ key, ...grant }),
+  });
+  if (!response.ok) throw new Error(response.status === 410 ? "expired" : "unavailable");
+  return response;
 }
 
 export default function OAuthAuthPage() {
-  const searchParams = useSearchParams();
-  const _router = useRouter();
-  const [state, setState] = useState<AuthState>({ step: 'loading' });
-
-  const getVerificationCode = useCallback(async (token: string) => {
-    try {
-      const response = await fetch('/api/oauth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-      });
-
-      const data = await response.json();
-
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to get verification code');
-      }
-
-      setState({ 
-        step: 'verification', 
-        token, 
-        verificationCode: data.verificationCode 
-      });
-    } catch (_error) {
-      setState({ 
-        step: 'error', 
-        token,
-        error: _error instanceof Error ? _error.message : 'Failed to get verification code' 
-      });
-    }
-  }, []);
-
-  const checkTokenStatus = useCallback(async (token: string) => {
-    try {
-      const response = await fetch(`/api/oauth/status?token=${token}`);
-      const data = await response.json();
-      
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to check token status');
-      }
-      
-      if (data.status === 'completed') {
-        setState({ step: 'success', token });
-      } else if (data.status === 'expired') {
-        setState({ step: 'error', error: 'Authorization link has expired' });
-      } else if (data.status === 'cancelled') {
-        setState({ step: 'error', error: 'Authorization was cancelled' });
-      } else {
-        // Сразу получаем код подтверждения
-        getVerificationCode(token);
-      }
-    } catch (_error) {
-      setState({ step: 'error', error: _error instanceof Error ? _error.message : 'Failed to check authorization status' });
-    }
-  }, [getVerificationCode]);
-
+  const [key, setKey] = useState<string>();
   useEffect(() => {
-    const token = searchParams.get('token');
-    if (!token) {
-      setState({ step: 'error', error: 'Missing authorization token' });
-      return;
+    const readKey = () => setKey(window.location.hash.slice(1));
+    readKey();
+    window.addEventListener("hashchange", readKey);
+    return () => window.removeEventListener("hashchange", readKey);
+  }, []);
+  return (
+    <div className="auth-screen">
+      <TelegramLink key={key} ticket={key} />
+    </div>
+  );
+}
+
+function TelegramLink({ ticket }: { ticket?: string }) {
+  const { authorized, actor } = useSession();
+  const { user, oauth } = useClients();
+  const t = useTranslations("welcome");
+  const [error, setError] = useState("");
+  const [loginError, setLoginError] = useState("");
+  const [step, setStep] = useState<"preview" | "connecting" | "done">("preview");
+  const busy = useRef(false);
+  const valid = !!ticket && /^[\w-]{43}$/.test(ticket);
+  const options = { retry: false, refetchOnWindowFocus: false, staleTime: Infinity, gcTime: 0 };
+  const target = useQuery<Recipient>({
+    ...options, queryKey: ["telegram-link", ticket], enabled: valid,
+    queryFn: async () => (await send(ticket!)).json(),
+  });
+  async function getOwner(): Promise<{ id: string; email: string }> {
+    const { user: me } = await user.getMe({});
+    if (!me?.id || !me.email || me.id !== authStore.getActor()) throw new Error("unavailable");
+    return me;
+  }
+  const owner = useQuery({
+    ...options, queryKey: ["telegram-owner", actor], queryFn: getOwner,
+    enabled: authorized && !!target.data && step === "preview",
+  });
+
+  // Opening a forwarded link must never give its sender access to an existing session.
+  // Only an explicit confirmation or a sign-in on this screen can issue the grant.
+  async function connect(account?: { id: string; email: string }) {
+    if (busy.current || !ticket || !target.data || window.location.hash.slice(1) !== ticket) return;
+    busy.current = true;
+    setStep("connecting");
+    try {
+      const me = account ?? await getOwner();
+      if (me.id !== authStore.getActor()) throw new Error("unavailable");
+      const { authToken } = await oauth.generateAuthLink({ email: me.email, telegramUserId: target.data.telegramId });
+      const { verificationCode } = await oauth.getVerificationCode({ authToken });
+      if (me.id !== authStore.getActor()) throw new Error("unavailable");
+      const result = await send(ticket, { token: authToken, code: verificationCode });
+      if (result.status !== 204) throw new Error("unavailable");
+      setStep("done");
+    } catch (e) {
+      setError(e instanceof Error && e.message === "expired" ? "expired" : "unavailable");
+      setStep("preview");
     }
-
-    // Проверяем статус токена
-    checkTokenStatus(token);
-  }, [searchParams, checkTokenStatus]);
-
-
-
-
-
-  if (state.step === 'loading') {
-    return (
-      <div className="auth-screen">
-        <Card className="w-full max-w-md p-8">
-          <div className="flex flex-col items-center space-y-4">
-            <LoadingSpinner size="lg" />
-            <p className="text-muted-foreground">Checking authorization...</p>
-          </div>
-        </Card>
-      </div>
-    );
   }
 
-  if (state.step === 'error') {
-    return (
-      <div className="auth-screen">
-        <Card className="w-full max-w-md p-8">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center">
-              <Icon name="alert-circle" className="w-8 h-8 text-red-600" />
+  const expired = (ticket !== undefined && !valid) || target.error?.message === "expired";
+  const failure = expired ? "expired" : error || (target.isError || (authorized && owner.isError) ? "unavailable" : "");
+  const done = step === "done";
+  return (
+    <section className="card w-full max-w-md space-y-5 p-7 text-center">
+      {done ? <CheckCircle className="mx-auto text-primary" /> : <Send className="mx-auto text-primary" />}
+      <h1>{t(done ? "connected" : "telegram")}</h1>
+      {done || failure ? (
+        <>
+          {done ? <p>{t("tryBot")}</p> : <p role="alert">{t(failure)}</p>}
+          <a className="btn btn-primary btn-md" href={botURL}>{t("openBot")}</a>
+        </>
+      ) : step === "connecting" ? <p role="status">{t("connecting")}</p>
+        : !target.data || (authorized && !owner.data) ? <p role="status">{t("checking")}</p> : (
+          <>
+            <div className="space-y-1 break-words rounded-xl bg-secondary p-4">
+              {target.data.username && <strong className="block">@{target.data.username}</strong>}
+              <span className="font-mono text-sm">Telegram ID {target.data.telegramId}</span>
             </div>
-            <h2 className="text-xl font-semibold text-foreground">Authorization Failed</h2>
-            <p className="text-muted-foreground text-center">{state.error}</p>
-            <Button onClick={() => window.close()} variant="outline">
-              Close Window
-            </Button>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
-  if (state.step === 'success') {
-    return (
-      <div className="auth-screen">
-        <Card className="w-full max-w-md p-8">
-          <div className="flex flex-col items-center space-y-4">
-            <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
-              <Icon name="check" className="w-8 h-8 text-green-600" />
-            </div>
-            <h2 className="text-xl font-semibold text-foreground">Authorization Successful</h2>
-            <p className="text-muted-foreground text-center">
-              You have been successfully authorized. You can now return to Telegram.
-            </p>
-            <div className="bg-secondary p-4 rounded-lg w-full">
-              <p className="text-sm text-muted-foreground mb-2">Verification Code:</p>
-              <p className="text-2xl font-mono font-bold text-center text-foreground">
-                {state.verificationCode}
-              </p>
-            </div>
-            <p className="text-xs text-muted-foreground text-center">
-              Enter this code in your Telegram bot to complete the authorization.
-            </p>
-            <Button onClick={() => window.close()} variant="outline">
-              Close Window
-            </Button>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
-
-
-  if (state.step === 'verification') {
-    return (
-      <div className="auth-screen">
-        <Card className="w-full max-w-md p-8">
-          <div className="flex flex-col items-center space-y-6">
-            <div className="w-16 h-16 bg-yellow-100 rounded-full flex items-center justify-center">
-              <Icon name="lock" className="w-8 h-8 text-yellow-600" />
-            </div>
-            <div className="text-center">
-              <h2 className="text-xl font-semibold text-foreground">Verification Code</h2>
-              <p className="text-muted-foreground mt-2">
-                Enter this code in your Telegram bot to complete the authorization.
-              </p>
-            </div>
-
-            <div className="bg-secondary p-4 rounded-lg w-full">
-              <p className="text-sm text-muted-foreground mb-2">Verification Code:</p>
-              <p className="text-2xl font-mono font-bold text-center text-foreground">
-                {state.verificationCode}
-              </p>
-            </div>
-
-            <div className="text-xs text-muted-foreground text-center">
-              Copy this code and paste it in your Telegram bot.
-            </div>
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
-  return null;
+            <p>{t("private")}</p>
+            {authorized && owner.data ? (
+              <>
+                <p className="break-words">{owner.data.email}</p>
+                <button type="button" className="btn btn-primary btn-md w-full" onClick={() => connect(owner.data)}>{t("connect")}</button>
+                <button type="button" className="text-sm underline" onClick={() => authStore.clear()}>{t("switch")}</button>
+              </>
+            ) : (
+              <>
+                <p>{t("authorize")}</p>
+                <GoogleAuthButton stayOnPage onError={setLoginError} onSuccess={() => void connect()} />
+                {loginError && <p role="alert">{loginError}</p>}
+              </>
+            )}
+          </>
+        )}
+      <div><Link href="/" className="text-sm text-primary">{t("back")}</Link></div>
+    </section>
+  );
 }

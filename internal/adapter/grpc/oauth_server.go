@@ -55,7 +55,7 @@ func (s *OAuthServer) GetVerificationCode(ctx context.Context, req *budgetv1.Get
 	}
 
 	// Получение кода подтверждения
-	verificationCode, err := s.svc.GetVerificationCode(ctx, req.GetAuthToken())
+	verificationCode, err := s.svc.GetVerificationCode(ctx, req.GetAuthToken(), ctxUserID(ctx))
 	if err != nil {
 		return nil, s.mapOAuthError(err)
 	}
@@ -348,6 +348,8 @@ func (s *OAuthServer) extractClientInfo(ctx context.Context) (string, string) {
 
 func (s *OAuthServer) mapOAuthError(err error) error {
 	switch {
+	case errors.Is(err, useoauth.ErrWrongOwner):
+		return status.Error(codes.PermissionDenied, "sign in with the account used in Telegram")
 	case errors.Is(err, useoauth.ErrAccountBlocked):
 		return status.Error(codes.PermissionDenied, "account is blocked")
 	case errors.Is(err, useoauth.ErrRateLimitExceeded):

@@ -1,4 +1,7 @@
 "use client";
+import { FirstStep } from "@/components/GettingStarted";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
+
 import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisibility";
 import {useDisplayCurrency} from "@/lib/display-currency";
 
@@ -16,7 +19,7 @@ import { formatDateLocal } from "@/lib/utils";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import { assetAmountInput, parseAssetAmount, assetMoney } from "@/lib/assets";
 import TransactionSplitDialog from "./TransactionSplitDialog";
-import { categoryLabel } from "@/lib/transaction-categories";
+import { categoryLabel, categoryName } from "@/lib/transaction-categories";
 import { refreshTransactionViews } from "@/lib/transaction-queries";
 import PurchaseRefundDialog from "./PurchaseRefundDialog";
 import type { Transaction } from "@/proto/budget/v1/transaction_pb";
@@ -27,6 +30,8 @@ import FiltersForm from "@/components/FiltersForm";
 const SURFACE_CARD = "rounded-[11px] border border-border bg-card";
 
 function TransactionsInner({ params }: { params: URLSearchParams }) {
+  const { active } = useBudgetFeatures();
+  const empty = active?.hasTransactions === false;
   const {currency, tenant} = useDisplayCurrency();
   const { transaction, category } = useClients();
   const t = useTranslations("transactions");
@@ -192,9 +197,9 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
   return (
     <div className="page-body space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-3">
-          <QuickFilters from={from} to={to} onFromChange={setFromCallback} onToChange={setToCallback} />
+          {!empty && <QuickFilters from={from} to={to} onFromChange={setFromCallback} onToChange={setToCallback} />}
           <div className="flex flex-wrap items-center gap-2">
-              <ExportButton
+              {!empty && <ExportButton
                 excludeExtraordinary={excludeExtraordinary}
                 type={type}
                 from={from}
@@ -202,7 +207,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 search={search}
                 selectedCategoryIds={selectedCategoryIds}
                 disabled={isLoading || !!error}
-              />
+              />}
               <Button
                 variant="secondary"
                 icon="upload"
@@ -222,7 +227,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
         </div>
       {showCreate && <CreateTransactionDialog key={tenant} onClose={() => setShowCreate(false)} onSaved={() => setPage(1)} />}
       <div>
-        <section className="card journal-tools">
+        {empty ? <FirstStep section="journal" /> : <section className="card journal-tools">
           <div className="journal-query">
             <div className="segment" role="group" aria-label={t("type")}>
               {[[0, labels("all")], [TransactionType.INCOME, home("income")], [TransactionType.EXPENSE, home("expenses")]].map(([value,label])=>(
@@ -243,10 +248,13 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
           </div>
           {showFilters && <FiltersForm {...filtersProps} />}
           {!showFilters && <div className="mt-3 text-xs text-muted-foreground">
-            {[from,to].filter(Boolean).join(" — ")}{selectedCategoryIds.map(id=>" · "+(categoriesData?.categories.find(c=>c.id===id)?.code||t("category")))}
+            {[from,to].filter(Boolean).join(" — ")}{selectedCategoryIds.map(id => {
+              const selected = categoriesData?.categories.find(c => c.id === id);
+              return " · " + (selected ? categoryName(selected, locale) : t("category"));
+            })}
             {excludeExtraordinary && " · "+t("noExtras")}
           </div>}
-        </section>
+        </section>}
 
         {/* Content */}
         {isLoading && (
@@ -274,7 +282,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
             <div className="relative">
 
               
-              <TransactionTable key={tenant}
+              {(!empty || data?.transactions?.length > 0) && <TransactionTable key={tenant}
                 items={data?.transactions ?? []}
                 categories={categoriesData?.categories ?? []}
                 categoriesLoading={categoriesLoading}
@@ -283,7 +291,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
                 onChanged={refreshViews}
                 currentSort={sort}
                 onSort={handleSort}
-              />
+              />}
 
               {/* Import modal */}
               <Modal
@@ -309,7 +317,7 @@ function TransactionsInner({ params }: { params: URLSearchParams }) {
             </div>
 
             {/* Pagination */}
-            {data?.page && (
+            {data?.page && !empty && (
               <div className={`${SURFACE_CARD} mt-4 flex flex-wrap items-center justify-between gap-3 p-3`}>
                 <div className="flex items-center gap-3 text-sm text-muted-foreground">
                   <span>

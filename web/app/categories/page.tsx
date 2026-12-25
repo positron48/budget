@@ -1,11 +1,12 @@
 "use client";
 
+import { categoryName } from "@/lib/transaction-categories";
 import CategoryIcon from "@/components/CategoryIcon";
 import React, { useState } from "react";
 import { useAssetTenant } from "@/lib/assets";
 import { useClients } from "@/app/providers";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { LoadingSpinner, Icon, Button, ConfirmDialog, useToast } from "@/components";
 
 // enums are numeric in TS output; 2 = EXPENSE, 1 = INCOME
@@ -13,6 +14,8 @@ import { LoadingSpinner, Icon, Button, ConfirmDialog, useToast } from "@/compone
 function CategoriesInner({tenant}: {tenant: string}) {
   const { category } = useClients();
   const qc = useQueryClient();
+  const locale = useLocale();
+  const nameOf = (item: Parameters<typeof categoryName>[0]) => categoryName(item, locale);
   const t = useTranslations("categories");
   const tc = useTranslations("common");
   const toast = useToast();
@@ -40,13 +43,12 @@ function CategoriesInner({tenant}: {tenant: string}) {
 
   // Sort categories: active first, then inactive, then alphabetically
   const sortCategories = (categories: any[]) => {
-    return categories.sort((a, b) => {
+    return [...categories].sort((a, b) => {
       // First sort by active status (active first)
       if (a.isActive !== b.isActive) {
         return a.isActive ? -1 : 1;
       }
-      // Then sort alphabetically by code
-      return a.code.localeCompare(b.code);
+      return nameOf(a).localeCompare(nameOf(b), locale);
     });
   };
 
@@ -61,7 +63,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
   const createExpenseMut = useMutation({
     mutationFn: async (code: string) => {
       // Check for duplicates
-      const isDuplicate = expenseCategories.some(cat => cat.code.toLowerCase() === code.toLowerCase());
+      const isDuplicate = expenseCategories.some(cat => (cat.code.toLowerCase() === code.toLowerCase() || nameOf(cat).toLowerCase() === code.toLowerCase()));
       if (isDuplicate) {
         throw new Error(t("errDuplicate"));
       }
@@ -78,7 +80,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
   const createIncomeMut = useMutation({
     mutationFn: async (code: string) => {
       // Check for duplicates
-      const isDuplicate = incomeCategories.some(cat => cat.code.toLowerCase() === code.toLowerCase());
+      const isDuplicate = incomeCategories.some(cat => (cat.code.toLowerCase() === code.toLowerCase() || nameOf(cat).toLowerCase() === code.toLowerCase()));
       if (isDuplicate) {
         throw new Error(t("errDuplicate"));
       }
@@ -125,13 +127,21 @@ function CategoriesInner({tenant}: {tenant: string}) {
       // Check for duplicates (excluding current category)
       const allCategories = [...expenseCategories, ...incomeCategories];
       const isDuplicate = allCategories.some(cat => 
-        cat.id !== payload.id && cat.code.toLowerCase() === payload.code.toLowerCase()
+        cat.id !== payload.id && nameOf(cat).toLowerCase() === payload.code.toLowerCase()
       );
       if (isDuplicate) {
         throw new Error(t("errDuplicate"));
       }
       
-      return await category.updateCategory(payload as any);
+      const current = allCategories.find(c => c.id === payload.id);
+      if (current?.translations?.length) {
+        const translation = current.translations.find((tr: { locale: string }) => tr.locale === locale);
+        return category.updateCategory({
+          ...payload, code: current.code, parentId: current.parentId,
+          translations: [{ locale, name: payload.code.trim(), description: translation?.description || "" }],
+        });
+      }
+      return category.updateCategory(payload);
     },
     onSuccess: () => {
       setEditingId(null);
@@ -153,6 +163,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
       return await category.updateCategory({
         id: payload.id,
         code: categoryItem.code,
+        parentId: categoryItem.parentId,
         isActive: payload.isActive,
       } as any);
     },
@@ -163,7 +174,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
   
   const startEdit = (c: any) => {
     setEditingId(c?.id);
-    setEditCode(c?.code ?? "");
+    setEditCode(nameOf(c));
     setEditError("");
   };
 
@@ -189,7 +200,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
                   : "bg-[hsl(var(--positive)/0.15)] text-[hsl(var(--positive))]"
               } ${!c?.isActive ? "opacity-50" : ""}`}
             >
-              <CategoryIcon name={c.code || ""} income={c.kind===1} />
+              <CategoryIcon name={nameOf(c)} income={c.kind===1} />
             </div>
             <div className="flex-1 min-w-0">
               {editingId === c?.id ? (
@@ -214,7 +225,7 @@ function CategoriesInner({tenant}: {tenant: string}) {
                       }
                     }}
                     onBlur={() => {
-                      if (editCode.trim() && editCode !== c.code) {
+                      if (editCode.trim() && editCode !== nameOf(c)) {
                         updateMut.mutate({
                           id: c.id as string,
                           code: editCode,
@@ -238,9 +249,9 @@ function CategoriesInner({tenant}: {tenant: string}) {
                       : "text-muted-foreground hover:text-foreground hover:bg-[hsl(var(--info)/0.08)]"
                   }`}
                   onClick={() => startEdit(c)}
-                  title={`${c?.code || t("untitled")} (${c?.isActive ? t("active") : t("inactive")})`}
+                  title={`${nameOf(c) || t("untitled")} (${c?.isActive ? t("active") : t("inactive")})`}
                 >
-                  {c?.code || t("untitled")}
+                  {nameOf(c) || t("untitled")}
                 </div>
               )}
             </div>

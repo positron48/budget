@@ -1,5 +1,8 @@
 "use client";
+import { FirstStep } from "@/components/GettingStarted";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
 
+import Link from "next/link";
 import { useClients } from "@/app/providers";
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -211,4 +214,21 @@ function FxInner() {
   );
 }
 
-export default FxInner;
+export default function CurrenciesPage() {
+  const { multipleCurrencies, active } = useBudgetFeatures();
+  const w = useTranslations("welcome");
+  const [expanded, setExpanded] = useState("");
+  const id = active?.tenant?.id;
+  if (multipleCurrencies) return <FxInner />;
+  return (
+    <div className="page-body">
+      <FirstStep section="currencies">
+        <Link className="btn btn-primary btn-md" href="/transactions">{w("journal")}</Link>
+        <Link className="btn btn-outline btn-md" href="/currency-exchanges">{w("exchange")}</Link>
+        <button type="button" aria-expanded={expanded === id} className="btn btn-outline btn-md"
+          onClick={() => setExpanded(expanded === id ? "" : (id || ""))}>{w("rates")}</button>
+      </FirstStep>
+      {expanded === id && <FxInner />}
+    </div>
+  );
+}

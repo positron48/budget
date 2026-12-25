@@ -97,43 +97,32 @@ func (c *OAuthCache) DeleteAuthToken(ctx context.Context, authToken string) erro
 	return nil
 }
 
-// StoreVerificationCode сохраняет код подтверждения в Redis
-func (c *OAuthCache) StoreVerificationCode(ctx context.Context, authToken, code string, ttl time.Duration) error {
-	key := fmt.Sprintf("oauth:verification_code:%s", authToken)
-
-	err := c.client.Client.Set(ctx, key, code, ttl).Err()
-	if err != nil {
-		return fmt.Errorf("failed to store verification code in redis: %w", err)
+// The approval is activated once by the web session. Keep a spent marker
+// until expiry so reloading the page cannot reactivate a redeemed link.
+func (c *OAuthCache) StoreVerificationCode(ctx context.Context, authToken, approval string, ttl time.Duration) error {
+	if ttl <= 0 {
+		return domain.ErrVerificationCodeNotFound
 	}
-
+	key := "oauth:web_approval:" + authToken
+	created, err := c.client.Client.SetNX(ctx, key, approval, ttl).Result()
+	if err != nil || created {
+		return err
+	}
+	value, err := c.client.Client.Get(ctx, key).Result()
+	if err != nil || value != approval {
+		return domain.ErrVerificationCodeNotFound
+	}
 	return nil
 }
 
-// GetVerificationCode получает код подтверждения из Redis
-func (c *OAuthCache) GetVerificationCode(ctx context.Context, authToken string) (string, error) {
-	key := fmt.Sprintf("oauth:verification_code:%s", authToken)
-
-	code, err := c.client.Client.Get(ctx, key).Result()
-	if err != nil {
-		if err == redis.Nil {
-			return "", fmt.Errorf("verification code not found in cache")
-		}
-		return "", fmt.Errorf("failed to get verification code from redis: %w", err)
-	}
-
-	return code, nil
+func (c *OAuthCache) ConsumeVerificationCode(ctx context.Context, authToken string) (string, error) {
+	return c.client.Client.SetArgs(ctx, "oauth:web_approval:"+authToken, "", redis.SetArgs{
+		Mode: "XX", Get: true, KeepTTL: true,
+	}).Result()
 }
 
-// DeleteVerificationCode удаляет код подтверждения из Redis
 func (c *OAuthCache) DeleteVerificationCode(ctx context.Context, authToken string) error {
-	key := fmt.Sprintf("oauth:verification_code:%s", authToken)
-
-	err := c.client.Client.Del(ctx, key).Err()
-	if err != nil {
-		return fmt.Errorf("failed to delete verification code from redis: %w", err)
-	}
-
-	return nil
+	return c.client.Client.Del(ctx, "oauth:web_approval:"+authToken).Err()
 }
 
 // StoreTelegramSession сохраняет сессию Telegram в Redis

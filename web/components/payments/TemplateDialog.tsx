@@ -4,6 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { useClients } from "@/app/providers";
 import { Modal, CategorySingleInput } from "@/components";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
 import AssetAccountSelect from "@/components/assets/AssetAccountSelect";
 import {
   ASSET_CURRENCIES,
@@ -28,6 +29,9 @@ export default function TemplateDialog({
   const { recurringPayment: api, category } = useClients(),
     t = useTranslations("payments"),
     { tenant } = useDisplayCurrency(),
+    { multipleCurrencies } = useBudgetFeatures(),
+    [selectCurrency, setSelectCurrency] = useState(false),
+    w = useTranslations("welcome"),
     refresh = useRefreshPayments();
   const [name, setName] = useState(old?.name || ""),
     [categoryId, setCategory] = useState(old?.categoryId || ""),
@@ -161,7 +165,7 @@ export default function TemplateDialog({
           />
         </label>
         <div className="grid grid-cols-2 gap-3">
-          <label>
+          {multipleCurrencies || selectCurrency || currency !== "RUB" ? <label>
             {t("currency")}
             <select
               className={input}
@@ -175,7 +179,7 @@ export default function TemplateDialog({
                 <option key={c}>{c}</option>
               ))}
             </select>
-          </label>
+          </label> : <button type="button" className="text-left text-sm text-primary" onClick={() => setSelectCurrency(true)}>RUB · {w("otherCurrency")}</button>}
           <label>
             {t("amountMode")}
             <select

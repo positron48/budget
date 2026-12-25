@@ -151,12 +151,16 @@ func (x *Tenant) GetCreatedAt() *timestamppb.Timestamp {
 }
 
 type TenantMembership struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Tenant        *Tenant                `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
-	Role          TenantRole             `protobuf:"varint,2,opt,name=role,proto3,enum=budget.v1.TenantRole" json:"role,omitempty"`
-	IsDefault     bool                   `protobuf:"varint,3,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state     protoimpl.MessageState `protogen:"open.v1"`
+	Tenant    *Tenant                `protobuf:"bytes,1,opt,name=tenant,proto3" json:"tenant,omitempty"`
+	Role      TenantRole             `protobuf:"varint,2,opt,name=role,proto3,enum=budget.v1.TenantRole" json:"role,omitempty"`
+	IsDefault bool                   `protobuf:"varint,3,opt,name=is_default,json=isDefault,proto3" json:"is_default,omitempty"`
+	// Only for ListMyTenants. Absence means an older server or another RPC.
+	UsesForeignCurrency *bool `protobuf:"varint,4,opt,name=uses_foreign_currency,json=usesForeignCurrency,proto3,oneof" json:"uses_foreign_currency,omitempty"`
+	HasTransactions     *bool `protobuf:"varint,5,opt,name=has_transactions,json=hasTransactions,proto3,oneof" json:"has_transactions,omitempty"`
+	HasPayments         *bool `protobuf:"varint,6,opt,name=has_payments,json=hasPayments,proto3,oneof" json:"has_payments,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *TenantMembership) Reset() {
@@ -206,6 +210,27 @@ func (x *TenantMembership) GetRole() TenantRole {
 func (x *TenantMembership) GetIsDefault() bool {
 	if x != nil {
 		return x.IsDefault
+	}
+	return false
+}
+
+func (x *TenantMembership) GetUsesForeignCurrency() bool {
+	if x != nil && x.UsesForeignCurrency != nil {
+		return *x.UsesForeignCurrency
+	}
+	return false
+}
+
+func (x *TenantMembership) GetHasTransactions() bool {
+	if x != nil && x.HasTransactions != nil {
+		return *x.HasTransactions
+	}
+	return false
+}
+
+func (x *TenantMembership) GetHasPayments() bool {
+	if x != nil && x.HasPayments != nil {
+		return *x.HasPayments
 	}
 	return false
 }
@@ -963,12 +988,18 @@ const file_budget_v1_tenant_proto_rawDesc = "" +
 	"\x04slug\x18\x03 \x01(\tR\x04slug\x122\n" +
 	"\x15default_currency_code\x18\x04 \x01(\tR\x13defaultCurrencyCode\x129\n" +
 	"\n" +
-	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\x87\x01\n" +
+	"created_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tcreatedAt\"\xd8\x02\n" +
 	"\x10TenantMembership\x12)\n" +
 	"\x06tenant\x18\x01 \x01(\v2\x11.budget.v1.TenantR\x06tenant\x12)\n" +
 	"\x04role\x18\x02 \x01(\x0e2\x15.budget.v1.TenantRoleR\x04role\x12\x1d\n" +
 	"\n" +
-	"is_default\x18\x03 \x01(\bR\tisDefault\"q\n" +
+	"is_default\x18\x03 \x01(\bR\tisDefault\x127\n" +
+	"\x15uses_foreign_currency\x18\x04 \x01(\bH\x00R\x13usesForeignCurrency\x88\x01\x01\x12.\n" +
+	"\x10has_transactions\x18\x05 \x01(\bH\x01R\x0fhasTransactions\x88\x01\x01\x12&\n" +
+	"\fhas_payments\x18\x06 \x01(\bH\x02R\vhasPayments\x88\x01\x01B\x18\n" +
+	"\x16_uses_foreign_currencyB\x13\n" +
+	"\x11_has_transactionsB\x0f\n" +
+	"\r_has_payments\"q\n" +
 	"\x13CreateTenantRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
 	"\x04slug\x18\x02 \x01(\tR\x04slug\x122\n" +
@@ -1102,6 +1133,7 @@ func file_budget_v1_tenant_proto_init() {
 		return
 	}
 	file_budget_v1_user_proto_init()
+	file_budget_v1_tenant_proto_msgTypes[1].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

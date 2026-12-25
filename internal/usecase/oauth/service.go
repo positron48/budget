@@ -42,7 +42,7 @@ type OAuthCache interface {
 	UpdateAuthToken(ctx context.Context, authToken string, token domain.OAuthAuthToken) error
 	DeleteAuthToken(ctx context.Context, authToken string) error
 	StoreVerificationCode(ctx context.Context, authToken, code string, ttl time.Duration) error
-	GetVerificationCode(ctx context.Context, authToken string) (string, error)
+	ConsumeVerificationCode(ctx context.Context, authToken string) (string, error)
 	DeleteVerificationCode(ctx context.Context, authToken string) error
 	StoreTelegramSession(ctx context.Context, session domain.TelegramSession) error
 	GetTelegramSession(ctx context.Context, sessionID string) (domain.TelegramSession, error)
@@ -66,6 +66,7 @@ type TokenIssuer interface {
 
 // Ошибки
 var (
+	ErrWrongOwner              = errors.New("wrong account for Telegram link")
 	ErrAccountBlocked          = errors.New("account is blocked")
 	ErrRateLimitExceeded       = errors.New("rate limit exceeded")
 	ErrInvalidAuthToken        = errors.New("invalid auth token")
@@ -160,11 +161,6 @@ func (s *Service) GenerateAuthLink(ctx context.Context, email, telegramUserID, u
 		return "", "", time.Time{}, fmt.Errorf("failed to store auth token in database: %w", err)
 	}
 
-	// Сохранение кода подтверждения
-	if err := s.cache.StoreVerificationCode(ctx, authToken, verificationCode, s.config.VerificationCodeTTL); err != nil {
-		return "", "", time.Time{}, fmt.Errorf("failed to store verification code: %w", err)
-	}
-
 	// Увеличение счетчика rate limit
 	s.incrementRateLimit(ctx, telegramUserID, "generate_link")
 
@@ -178,7 +174,7 @@ func (s *Service) GenerateAuthLink(ctx context.Context, email, telegramUserID, u
 }
 
 // GetVerificationCode получает код подтверждения для авторизованного пользователя
-func (s *Service) GetVerificationCode(ctx context.Context, authToken string) (string, error) {
+func (s *Service) GetVerificationCode(ctx context.Context, authToken, actor string) (string, error) {
 	// Получение токена из кэша
 	token, err := s.cache.GetAuthToken(ctx, authToken)
 	if err != nil {
@@ -196,13 +192,17 @@ func (s *Service) GetVerificationCode(ctx context.Context, authToken string) (st
 		return "", ErrInvalidAuthToken
 	}
 
-	// Получение кода подтверждения из кэша
-	verificationCode, err := s.cache.GetVerificationCode(ctx, authToken)
-	if err != nil {
+	user, _, err := s.repo.GetUserByEmail(ctx, token.Email)
+	if err != nil || actor == "" || actor != user.ID {
+		return "", ErrWrongOwner
+	}
+	// Only the signed-in owner can activate a code. Bind the approval to the
+	// user ID too, in case the email changes before Telegram redeems it.
+	ttl := min(time.Until(token.ExpiresAt), time.Until(token.CreatedAt.Add(s.config.VerificationCodeTTL)))
+	if err := s.cache.StoreVerificationCode(ctx, authToken, actor+":"+token.VerificationCode, ttl); err != nil {
 		return "", ErrInvalidVerificationCode
 	}
-
-	return verificationCode, nil
+	return token.VerificationCode, nil
 }
 
 // VerifyAuthCode верифицирует код подтверждения
@@ -227,16 +227,11 @@ func (s *Service) VerifyAuthCode(ctx context.Context, authToken, verificationCod
 		return useauth.TokenPair{}, useauth.User{}, nil, "", ErrInvalidAuthToken
 	}
 
-	// Получение кода подтверждения из кэша
-	storedCode, err := s.cache.GetVerificationCode(ctx, authToken)
-	if err != nil {
-		s.logAuthAction(ctx, token.Email, telegramUserID, token.IPAddress, token.UserAgent, domain.ActionVerifyCode, domain.LogStatusFailed, "verification code not found", &token.ID, nil)
-		return useauth.TokenPair{}, useauth.User{}, nil, "", ErrInvalidVerificationCode
+	if telegramUserID != token.TelegramUserID {
+		return useauth.TokenPair{}, useauth.User{}, nil, "", ErrInvalidAuthToken
 	}
-
-	// Проверка кода
-	if storedCode != verificationCode {
-		s.logAuthAction(ctx, token.Email, telegramUserID, token.IPAddress, token.UserAgent, domain.ActionVerifyCode, domain.LogStatusFailed, "invalid verification code", &token.ID, nil)
+	approval, err := s.cache.ConsumeVerificationCode(ctx, authToken)
+	if err != nil || approval == "" {
 		return useauth.TokenPair{}, useauth.User{}, nil, "", ErrInvalidVerificationCode
 	}
 
@@ -250,6 +245,11 @@ func (s *Service) VerifyAuthCode(ctx context.Context, authToken, verificationCod
 	if err != nil {
 		s.logAuthAction(ctx, token.Email, telegramUserID, token.IPAddress, token.UserAgent, domain.ActionVerifyCode, domain.LogStatusFailed, "user not found", &token.ID, nil)
 		return useauth.TokenPair{}, useauth.User{}, nil, "", fmt.Errorf("user not found: %w", err)
+	}
+
+	if approval != user.ID+":"+verificationCode {
+		s.logAuthAction(ctx, token.Email, telegramUserID, token.IPAddress, token.UserAgent, domain.ActionVerifyCode, domain.LogStatusFailed, "invalid verification code", &token.ID, nil)
+		return useauth.TokenPair{}, useauth.User{}, nil, "", ErrInvalidVerificationCode
 	}
 
 	// Получаем default tenant
@@ -309,9 +309,6 @@ func (s *Service) VerifyAuthCode(ctx context.Context, authToken, verificationCod
 
 	// Обновление статуса токена
 	s.updateTokenStatus(ctx, authToken, domain.AuthStatusCompleted)
-
-	// Очистка временных данных
-	_ = s.cache.DeleteVerificationCode(ctx, authToken)
 
 	// Увеличение счетчика rate limit
 	s.incrementRateLimit(ctx, telegramUserID, "verify_code")

@@ -26,6 +26,10 @@ message TenantMembership {
   Tenant tenant = 1;
   TenantRole role = 2;
   bool is_default = 3;
+  // Only for ListMyTenants. Absence means an older server or another RPC.
+  optional bool uses_foreign_currency = 4;
+  optional bool has_transactions = 5;
+  optional bool has_payments = 6;
 }
 
 message CreateTenantRequest {

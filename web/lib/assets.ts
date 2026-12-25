@@ -44,6 +44,7 @@ export function useRefreshAssets() {
   const qc = useQueryClient();
   return async () => {
     await Promise.all([
+      qc.invalidateQueries({ queryKey: ["tenants"] }),
       qc.invalidateQueries({ queryKey: ["assets"] }),
       qc.invalidateQueries({ queryKey: ["transactions"] }),
       qc.invalidateQueries({ queryKey: ["currency-exchanges"] }),

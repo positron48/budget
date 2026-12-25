@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { categoryName } from "@/lib/transaction-categories";
+import { useLocale } from "next-intl";
 import { Button } from "@/components";
 import { CategoryKind } from "@/proto/budget/v1/common_pb";
 
@@ -13,6 +15,7 @@ interface Props {
 }
 
 export default function CategoryMapping({ missingNames, allCategories, suggestedKinds, onQuickCreate, onComplete }: Props) {
+  const locale = useLocale();
   const [map, setMap] = useState<Record<string, string>>({});
   const [creating, setCreating] = useState<string | null>(null);
   const [localCategories, setLocalCategories] = useState<any[]>(allCategories || []);
@@ -48,7 +51,7 @@ export default function CategoryMapping({ missingNames, allCategories, suggested
             >
               <option value="">— Выберите категорию —</option>
               {list.map((c: any) => (
-                <option key={c.id} value={c.id}>{c.translations?.[0]?.name || c.code}</option>
+                <option key={c.id} value={c.id}>{categoryName(c, locale)}</option>
               ))}
             </select>
             <Button

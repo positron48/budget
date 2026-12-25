@@ -19,9 +19,12 @@ const (
 )
 
 type TenantMembership struct {
-	Tenant    Tenant
-	Role      TenantRole
-	IsDefault bool
+	Tenant              Tenant
+	Role                TenantRole
+	IsDefault           bool
+	UsesForeignCurrency bool
+	HasTransactions     bool
+	HasPayments         bool
 	// Optional user info for member listings
 	UserID    string
 	UserEmail string

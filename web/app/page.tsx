@@ -3,6 +3,8 @@ import { useAmountVisibility, useMoneyFormatter } from "@/components/AmountVisib
 import CategoryIcon from "@/components/CategoryIcon";
 import { useDisplayCurrency } from "@/lib/display-currency";
 
+import GettingStarted from "@/components/GettingStarted";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
 import PaymentsOverview from "@/components/payments/PaymentsOverview";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -28,6 +30,7 @@ import { chartPalettes } from "@/lib/theme/colors";
 import { journalHref } from "@/lib/transaction-period";
 
 function DashboardInner() {
+  const { active } = useBudgetFeatures();
   const { hidden } = useAmountVisibility();
   const displayMoney = useMoneyFormatter(formatCurrency);
   const { report, transaction } = useClients();
@@ -124,6 +127,7 @@ function DashboardInner() {
 
   return (
     <div className="page-body space-y-4">
+      <GettingStarted />
       {/* Metrics */}
       {monthlyLoading ? (
         <LoadingSpinner text={tc("loading")} className="py-8" />
@@ -144,7 +148,7 @@ function DashboardInner() {
         />
       )}
 
-      <div className="overview-grid">
+      {active?.hasTransactions !== false || active?.hasPayments !== false ? <div className="overview-grid">
         <Card className="flex flex-col">
           <CardHeader>
             <div className="panel-heading">
@@ -171,8 +175,8 @@ function DashboardInner() {
           </CardContent>
         </Card>
         <PaymentsOverview key={tenant} />
-      </div>
-      <div>
+      </div> : null}
+      {active?.hasTransactions !== false && <div>
         {/* Recent transactions */}
         <Card>
           <div className="panel-heading px-4 pt-4 sm:px-5 sm:pt-5 pb-2">
@@ -250,7 +254,7 @@ function DashboardInner() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </div>}
 
       <nav aria-label={t("sections")} className="flex flex-wrap gap-2">
         {sections.map((s) => (

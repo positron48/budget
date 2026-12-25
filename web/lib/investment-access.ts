@@ -15,5 +15,5 @@ export function useInvestmentAccess(enabled=true){
   update();window.addEventListener(AUTH_CHANGED_EVENT,update);
   return ()=>window.removeEventListener(AUTH_CHANGED_EVENT,update);
  },[]);
- return useQuery({queryKey:["investment-access",tenant,auth.generation],enabled:enabled&&auth.ready&&!!tenant,retry:false,staleTime:30000,gcTime:0,refetchOnWindowFocus:false,queryFn:async()=>{await investment.listInvestmentLedgers({limit:1,offset:0});return true;}});
+ return useQuery({queryKey:["investment-access",tenant,auth.generation],enabled:enabled&&auth.ready&&!!tenant,retry:false,staleTime:30000,gcTime:0,refetchOnWindowFocus:false,queryFn:async()=>{const page = await investment.listInvestmentLedgers({limit:1,offset:0});return page.ledgers.length > 0;}});
 }

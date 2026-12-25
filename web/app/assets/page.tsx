@@ -48,9 +48,9 @@ function AssetsOverview() {
     queryFn: () => asset.getOverview({ targetCurrencyCode: target }),
   });
   const all = useQuery<{ accounts: AssetAccount[] }>({
-    queryKey: ["assets", "accounts", tenant, archived],
-    enabled: !!tenant && archived,
-    queryFn: () => asset.listAccounts({ includeArchived: archived }),
+    queryKey: ["assets", "accounts", tenant, true],
+    enabled: !!tenant && (archived || overview.data?.accounts.length === 0),
+    queryFn: () => asset.listAccounts({ includeArchived: true }),
   });
   const accounts = archived
     ? all.data?.accounts || []
@@ -159,6 +159,7 @@ function AssetsOverview() {
         </div>
       )}
       {overview.data?.accounts.some(a=>a.valuationIncomplete)&&<p role="status" className="mb-4 text-sm text-amber-700 dark:text-amber-400">{t("ledgerIncomplete")}</p>}
+      {(activeAccounts.length > 0 || !!all.data?.accounts.length) && <>
       <section className="asset-total-panel" aria-label={t("total")}>
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div>
@@ -229,7 +230,7 @@ function AssetsOverview() {
         />
       )}
       <div className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
-        {summaries.map((s) => (
+        {summaries.filter(s => s.count > 0).map((s) => (
           <button
             key={s.kind}
             type="button"
@@ -254,6 +255,7 @@ function AssetsOverview() {
           </button>
         ))}
       </div>
+      </>}
       <div className="my-4 flex flex-wrap items-center justify-between gap-3">
         <div className="segment asset-tabs">
           <button
@@ -271,7 +273,7 @@ function AssetsOverview() {
             {t("archive")}
           </button>
         </div>
-        <div className="flex flex-wrap gap-2">
+        {accounts.length > 0 && <div className="flex flex-wrap gap-2">
           <select
             className="input !w-auto"
             aria-label={t("kind")}
@@ -298,7 +300,7 @@ function AssetsOverview() {
               ))}
             </select>
           )}
-        </div>
+        </div>}
       </div>
       {loading ? (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
@@ -352,10 +354,10 @@ function AssetsOverview() {
           )}
         </div>
       )}
-      <details className="mt-5 rounded-xl border border-border p-4" onToggle={e => setDefaultsOpen(e.currentTarget.open)}>
+      {activeAccounts.some(a => !["property", "investment"].includes(a.kind)) && <details className="mt-5 rounded-xl border border-border p-4" onToggle={e => setDefaultsOpen(e.currentTarget.open)}>
         <summary className="cursor-pointer font-medium">{t("personalDefaultAccounts")}</summary>
         {defaultsOpen && <DefaultTransactionAccounts />}
-      </details>
+      </details>}
       <AssetDialogs
         key={
           action ? `${action.mode}-${action.account?.id || "new"}` : "closed"

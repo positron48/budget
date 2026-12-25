@@ -341,3 +341,24 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
   .journal-entry[data-editing=false] td:last-child { grid-area:1/3; }
   .journal-entry .money { white-space:normal; }
 }
+
+.start-guide, .first-step {
+  border-radius: 14px;
+  padding: clamp(18px, 2vw, 28px);
+  border: 1px solid hsl(var(--border));
+  background: linear-gradient(125deg, hsl(var(--selected) / .55), transparent 55%), hsl(var(--card));
+}
+.start-guide h2, .first-step h2 { font-size: 21px; font-weight: 650; line-height: 1.2; }
+.start-guide ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; margin-top: 24px; }
+.start-guide li { display: flex; flex-direction: column; align-items: flex-start; }
+.start-guide li > svg { color: hsl(var(--primary)); margin-bottom: 12px; }
+.start-guide h3 { font-weight: 600; font-size: 16px; }
+.first-step p, .start-guide p { color: hsl(var(--muted-foreground)); line-height: 1.55; margin: 6px 0 0; max-width: 68ch; }
+.start-guide li :is(button,a) { display: inline-flex; gap: 5px; align-items: center; color: hsl(var(--primary)); margin-top: auto; padding-top: 16px; font-weight: 600; }
+.start-guide li :is(button,a):hover { text-decoration: underline; }
+@media (max-width: 770px) {
+  .start-guide ol { grid-template-columns: 1fr; gap: 18px; margin-top: 18px; }
+  .start-guide li { position: relative; padding-left: 32px; }
+  .start-guide li > svg { position: absolute; left: 0; top: 2px; width: 20px; height: 20px; }
+  .start-guide li :is(button,a) { padding-top: 8px; }
+}

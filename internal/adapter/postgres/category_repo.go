@@ -82,13 +82,13 @@ func (r *CategoryRepo) Get(ctx context.Context, id string) (domain.Category, err
 }
 
 func (r *CategoryRepo) List(ctx context.Context, tenantID string, kind domain.CategoryKind, includeInactive bool) ([]domain.Category, error) {
-	query := `SELECT id, tenant_id, kind, code, parent_id, is_active, created_at FROM categories WHERE tenant_id=$1 AND kind=$2`
-	args := []any{tenantID, string(kind)}
-	if !includeInactive {
-		query += ` AND is_active=true`
-	}
-	query += ` ORDER BY code`
-	rows, err := r.pool.DB.Query(ctx, query, args...)
+	// Keep categories without translations and load all names in one query.
+	rows, err := r.pool.query(ctx).Query(ctx, `
+		SELECT c.id, c.tenant_id, c.kind, c.code, c.parent_id, c.is_active, c.created_at,
+		       COALESCE(i.locale, ''), COALESCE(i.name, ''), COALESCE(i.description, '')
+		FROM categories c LEFT JOIN category_i18n i ON i.category_id=c.id
+		WHERE c.tenant_id=$1 AND c.kind=$2 AND ($3 OR c.is_active)
+		ORDER BY c.code, i.locale`, tenantID, string(kind), includeInactive)
 	if err != nil {
 		return nil, err
 	}
@@ -96,10 +96,17 @@ func (r *CategoryRepo) List(ctx context.Context, tenantID string, kind domain.Ca
 	var out []domain.Category
 	for rows.Next() {
 		var c domain.Category
-		if err := rows.Scan(&c.ID, &c.TenantID, &c.Kind, &c.Code, &c.ParentID, &c.IsActive, &c.CreatedAt); err != nil {
+		var tr domain.CategoryTranslation
+		if err := rows.Scan(&c.ID, &c.TenantID, &c.Kind, &c.Code, &c.ParentID, &c.IsActive, &c.CreatedAt, &tr.Locale, &tr.Name, &tr.Description); err != nil {
 			return nil, err
 		}
-		out = append(out, c)
+		if len(out) == 0 || out[len(out)-1].ID != c.ID {
+			out = append(out, c)
+		}
+		if tr.Locale != "" {
+			last := &out[len(out)-1]
+			last.Translations = append(last.Translations, tr)
+		}
 	}
 	return out, rows.Err()
 }

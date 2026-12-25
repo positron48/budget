@@ -1,5 +1,6 @@
 "use client";
 
+import { TelegramHelp } from "@/components/GettingStarted";
 import { ClientsProvider, useClients } from "@/app/providers";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
@@ -91,6 +92,7 @@ function ProfileSettingsInner() {
   return (
     <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-4">
+        <TelegramHelp />
         <div>
           <p className="text-sm text-muted-foreground">{t("description")}</p>
         </div>

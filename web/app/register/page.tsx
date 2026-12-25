@@ -11,7 +11,6 @@ export default function RegisterPage() {
   const t = useTranslations("auth.register");
   const tc = useTranslations("auth");
   const [tenantName, setTenantName] = useState("");
-  const [locale, setLocale] = useState("ru");
   const [error, setError] = useState("");
 
   return (
@@ -34,30 +33,17 @@ export default function RegisterPage() {
               </div>
             )}
 
-            <div className="space-y-2">
-              <label htmlFor="locale" className="text-sm font-medium text-foreground">
-                {t("locale")}
-              </label>
-              <select id="locale" className="input" value={locale} onChange={(e) => setLocale(e.target.value)}>
-                <option value="en">English</option>
-                <option value="ru">Русский</option>
-              </select>
-            </div>
-
-            <Input
-              label={t("tenantName")}
-              placeholder={t("tenantNamePlaceholder")}
-              autoComplete="organization"
-              value={tenantName}
-              onChange={(e) => setTenantName(e.target.value)}
-            />
-            <p className="text-xs text-muted-foreground">{t("tenantNameOptional")}</p>
-
-            <GoogleAuthButton
-              locale={locale}
-              tenantName={tenantName}
-              onError={setError}
-            />
+            <details>
+              <summary className="cursor-pointer text-sm text-muted-foreground">{t("tenantNameOptional")}</summary>
+              <Input
+                label={t("tenantName")}
+                placeholder={t("tenantNamePlaceholder")}
+                autoComplete="organization"
+                value={tenantName}
+                onChange={(e) => setTenantName(e.target.value)}
+              />
+            </details>
+            <GoogleAuthButton tenantName={tenantName} onError={setError} />
           </div>
         </div>
 

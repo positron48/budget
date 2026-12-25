@@ -34,7 +34,9 @@ func (s *TenantServer) ListMyTenants(ctx context.Context, _ *budgetv1.ListMyTena
 	}
 	out := make([]*budgetv1.TenantMembership, 0, len(ms))
 	for _, m := range ms {
-		out = append(out, &budgetv1.TenantMembership{Tenant: &budgetv1.Tenant{Id: m.Tenant.ID, Name: m.Tenant.Name, Slug: m.Tenant.Slug, DefaultCurrencyCode: m.Tenant.DefaultCurrencyCode}, Role: mapRole(string(m.Role)), IsDefault: m.IsDefault})
+		out = append(out, &budgetv1.TenantMembership{Tenant: &budgetv1.Tenant{Id: m.Tenant.ID, Name: m.Tenant.Name, Slug: m.Tenant.Slug, DefaultCurrencyCode: m.Tenant.DefaultCurrencyCode}, Role: mapRole(string(m.Role)), IsDefault: m.IsDefault,
+			UsesForeignCurrency: &m.UsesForeignCurrency, HasTransactions: &m.HasTransactions, HasPayments: &m.HasPayments,
+		})
 	}
 	return &budgetv1.ListMyTenantsResponse{Memberships: out}, nil
 }

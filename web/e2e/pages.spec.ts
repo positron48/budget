@@ -395,7 +395,8 @@ for (const locale of ["en", "ru"]) {
       }
       if (route.startsWith("/assets")) await expect(page.getByText("Smoke account", { exact: true })).toBeVisible();
       if (route === "/assets") {
-        const summary = page.locator(".asset-summary").nth(1).locator(".tabular-nums");
+        await expect(page.locator(".asset-summary")).toHaveCount(1);
+        const summary = page.locator(".asset-summary:has(.asset-kind-bank) .tabular-nums");
         const rounded = new Intl.NumberFormat(locale, { style: "currency", currency: "RUB", maximumFractionDigits: 0, minimumFractionDigits: 0 }).format(1129320);
         await expect(summary).toHaveText(rounded);
         await expect(summary).toHaveAttribute("title", new Intl.NumberFormat(locale, { style: "currency", currency: "RUB" }).format(1129319.88));

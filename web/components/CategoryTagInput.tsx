@@ -1,3 +1,4 @@
+import { categoryName } from "@/lib/transaction-categories";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
@@ -74,16 +75,7 @@ export default function CategoryTagInput({
     };
   }, []);
 
-  const getCategoryName = (cat: Category) => {
-    if (cat.translations) {
-      const translation = cat.translations.find(item => item.locale === locale);
-      if (translation) return translation.name;
-      const enTranslation = cat.translations.find(t => t.locale === 'en');
-      if (enTranslation) return enTranslation.name;
-      if (cat.translations.length > 0) return cat.translations[0].name;
-    }
-    return cat.code;
-  };
+  const getCategoryName = (cat: Category) => categoryName(cat, locale);
 
   const filteredCategories = categories.filter(cat =>
     !selectedIds.includes(cat.id) && (
@@ -203,11 +195,6 @@ export default function CategoryTagInput({
                     <div className="text-sm font-medium text-foreground">
                       <span className="flex items-center gap-1.5 truncate"><CategoryIcon name={getCategoryName(cat)} size={14}/>{getCategoryName(cat)}</span>
                     </div>
-                    {cat.code !== getCategoryName(cat) && (
-                      <div className="text-xs text-muted-foreground">
-                        {cat.code}
-                      </div>
-                    )}
                   </div>
                   <Icon name="plus" size={14} className="text-muted-foreground" />
                 </div>

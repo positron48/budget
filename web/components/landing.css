@@ -1,0 +1,78 @@
+.landing-header .app-bar, .tour { max-width: 1380px; margin: auto; padding-inline: clamp(18px, 5vw, 72px); }
+.landing-header .app-bar { min-height: 84px; }
+.landing-header .brand { font-size: 26px; }
+.landing-login { padding: 9px 22px; border: 1px solid hsl(var(--foreground)/.27); border-radius: 24px; font-weight: 550; margin-left: 10px; }
+.tour { --green: hsl(var(--primary)); }
+.dark .tour { --green: hsl(var(--lime)); }
+.tour-hero { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); align-items: center; gap: 4.5%; padding: clamp(58px, 7vw, 110px) 0; }
+.tour-tag { display: flex; align-items: center; gap: 10px; font-weight: 550; color: hsl(var(--muted-foreground)); }
+.tour-tag::before { content: ""; height: 8px; width: 8px; border-radius: 8px; background: var(--green); box-shadow: 0 0 0 5px hsl(var(--lime)/.12); margin-left: 4px; }
+.tour h1 { font-size: clamp(48px, 5.85vw, 84px); line-height: 1.01; letter-spacing: -.07em; font-weight: 630; margin: 24px 0; }
+.tour h1 span { color: var(--green); display: block; }
+.tour-copy p, .tour-benefits > p, .tour-telegram > div:first-child p { color: hsl(var(--muted-foreground)); line-height: 1.56; font-size: clamp(16px, 1.33vw, 20px); max-width: 41ch; text-wrap: pretty; }
+.tour-actions, .tour-cta, .tour-actions button, .tour-telegram a, .tour footer { display: flex; align-items: center; gap: 9px; }
+.tour-actions { margin-top: 32px; flex-wrap: wrap; gap: 12px 20px; }
+.tour-cta, .tour-actions button { min-height: 50px; font-weight: 600; font-size: 15px; }
+.tour-cta { padding: 0 22px; background: hsl(var(--lime)); border-radius: 28px; color: #19250d; justify-content: center; }
+.tour-cta:hover { background: #d3ffa0; }
+.tour-actions button:hover, .tour-telegram a:hover, .landing-login:hover { color: hsl(var(--primary)); }
+.tour-actions small { font-size: 12px; color: hsl(var(--muted-foreground)); }
+.tour-gallery { text-align: center; position: relative; }
+.tour-gallery::before { content: ""; position: absolute; inset: -10% -5%; pointer-events: none; background: radial-gradient(ellipse at 63% 45%, hsl(var(--lime)/.17), transparent 68%); }
+.tour-screen { position: relative; width: 100%; padding: 6px; border-radius: 17px; background: hsl(var(--foreground)/.05); border: 1px solid hsl(var(--foreground)/.14); box-shadow: 0 20px 60px -22px #090e2045; }
+.tour-screen img { border-radius: 11px; width: 100%; height: auto; aspect-ratio: 1360/876; }
+.tour-screen span { position: absolute; bottom: 14px; right: 14px; background: #11151cd9; color: white; border-radius: 9px; padding: 9px; }
+.tour-screen:hover span { color: hsl(var(--lime)); }
+.tour-tabs { position: relative; display: flex; flex-wrap: wrap; justify-content: center; align-items: center; margin: 20px 0 9px; gap: 4px; }
+.tour-tabs button { font-size: 13px; font-weight: 550; padding: 8px 13px; border-radius: 20px; }
+.tour-tabs [aria-pressed=true] { color: hsl(var(--primary)); background: hsl(var(--selected)); }
+.tour-tabs button:hover { color: hsl(var(--primary)); }
+.tour-gallery p { color: hsl(var(--muted-foreground)); font-size: 13px; }
+.tour-benefits { border-top: 1px solid hsl(var(--border)); padding-block: clamp(44px, 6vw, 85px); }
+.tour h2 { font-size: clamp(30px, 3.45vw, 54px); font-weight: 600; line-height: 1.1; letter-spacing: -.052em; margin-bottom: 14px; text-wrap: balance; }
+.tour-benefits > p { max-width: 68ch; }
+.tour-benefits > div { display: grid; grid-template-columns: repeat(3, 1fr); gap: 44px 6%; margin-top: 48px; }
+.tour-benefits article svg { color: var(--green); }
+.tour-benefits h3 { font-size: 20px; margin: 15px 0 5px; letter-spacing: -.028em; font-weight: 600; }
+.tour-benefits article p { color: hsl(var(--muted-foreground)); font-size: 15px; line-height: 1.6; }
+.tour-telegram { display: grid; grid-template-columns: 1.3fr 1fr; gap: 10%; align-items: center; padding: clamp(26px, 5vw, 72px); background: hsl(var(--card)); border: 1px solid hsl(var(--border)); border-radius: 26px; }
+.tour-telegram a { margin-top: 20px; color: hsl(var(--primary)); font-weight: 600; width: fit-content; }
+.tour-chat { display: grid; gap: 16px; }
+.tour-chat p { padding: 16px 21px; font-size: 18px; border-radius: 20px 20px 20px 3px; background: hsl(var(--secondary)); justify-self: start; }
+.tour-chat p:first-child { background: hsl(var(--lime)); color: #19250d; border-radius: 20px 20px 3px 20px; justify-self: end; }
+.tour footer { padding-block: 48px; justify-content: space-between; font-size: 21px; letter-spacing: -.04em; }
+.tour footer a { letter-spacing: normal; }
+.tour-dialog { position: fixed; inset: 0; margin: auto; width: min(96vw, 1360px); max-height: 96dvh; padding: 0; background: transparent; color: white; }
+.tour-dialog::backdrop { background: #080a10de; }
+body:has(.tour-dialog[open]) { overflow: hidden; }
+.tour-dialog > button { display: grid; place-items: center; width: 40px; height: 40px; margin: 0 0 6px auto; border-radius: 50%; background: #30343c; }
+.tour-dialog > div { overflow: auto; }
+.tour-dialog img, .tour-dialog video { width: 100%; max-height: calc(96dvh - 50px); object-fit: contain; border-radius: 10px; }
+@media (max-width: 950px) {
+  .tour-hero { grid-template-columns: 1fr; gap: 32px; padding-block: 42px; }
+  .tour h1 { font-size: clamp(50px, 9.5vw, 78px); }
+  .tour-copy p { max-width: 51ch; }
+  .tour-benefits > div { grid-template-columns: repeat(2, 1fr); }
+  .tour-telegram { gap: 5%; }
+}
+@media (max-width: 610px) {
+  .landing-header .app-bar { min-height: 62px; }
+  .landing-header .brand { font-size: 20px; }
+  .landing-header .brand svg { width: 23px; }
+  .landing-header .bar-tools [role=group] { display: none; }
+  .landing-login { padding: 7px 14px; margin-left: 5px; }
+  .tour h1 { margin: 18px 0; }
+  .tour-actions { margin-top: 24px; gap: 4px; justify-content: center; }
+  .tour-actions a { width: 100%; }
+  .tour-hero { gap: 16px; padding-top: 32px; }
+  .tour-benefits > div, .tour-telegram { grid-template-columns: 1fr; gap: 27px; }
+  .tour-benefits article { padding-left: 36px; position: relative; }
+  .tour-benefits article svg { position: absolute; left: 0; top: 3px; }
+  .tour-benefits h3 { margin-top: 0; font-size: 18px; }
+  .tour-tabs { gap: 0; }
+  .tour-tabs button { padding: 7px 6px; font-size: 12px; }
+  .tour-gallery p { min-height: 38px; }
+  .tour-dialog img { min-width: 890px; max-height: none; }
+  .tour-dialog > div { max-height: calc(96dvh - 54px); }
+  .tour footer a { padding-inline: 14px; font-size: 14px; }
+}

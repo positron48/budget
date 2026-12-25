@@ -2,6 +2,7 @@
 import type { Transport } from "@connectrpc/connect";
 import { createClient } from "@connectrpc/connect";
 
+import { OAuthService } from "../../proto/budget/v1/oauth_pb";
 import { AuthService } from "../../proto/budget/v1/auth_pb";
 import { UserService } from "../../proto/budget/v1/user_pb";
 import { TenantService } from "../../proto/budget/v1/tenant_pb";
@@ -26,6 +27,7 @@ export function createClients(transport: Transport) {
     investment: createClient(InvestmentService as any, transport),
     investmentImport: createClient(InvestmentImportService as any, transport),
     asset: createClient(AssetService as any, transport),
+    oauth: createClient(OAuthService, transport),
     auth: createClient(AuthService as any, transport),
     user: createClient(UserService as any, transport),
     tenant: createClient(TenantService as any, transport),

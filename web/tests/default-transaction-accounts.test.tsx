@@ -10,7 +10,7 @@ import en from "@/i18n/en.json";
 vi.unmock("react-hook-form");
 vi.unmock("next-intl");
 vi.mock("@/lib/auth/store", () => ({
-  authStore: {getTenant: () => "budget", getActor: () => "member"},
+  authStore: {getAccess: () => "token", getTenant: () => "budget", getActor: () => "member"},
   AUTH_CHANGED_EVENT: "auth", TENANT_CHANGED_EVENT: "tenant",
 }));
 
@@ -32,7 +32,7 @@ function mount(child: React.ReactNode) {
     {currencyCode:"EUR",accountId:"cash",name:"Wallet",isDefault:false},
     {currencyCode:"USD",accountId:"bakai",name:"Bakai",isDefault:true},
   ]});
-  clients.category.listCategories.mockResolvedValue({categories:[]});
+  clients.category.listCategories.mockResolvedValue({categories:[{id:"food",code:"food"}]});
   return render(<NextIntlClientProvider locale="en" messages={en}>
     <QueryClientProvider client={new QueryClient()}>{child}</QueryClientProvider>
   </NextIntlClientProvider>);

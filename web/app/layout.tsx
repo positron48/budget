@@ -2,7 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "@fontsource-variable/onest";
 import "./globals.css";
 import { AmountVisibility } from "@/components/AmountVisibility";
-import Protected from "@/components/Protected";
+import { AppEntry } from "@/components/Protected";
+import { BudgetFeatures } from "@/components/BudgetFeatures";
 import HeaderNav from "@/components/HeaderNav";
 import { ClientsProvider } from "./providers";
 import { ToastProvider } from "@/components/Toast";
@@ -14,8 +15,8 @@ const titles: Record<string, string> = {
   ru: "Budget Manager — Управление личными финансами",
 };
 const descriptions: Record<string, string> = {
-  en: "Modern personal finance management application with multi-tenant support, transaction tracking, and detailed reporting.",
-  ru: "Современное приложение для управления личными финансами: мультиаккаунты, учёт транзакций и подробные отчёты.",
+  en: "Track spending, plan recurring bills and see where your money goes. Use Budget on the web or log purchases in Telegram.",
+  ru: "Записывайте расходы, планируйте платежи и смотрите, куда уходят деньги. Ведите Budget в браузере или добавляйте покупки в Telegram.",
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -48,12 +49,14 @@ export default async function RootLayout({ children }: { children: React.ReactNo
           <AmountVisibility initialHidden={cookieStore.get("budget_hide_amounts")?.value === "1"}>
             <ClientsProvider>
               <ToastProvider>
-                <div className="app-shell">
-                  <HeaderNav investmentsEnabled={process.env.INVESTMENTS_ENABLED === "true"} />
-                  <main className="app-content">
-                    <Protected>{children}</Protected>
-                  </main>
-                </div>
+                <BudgetFeatures investmentsEnabled={process.env.INVESTMENTS_ENABLED === "true"}>
+                  <div className="app-shell">
+                    <HeaderNav />
+                    <main className="app-content">
+                      <AppEntry>{children}</AppEntry>
+                    </main>
+                  </div>
+                </BudgetFeatures>
               </ToastProvider>
             </ClientsProvider>
           </AmountVisibility>

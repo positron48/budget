@@ -1,4 +1,5 @@
 "use client";
+import { FirstStep } from "./GettingStarted";
 import { amountMask, useAmountVisibility } from "@/components/AmountVisibility";
 import {useDisplayCurrency} from "@/lib/display-currency";
 
@@ -185,6 +186,7 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
     try {
       if (dialog === "account") {
         await api.createInvestmentLedger({name: newAccount.name, broker: newAccount.broker, accountType: newAccount.type, defaultCurrency: currency, requestKey: writeKey.current});
+        void qc.invalidateQueries({queryKey: ["investment-access", tenantId]});
       } else {
         const signature = JSON.stringify([editing?.id, draft]);
         if (pendingWrite.current) {
@@ -225,6 +227,11 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
   const error = ledgers.error || data.error || roles.error || groups.error;
   return <div className="min-h-screen bg-[hsl(var(--background))] text-[hsl(var(--foreground))]">
     <div className="page-body grid gap-4">
+      {ledgers.isSuccess && !ledgers.data.length && !error && !analyticsOnly && !accountScope.explicit ? (
+        <FirstStep section="portfolio">
+          {canWrite && <button className="btn btn-primary btn-md" onClick={() => {setWriteError(""); writeKey.current = crypto.randomUUID(); setDialog("account");}}><Plus size={16}/>{tr("Добавить счёт", "Add account")}</button>}
+        </FirstStep>
+      ) : <>
       <aside className="card portfolio-scope"><div className="flex items-center gap-2 text-lg font-semibold"><Wallet size={20} className="text-emerald-600"/>{tr("Мои портфели", "My portfolios")}</div>
         <div className="flex min-w-0 gap-2 overflow-x-auto"><button onClick={() => setAccount("")} className={`whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${!accountScope.explicit ? "bg-[hsl(var(--selected))] font-semibold text-primary" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}>{tr("Все счета", "All accounts")}</button>{visiblePortfolioAccounts(params,ledgers.data||[]).map(l => <button key={l.id} onClick={() => setAccount(l.id)} className={`flex items-center justify-between gap-3 whitespace-nowrap rounded-md px-3 py-2 text-left text-sm ${accountScope.ids.length===1&&account === l.id ? "bg-[hsl(var(--selected))] font-semibold text-primary" : "hover:bg-slate-100 dark:hover:bg-slate-800"}`}><span>{l.name}</span>{l.accountType === "iis" && <span className="text-[10px] text-slate-400">{tr("ИИС", "IIS")}</span>}</button>)}</div>
         <PortfolioAccountSelection tenantId={tenantId} accounts={ledgers.data||[]} ru={ru} canSave={!readOnly&&!!roles.data?.memberships.some(m=>m.tenant?.id===tenantId&&[1,2,3].includes(m.role))}/>
@@ -261,6 +268,7 @@ function Tracker({tenantId,analyticsOnly=false}: {tenantId: string;analyticsOnly
           </> : <section className={panel + " overflow-hidden"}><div className="overflow-x-auto"><table className="w-full whitespace-nowrap text-left text-sm"><thead className="bg-slate-50 text-xs text-slate-400 dark:bg-slate-900"><tr>{[tr("Дата", "Date"), tr("Бумага", "Security"), tr("Операция", "Operation"), tr("Счёт", "Account"), tr("Количество", "Quantity"), tr("Сумма", "Amount"), ""].map((x, i) => <th className="px-5 py-4 font-medium" key={i}>{x}</th>)}</tr></thead><tbody className="divide-y divide-slate-100 dark:divide-slate-800">{pageOperations.map(op => <tr key={op.id}><td className="px-5 py-4 text-slate-500">{op.occurredAt && new Date(Number(op.occurredAt.seconds) * 1000).toLocaleDateString(locale, {timeZone: "Europe/Moscow"})}</td><td className="px-5 py-4 font-medium"><Link className="text-sky-600 hover:underline dark:text-sky-400" href={instrumentHref(op.instrumentKey,params.toString())}>{name(op.instrumentKey)}</Link></td><td className={"px-5 py-4 "+(op.kind==="buy"?"text-emerald-600 dark:text-emerald-400":op.kind==="sell"?"text-rose-600 dark:text-rose-400":"")}>{kind(op.kind)}</td><td className="px-5 py-4 text-slate-500">{ledgers.data?.find(l => l.id === op.ledgerId)?.name}</td><td className="px-5 py-4 tabular-nums">{["buy", "sell"].includes(op.kind) ? hideAmounts ? amountMask : (op.kind==="buy"?"+":"−")+op.quantity : "—"}</td><td className="px-5 py-4 tabular-nums">{money(decimal(op.amount), op.currency)}</td><td className="px-5 py-4">{canWrite && trackerKinds.has(op.kind) && <button className="text-xs text-emerald-700 dark:text-emerald-400" onClick={() => openOperation(op)}>{tr("Изменить", "Edit")}</button>}</td></tr>)}</tbody></table></div><div className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 px-5 py-4 text-sm dark:border-slate-700"><span>{visibleOperations.length ? `${(operationPage-1)*pageSize+1}–${Math.min(operationPage*pageSize,visibleOperations.length)} / ${visibleOperations.length}` : "0"}</span><div className="flex items-center gap-3"><select className={secondary} aria-label={tr("Операций на странице","Operations per page")} value={pageSize} onChange={e=>update({page_size:e.target.value,page:""})}>{[25,50,100].map(n=><option key={n} value={n}>{n}</option>)}</select><button className={secondary} disabled={operationPage<=1} onClick={()=>update({page:String(operationPage-1)})}>{tr("Назад","Previous")}</button><span>{operationPage} / {pageCount}</span><button className={secondary} disabled={operationPage>=pageCount} onClick={()=>update({page:String(operationPage+1)})}>{tr("Далее","Next")}</button></div></div>{!visibleOperations.length && <p className="p-8 text-center text-sm text-slate-400">{tr("Операций пока нет", "No operations yet")}</p>}</section>}
         </>}
       </div>
+      </>}
     </div>
     <Modal open={!!dialog} title={dialog === "account" ? tr("Новый счёт", "New account") : editing ? tr("Изменить операцию", "Edit operation") : tr("Новая операция", "New operation")} onClose={() => {if (!busy) setDialog(null);}}><form className="space-y-4" onSubmit={e => {e.preventDefault(); void save();}}><fieldset disabled={busy} className="space-y-4">
       {dialog === "account" ? <><label className="block text-sm">{tr("Название", "Name")}<input className={input} required maxLength={200} value={newAccount.name} onChange={e => setNewAccount({...newAccount, name: e.target.value})}/></label><label className="block text-sm">{tr("Брокер", "Broker")}<input className={input} maxLength={200} value={newAccount.broker} onChange={e => setNewAccount({...newAccount, broker: e.target.value})}/></label><label className="block text-sm">{tr("Тип счёта", "Account type")}<select className={input} value={newAccount.type} onChange={e => setNewAccount({...newAccount, type: e.target.value})}><option value="regular">{tr("Обычный", "Regular")}</option><option value="iis">{tr("ИИС", "IIS")}</option></select></label></> : <>

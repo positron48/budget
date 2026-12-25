@@ -1,4 +1,7 @@
 "use client";
+import { FirstStep } from "@/components/GettingStarted";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
+
 import { Suspense, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
@@ -22,6 +25,7 @@ import PaymentRows from "@/components/payments/PaymentRows";
 import PaymentDialogs from "@/components/payments/PaymentDialogs";
 import TemplateDialog from "@/components/payments/TemplateDialog";
 function Payments() {
+  const empty = useBudgetFeatures().active?.hasPayments === false;
   const params = useSearchParams(),
     t = useTranslations("payments"),
     { recurringPayment: api } = useClients(),
@@ -90,6 +94,7 @@ function Payments() {
           {t("newTemplate")}
         </Button>
       </div>
+      {empty ? <FirstStep section="payments" /> : <>
       <nav
         aria-label={t("title")}
         className="segment payment-tabs"
@@ -258,6 +263,7 @@ function Payments() {
           ))}
         </div>
       )}
+      </>}
       {error && <p role="alert">{error}</p>}
       {archive && (
         <div className="rounded border border-border p-4 space-y-3">

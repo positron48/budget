@@ -1,6 +1,7 @@
 "use client";
 
-import { useInvestmentAccess } from "@/lib/investment-access";
+import { useSession } from "@/lib/session";
+import { useBudgetFeatures } from "./BudgetFeatures";
 import { useAmountVisibility } from "./AmountVisibility";
 import DisplayCurrencySelect from "@/components/DisplayCurrencySelect";
 import {
@@ -21,17 +22,17 @@ import {
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
-import { authStore, AUTH_CHANGED_EVENT, TENANT_CHANGED_EVENT } from "@/lib/auth/store";
+import { authStore } from "@/lib/auth/store";
 import { useLocale, useTranslations } from "next-intl";
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Icon, Button, ThemeToggle } from "@/components";
-import { useClients } from "@/app/providers";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 
 const CreateTransactionDialog = dynamic(() => import("./CreateTransactionDialog"));
 
-export default function HeaderNav({ investmentsEnabled = false }: { investmentsEnabled?: boolean }) {
-  const investmentAccess = useInvestmentAccess(investmentsEnabled);
+export default function HeaderNav() {
+  const { active, memberships, canInvest, hasPortfolio, multipleCurrencies } = useBudgetFeatures();
+  const w = useTranslations("welcome");
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -47,26 +48,9 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
   const [mounted, setMounted] = useState<boolean>(false);
   const navigationRef = useRef<HTMLElement | null>(null);
   const accountRef = useRef<HTMLDivElement | null>(null);
-  const { tenant } = useClients();
   const qc = useQueryClient();
-  const [isAuthorized, setIsAuthorized] = useState<boolean>(Boolean(authStore.getAccess()));
-  const [currentTenantId, setCurrentTenantId] = useState<string | undefined>(authStore.getTenant());
-
-  useEffect(() => {
-    const onAuth = () => setIsAuthorized(Boolean(authStore.getAccess()));
-    const onTenant = () => setCurrentTenantId(authStore.getTenant());
-    if (typeof window !== "undefined") {
-      window.addEventListener(AUTH_CHANGED_EVENT, onAuth);
-      window.addEventListener(TENANT_CHANGED_EVENT, onTenant);
-    }
-    setMounted(true);
-    return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener(AUTH_CHANGED_EVENT, onAuth);
-        window.removeEventListener(TENANT_CHANGED_EVENT, onTenant);
-      }
-    };
-  }, []);
+  const { authorized: isAuthorized, tenant: currentTenantId } = useSession();
+  useEffect(() => setMounted(true), []);
 
   useEffect(() => {
     const wide = window.matchMedia("(min-width: 960px)");
@@ -138,6 +122,11 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
       // Ignore locale change errors
     }
 
+    if ((pathname === "/oauth/auth" || pathname === "/register") && searchParams.has("lang")) {
+      const params = new URLSearchParams(searchParams);
+      params.set("lang", loc);
+      router.replace(pathname + "?" + params.toString() + window.location.hash);
+    }
     // Re-render server components (layout reloads messages) without a full reload.
     router.refresh();
   };
@@ -184,7 +173,7 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
     ["/currency-exchanges", t("currencyExchanges"), Repeat],
     ["/fx", t("fx"), Banknote],
   ] as const;
-  const links = (items: typeof budget | typeof capital) =>
+  const links = (items: ReadonlyArray<(typeof budget)[number] | (typeof capital)[number]>) =>
     items.map(([path, label, Symbol]) => (
       <Link
         key={path}
@@ -197,28 +186,14 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
       </Link>
     ));
 
-  // Load user memberships to show active account name and allow switching
-  const { data: tenantsData } = useQuery({
-    queryKey: ["tenants", isAuthorized],
-    enabled: isAuthorized,
-    queryFn: async () => (await tenant.listMyTenants({} as any)) as any,
-    retry: false,
-    refetchOnWindowFocus: false,
-  });
-  const memberships = useMemo(() => (tenantsData?.memberships ?? []) as any[], [tenantsData?.memberships]);
-  const activeMembership = useMemo(
-    () => memberships.find((m) => m?.tenant?.id === currentTenantId) || memberships[0],
-    [memberships, currentTenantId],
-  );
-  const activeTenantName = activeMembership?.tenant?.name as string | undefined;
-
-  const publicPage = pathname === "/login" || pathname === "/register" || pathname === "/oauth/auth";
-  const title =
+  const activeTenantName = active?.tenant?.name || memberships[0]?.tenant?.name;
+  const landing = pathname === "/" && !isAuthorized;
+  const publicPage = landing || ["/login", "/register", "/oauth/auth"].includes(pathname);
+  const title = publicPage ? undefined : (
     [...budget, ...capital].find(([path]) => path === pathname)?.[1] ??
     { "/account": t("tenants"), "/settings/profile": t("profile") }[pathname] ??
-    (["/investments", "/investments/analytics"].includes(pathname) && investmentAccess.isSuccess
-      ? t("investments")
-      : undefined);
+    (["/investments", "/investments/analytics"].includes(pathname) && canInvest ? t("investments") : undefined)
+  );
   const brand = (
     <Link href="/" className="brand" aria-label="Budget" onClick={() => setIsMenuOpen(false)}>
       <svg viewBox="0 0 35 33" width="30" height="30" aria-hidden="true">
@@ -244,7 +219,7 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
   ));
 
   return (
-    <header className={publicPage ? "app-header public-header" : "app-header"}>
+    <header className={landing ? "app-header public-header landing-header" : publicPage ? "app-header public-header" : "app-header"}>
       <div className="app-bar">
         {publicPage ? (
           brand
@@ -279,7 +254,7 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
                 className={`grid size-8 shrink-0 place-items-center rounded-md hover:bg-secondary ${hidden ? "bg-secondary text-primary" : "text-muted-foreground"}`}>
                 {hidden ? <EyeOff size={17} /> : <Eye size={17} />}
               </button>
-              <DisplayCurrencySelect />
+              {(multipleCurrencies || isActive("/fx") || isActive("/currency-exchanges") || (hasPortfolio && isActive("/investments"))) && <DisplayCurrencySelect />}
             </>
           )}
           <div className="segment">
@@ -290,6 +265,7 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
             ))}
           </div>
           <ThemeToggle />
+          {landing && <Link href="/login" className="landing-login">{w("login")}</Link>}
           {mounted && isAuthorized && !publicPage && (
             <div className="relative" ref={accountRef}>
               <button
@@ -316,7 +292,6 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
                           if (!m?.tenant?.id) return;
                           setIsAccountOpen(false);
                           authStore.set({ tenantId: m.tenant.id });
-                          setCurrentTenantId(m.tenant.id);
                           // Refetch all data for the newly selected tenant without a full reload.
                           qc.invalidateQueries();
                           router.refresh();
@@ -395,9 +370,15 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
               <h2>{t("budget")}</h2>
               {links(budget)}
               <h2>{t("capital")}</h2>
-              {links(capital)}
-              {investmentsEnabled &&
-                investmentAccess.isSuccess &&
+              {links(capital.slice(0, 1))}
+              {multipleCurrencies || isActive("/fx") || isActive("/currency-exchanges") ? links(capital.slice(1)) :
+                <Link href="/fx"><Banknote size={17} />{w("currencies")}</Link>}
+              {canInvest && !hasPortfolio && (
+                <Link href="/investments" aria-current={isActive("/investments") ? "page" : undefined}>
+                  <ChartNoAxesCombined size={17} />{t("investments")}
+                </Link>
+              )}
+              {canInvest && hasPortfolio &&
                 (isMenuOpen ? (
                   <>
                     <h2>{t("investments")}</h2>
@@ -418,6 +399,7 @@ export default function HeaderNav({ investmentsEnabled = false }: { investmentsE
                   </details>
                 ))}
               <h2>{t("profile")}</h2>
+              <Link href="/?guide=1" onClick={() => setIsMenuOpen(false)}><Icon name="info" size={17} />{w("guide")}</Link>
               <Link
                 href="/account"
                 onClick={() => setIsMenuOpen(false)}

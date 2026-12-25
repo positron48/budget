@@ -64,6 +64,26 @@ func (r *UserRepo) CreateWithDefaultTenant(ctx context.Context, email, passwordH
 	); err != nil {
 		return useauth.User{}, useauth.Tenant{}, err
 	}
+	// Include editable examples in the same transaction as the first budget.
+	if _, err := tx.Exec(ctx, `
+		WITH starter(kind, code, ru, en) AS (VALUES
+			('expense','groceries','Продукты','Groceries'),
+			('expense','cafes','Кафе и рестораны','Dining out'),
+			('expense','transport','Транспорт','Transport'),
+			('expense','home','Дом','Home'),
+			('expense','leisure','Досуг','Leisure'),
+			('expense','other','Прочие расходы','Other expenses'),
+			('income','salary','Зарплата','Salary'),
+			('income','other_income','Прочие доходы','Other income')
+		), created AS (
+			INSERT INTO categories (tenant_id, kind, code)
+			SELECT $1, kind::category_kind, code FROM starter RETURNING id, code
+		)
+		INSERT INTO category_i18n (category_id,locale,name,description)
+		SELECT id, locale, CASE locale WHEN 'ru' THEN ru ELSE en END, ''
+		FROM created JOIN starter USING (code) CROSS JOIN (VALUES ('ru'), ('en')) AS languages(locale)`, t.ID); err != nil {
+		return useauth.User{}, useauth.Tenant{}, err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return useauth.User{}, useauth.Tenant{}, err
 	}

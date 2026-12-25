@@ -22,7 +22,7 @@ export function ClientsProvider({ children }: { children: React.ReactNode }) {
         setTokens: (accessToken: string, refreshToken: string) => authStore.set({ accessToken, refreshToken }),
         onRefreshFail: () => {
           authStore.clear();
-          window.location.href = "/login";
+          if (window.location.pathname !== "/oauth/auth") window.location.href = "/login";
         },
       }),
       authInterceptor(() => authStore.getAccess()),

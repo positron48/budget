@@ -1,5 +1,6 @@
 "use client";
 
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
 import { useMoneyFormatter } from "@/components/AmountVisibility";
 import Link from "next/link";
 import { FormEvent, useRef, useState } from "react";
@@ -156,6 +157,10 @@ function AccountForm({
 }) {
   const { asset } = useClients();
   const t = useTranslations("assets");
+  const { multipleCurrencies } = useBudgetFeatures();
+  const [chooseCurrency, setChooseCurrency] = useState(false);
+  const showCurrencies = multipleCurrencies || chooseCurrency;
+  const w = useTranslations("welcome");
   const [name, setName] = useState(existing?.name ?? "");
   const [kind, setKind] = useState(existing?.kind ?? "bank");
   const [institution, setInstitution] = useState(existing?.institution ?? "");
@@ -355,7 +360,8 @@ function AccountForm({
                   />
                 </Field>
               </div>
-              {!fixed && (
+              {!fixed && !showCurrencies && <button className="pb-2 text-sm text-primary" type="button" onClick={() => setChooseCurrency(true)}>RUB · {w("otherCurrency")}</button>}
+              {!fixed && showCurrencies && (
                 <div className="w-28">
                   <Field label={t("currency")}>
                     <Currency
@@ -385,7 +391,7 @@ function AccountForm({
               )}
             </div>
           ))}
-          {!fixed && (
+          {!fixed && showCurrencies && (
             <Button
               type="button"
               size="sm"

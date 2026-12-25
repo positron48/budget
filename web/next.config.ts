@@ -16,6 +16,15 @@ const nextConfig: NextConfig = {
   env: {
     PORT: '3030',
   },
+  async headers() {
+    return [{
+      source: "/oauth/auth",
+      headers: [
+        { key: "Content-Security-Policy", value: "frame-ancestors 'none'" },
+        { key: "X-Frame-Options", value: "DENY" },
+      ],
+    }];
+  },
   async rewrites() {
     const envoyUrl = process.env.ENVOY_URL || "http://localhost:8081";
     return [

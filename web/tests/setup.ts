@@ -7,6 +7,7 @@ global.React = React;
 
 // Mock Next.js navigation
 vi.mock("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(),
   useRouter: () => ({
     push: vi.fn(),
     replace: vi.fn(),
@@ -20,6 +21,7 @@ vi.mock("next/navigation", () => ({
 // Mock Next.js internationalization
 vi.mock("next-intl", () => ({
   useTranslations: () => (key: string) => key,
+  useLocale: () => "en",
   NextIntlClientProvider: ({ children }: { children: any }) => children,
 }));
 
@@ -40,6 +42,7 @@ vi.mock("@/lib/auth/store", () => ({
   TENANT_CHANGED_EVENT: "budget-tenant-changed",
   authStore: {
     getAccess: vi.fn(),
+    getActor: vi.fn(),
     getRefresh: vi.fn(),
     getTenant: vi.fn(),
     set: vi.fn(),

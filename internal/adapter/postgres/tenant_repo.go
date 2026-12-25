@@ -33,7 +33,14 @@ func (r *TenantRepo) Create(ctx context.Context, name, slug, defaultCurrency, ow
 
 func (r *TenantRepo) ListForUser(ctx context.Context, userID string) ([]domain.TenantMembership, error) {
 	rows, err := r.pool.DB.Query(ctx,
-		`SELECT t.id, t.name, COALESCE(t.slug, ''), t.default_currency_code, t.created_at, ut.role, ut.is_default
+		`SELECT t.id, t.name, COALESCE(t.slug, ''), t.default_currency_code, t.created_at, ut.role, ut.is_default,
+         (t.default_currency_code <> 'RUB'
+           OR EXISTS (SELECT 1 FROM transactions WHERE tenant_id=t.id AND currency_code <> 'RUB')
+           OR EXISTS (SELECT 1 FROM currency_exchanges WHERE tenant_id=t.id)
+           OR EXISTS (SELECT 1 FROM asset_snapshots WHERE tenant_id=t.id AND currency_code <> 'RUB')
+           OR EXISTS (SELECT 1 FROM recurring_payment_templates WHERE tenant_id=t.id AND currency_code <> 'RUB')),
+         EXISTS (SELECT 1 FROM transactions WHERE tenant_id=t.id),
+         EXISTS (SELECT 1 FROM recurring_payment_templates WHERE tenant_id=t.id)
          FROM user_tenants ut
          JOIN tenants t ON t.id = ut.tenant_id
          WHERE ut.user_id=$1
@@ -45,7 +52,7 @@ func (r *TenantRepo) ListForUser(ctx context.Context, userID string) ([]domain.T
 	var res []domain.TenantMembership
 	for rows.Next() {
 		var tm domain.TenantMembership
-		if err := rows.Scan(&tm.Tenant.ID, &tm.Tenant.Name, &tm.Tenant.Slug, &tm.Tenant.DefaultCurrencyCode, &tm.Tenant.CreatedAt, &tm.Role, &tm.IsDefault); err != nil {
+		if err := rows.Scan(&tm.Tenant.ID, &tm.Tenant.Name, &tm.Tenant.Slug, &tm.Tenant.DefaultCurrencyCode, &tm.Tenant.CreatedAt, &tm.Role, &tm.IsDefault, &tm.UsesForeignCurrency, &tm.HasTransactions, &tm.HasPayments); err != nil {
 			return nil, err
 		}
 		res = append(res, tm)

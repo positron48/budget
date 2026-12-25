@@ -1,3 +1,4 @@
+import { categoryName as getCategoryDisplayName } from "@/lib/transaction-categories";
 import CategoryIcon from "@/components/CategoryIcon";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -24,16 +25,6 @@ interface CategorySingleInputProps {
   placeholder?: string;
   disabled?: boolean;
   className?: string;
-}
-
-function getCategoryDisplayName(category: CategoryItem, locale: string): string {
-  const translations = category.translations || [];
-  const current = translations.find(t => t.locale === locale);
-  if (current) return current.name;
-  const en = translations.find(t => t.locale === "en");
-  if (en) return en.name;
-  if (translations.length > 0) return translations[0].name;
-  return category.code;
 }
 
 export default function CategorySingleInput({
@@ -184,9 +175,6 @@ export default function CategorySingleInput({
               >
                 <div>
                   <div className="flex items-center gap-2 text-sm font-medium text-foreground"><CategoryIcon name={getCategoryDisplayName(cat, locale)} />{getCategoryDisplayName(cat, locale)}</div>
-                  {cat.code !== getCategoryDisplayName(cat, locale) && (
-                    <div className="text-xs text-muted-foreground">{cat.code}</div>
-                  )}
                 </div>
                 {value === cat.id && <Icon name="check" size={14} className="text-[hsl(var(--primary))]" />}
               </div>

@@ -1,4 +1,7 @@
 "use client";
+import { FirstStep } from "@/components/GettingStarted";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
+
 
 import { Suspense, useMemo } from "react";
 import { useSearchParams } from "next/navigation";
@@ -104,6 +107,11 @@ function Reports() {
       </label>
     </div>
   );
+  const { active } = useBudgetFeatures();
+  const w = useTranslations("welcome");
+  if (active?.hasTransactions === false) return <div className="page-body">
+    <FirstStep section="reports"><a href="/transactions" className="btn btn-primary btn-md">{w("journal")}</a></FirstStep>
+  </div>;
   const summary = <Summary from={from} to={to} exclude={exclude} />;
   return (
     <div className="page-body">

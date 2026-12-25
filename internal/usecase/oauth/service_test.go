@@ -106,7 +106,7 @@ func (m *mockOAuthRepo) CreateAuthLog(ctx context.Context, log domain.AuthLogEnt
 func (m *mockOAuthRepo) GetUserByEmail(ctx context.Context, email string) (useauth.User, []useauth.TenantMembership, error) {
 	// Возвращаем тестового пользователя
 	user := useauth.User{
-		ID:    uuid.New().String(),
+		ID:    "test-owner",
 		Email: email,
 		Name:  "Test User",
 	}
@@ -224,8 +224,9 @@ func (m *mockOAuthCache) StoreVerificationCode(ctx context.Context, authToken, c
 	return nil
 }
 
-func (m *mockOAuthCache) GetVerificationCode(ctx context.Context, authToken string) (string, error) {
+func (m *mockOAuthCache) ConsumeVerificationCode(ctx context.Context, authToken string) (string, error) {
 	code, exists := m.verificationCodes[authToken]
+	delete(m.verificationCodes, authToken)
 	if !exists {
 		return "", domain.ErrVerificationCodeNotFound
 	}
@@ -398,7 +399,20 @@ func TestVerifyAuthCode(t *testing.T) {
 	// Сохраняем токен в кэше и репозитории
 	_ = cache.StoreAuthToken(ctx, token)
 	_ = repo.CreateAuthToken(ctx, token)
-	_ = cache.StoreVerificationCode(ctx, authToken, verificationCode, 10*time.Minute)
+	if _, _, _, _, err := service.VerifyAuthCode(ctx, authToken, verificationCode, telegramUserID); err != ErrInvalidVerificationCode {
+		t.Fatalf("code accepted before web approval: %v", err)
+	}
+	for _, actor := range []string{"", "somebody-else"} {
+		if code, err := service.GetVerificationCode(ctx, authToken, actor); code != "" || err != ErrWrongOwner {
+			t.Fatalf("wrong owner: %v", err)
+		}
+	}
+	if code, err := service.GetVerificationCode(ctx, authToken, "test-owner"); err != nil || code != verificationCode {
+		t.Fatalf("owner approval: %v", err)
+	}
+	if _, _, _, _, err := service.VerifyAuthCode(ctx, authToken, verificationCode, "other-telegram"); err != ErrInvalidAuthToken {
+		t.Fatalf("wrong Telegram user: %v", err)
+	}
 
 	// Тестируем верификацию
 	tokenPair, user, memberships, sessionID, err := service.VerifyAuthCode(ctx, authToken, verificationCode, telegramUserID)

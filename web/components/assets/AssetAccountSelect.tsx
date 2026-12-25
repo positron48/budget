@@ -34,6 +34,7 @@ export default function AssetAccountSelect({
         a.kind !== "property" &&
         accountCurrencies(a).includes(currency)),
   );
+  if (!value && !options.length) return null;
   return (
     <label className="block space-y-1.5 text-sm">
       <span className="block font-medium">

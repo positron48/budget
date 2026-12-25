@@ -163,6 +163,7 @@ function CurrencyExchangesInner({tenant}: {tenant: string}) {
     onSuccess: async () => {
       setPage(1);
       await queryClient.invalidateQueries({ queryKey: ["currency-exchanges"] });
+      await queryClient.invalidateQueries({ queryKey: ["tenants"] });
       await queryClient.invalidateQueries({ queryKey: ["assets"] });
       resetForm();
       closeForm();

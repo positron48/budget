@@ -1,5 +1,7 @@
 "use client";
 
+import Link from "next/link";
+import { useBudgetFeatures } from "@/components/BudgetFeatures";
 import { forwardRef, useImperativeHandle, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -72,6 +74,10 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
   const { query: accountsQuery, tenant, actor } = useTransactionAccounts();
   const accounts = (accountsQuery.data?.accounts || []).filter(a => a.currencyCode === currencyWatch);
   const defaultAccount = accounts.find(a => a.isDefault);
+  const w = useTranslations("welcome");
+  const { multipleCurrencies } = useBudgetFeatures();
+  const [chooseCurrency, setChooseCurrency] = useState(false);
+  const showCurrencies = multipleCurrencies || chooseCurrency || currencyWatch !== "RUB";
   const currencySymbol = CURRENCY_SYMBOLS[currencyWatch] ?? "";
   const mappedKind = useMemo(() => (
     typeValue === TransactionType.INCOME ? CategoryKind.INCOME : CategoryKind.EXPENSE
@@ -228,18 +234,20 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
             </div>
             {errors.amount && <p className="text-xs text-[hsl(var(--negative))] mt-0.5">{errors.amount.message}</p>}
           </div>
-          <select
+          {showCurrencies ? <select
             aria-label={t("currency")}
             className={`${baseInputClass} h-10`}
             value={currencyWatch}
             onChange={(e) => { setValue('currencyCode', e.target.value, { shouldDirty: true, shouldValidate: true }); setValue('assetAccountId', 'auto'); }}
           >
             {CURRENCIES.map((currency) => <option key={currency} value={currency}>{currency}</option>)}
-          </select>
+          </select> : <button type="button" className="text-sm text-primary hover:underline" onClick={() => setChooseCurrency(true)}>
+            {w("otherCurrency")}
+          </button>}
         </div>
       </div>
 
-      <label className="block space-y-1.5 text-sm">
+      {(accounts.length > 0 || !!initialAccountId && watch("assetAccountId") === initialAccountId) && <label className="block space-y-1.5 text-sm">
         <span className="block font-medium">{ta("accountForOperation")}</span>
         <select className="input" {...register("assetAccountId")}>
           <option value="auto">{accountsQuery.isSuccess
@@ -250,7 +258,7 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
             <option value={initialAccountId}>{ta("linkedAccount")}</option>}
           {accounts.map(a => <option key={a.accountId} value={a.accountId}>{a.name}</option>)}
         </select>
-      </label>
+      </label>}
 
       {/* Категория */}
       <div className="space-y-1">
@@ -258,7 +266,7 @@ const NewTransactionForm = forwardRef<NewTxFormRef, Props>(function NewTransacti
         {categoriesLoading ? (
           <div className="w-full px-3 py-2 border border-border rounded-md bg-secondary/60 text-muted-foreground text-sm">{t("loadingCategories")}</div>
         ) : (
-          <CategorySingleInput
+          catData?.categories?.length === 0 ? <Link className="block text-primary underline" href="/categories">{w("needCategory")}</Link> : <CategorySingleInput
             categories={catData?.categories || []}
             value={watch('categoryId') || null}
             onChange={(id) => setValue('categoryId', id ?? '', { shouldDirty: true })}
