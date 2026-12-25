@@ -57,6 +57,7 @@
 - Интеграции: gRPC, PostgreSQL, мониторинг (Prometheus/Grafana), OpenTelemetry.
 
 ## OAuth Google (web)
+- Основной адрес — `https://budget.positroid.tech`. В production-сборке веба API использует `/grpc` на текущем домене. Ссылки Telegram задаёт `OAUTH_WEB_BASE_URL` в budget и budget-bot. См. [смену домена](docs/GOOGLE_AUTH_SETUP.md#смена-домена).
 - Web логин/регистрация используют Google Identity Services и передают `id_token` в `AuthService.GoogleAuth`.
 - Backend валидирует токен через Google `tokeninfo` endpoint и `GOOGLE_CLIENT_ID` (audience check).
 - Пользователь ищется по email; если не найден, создается аккаунт + дефолтный tenant.

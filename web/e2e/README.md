@@ -3,7 +3,7 @@
 Run `npm ci`, `npx playwright install chromium`, then:
 
 ```
-NEXT_PUBLIC_GRPC_BASE_URL=http://127.0.0.1:3030/grpc npm run build
+NEXT_PUBLIC_GRPC_BASE_URL=/grpc npm run build
 npm run test:e2e
 ```
 
@@ -20,4 +20,4 @@ It does not verify backend authorization or all user interactions.
 
 CI runs these tests against the production build before publishing Docker images
 and uploads Playwright traces on failure. To check deployed frontend bundles
-with the same isolated RPC fixtures, set `E2E_BASE_URL=https://budget.qantrix.ru`.
+with the same isolated RPC fixtures, set `E2E_BASE_URL=https://budget.positroid.tech`.

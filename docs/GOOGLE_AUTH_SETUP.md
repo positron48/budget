@@ -10,16 +10,15 @@
 4. Заполните OAuth consent screen:
    - App name
    - Support email
-   - Authorized domains (для прода: ваш домен, например `qantrix.ru`)
+   - Authorized domains для продакшена включают `positroid.tech`.
 5. Откройте `APIs & Services -> Credentials`.
 6. Нажмите `Create Credentials -> OAuth client ID`.
 7. Тип: `Web application`.
 8. Добавьте `Authorized JavaScript origins`:
    - Локально: `http://localhost:3030`
-   - Прод: `https://budget.qantrix.ru`
-9. Добавьте `Authorized redirect URIs` (можно оставить пустым для GIS popup, но обычно добавляют):
-   - `https://budget.qantrix.ru`
-   - `http://localhost:3030`
+   - Продакшен — `https://budget.positroid.tech`.
+   - При переходе сохраните прежний адрес `https://budget.qantrix.ru` до завершения проверок.
+9. Компонент `GoogleAuthButton` использует всплывающее окно GIS и JavaScript callback. Для этого сценария добавлять адрес в `Authorized redirect URIs` не требуется.
 10. Сохраните и скопируйте `Client ID` (формат `xxxxx.apps.googleusercontent.com`).
 
 ## 2) Куда прописать в `.env`
@@ -63,6 +62,12 @@ make restart
 - `devops-time-host/apps/budget/base/web-deployment.yaml` (`NEXT_PUBLIC_GOOGLE_CLIENT_ID`)
 
 Заполните значения и запушьте изменения в `devops-time-host`, Flux подхватит.
+
+### Смена домена
+
+В production-сборке Next.js `NEXT_PUBLIC_GRPC_BASE_URL=/grpc` сохраняет запросы к API и обновление токенов на том же домене, где открыта страница. Переменные `NEXT_PUBLIC_*` встраиваются при сборке, поэтому при переходе с абсолютного адреса необходим новый образ. `OAUTH_WEB_BASE_URL` у backend и budget-bot задаёт адрес для ссылок Telegram.
+
+Сначала проверьте HTTPS, Google-вход и запросы к `/grpc` на новом домене. Затем переключите ссылки и перенаправление старых страниц. Токены хранятся в localStorage. На новом домене пользователь входит повторно в тот же аккаунт. Не передавайте токены через URL. Существующие Telegram-сессии и данные бюджета сохраняются.
 
 ## 5) Как создать/обновить secret в k3s
 
