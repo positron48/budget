@@ -17,11 +17,19 @@ func TestWebApprovalCanOnlyBeUsedOnce(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	defer client.Close()
+	defer func() {
+		if err := client.Close(); err != nil {
+			t.Errorf("close Redis: %v", err)
+		}
+	}()
 	cache := NewOAuthCache(client)
 	ctx := t.Context()
 	token := uuid.NewString()
-	defer cache.DeleteVerificationCode(ctx, token)
+	defer func() {
+		if err := cache.DeleteVerificationCode(ctx, token); err != nil {
+			t.Errorf("delete approval: %v", err)
+		}
+	}()
 	const approval = "test-user:123456"
 	for range 2 {
 		if err := cache.StoreVerificationCode(ctx, token, approval, time.Minute); err != nil {
