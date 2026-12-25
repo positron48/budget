@@ -4,6 +4,7 @@ import { useSession } from "@/lib/session";
 import { useBudgetFeatures } from "./BudgetFeatures";
 import { useAmountVisibility } from "./AmountVisibility";
 import DisplayCurrencySelect from "@/components/DisplayCurrencySelect";
+import FeedbackButton from "./FeedbackButton";
 import {
   ArrowLeftRight,
   Banknote,
@@ -408,6 +409,10 @@ export default function HeaderNav() {
                 <Users size={17} />
                 {t("tenants")}
               </Link>
+              <FeedbackButton onOpen={() => {
+                if (isMenuOpen) menuButton.current?.focus();
+                setIsMenuOpen(false);
+              }} />
             </nav>
             <Link
               className="profile-link"

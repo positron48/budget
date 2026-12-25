@@ -79,6 +79,50 @@ for (const locale of ["en", "ru"]) {
       expect(calls).toEqual([]);
     });
 
+    test("feedback keeps the draft after an invalid code and a delivery failure", async ({ page }) => {
+      const guest = locale === "ru";
+      if (!guest) await budget(page);
+      await page.setViewportSize({ width: 390, height: 844 });
+      let issued = 0;
+      const sent: object[] = [];
+      await page.route("**/api/telegram/feedback*", async route => {
+        const req = route.request();
+        if (req.method() === "GET") {
+          expect(new URL(req.url()).searchParams.get("lang")).toBe(locale);
+          const image = "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=";
+          return route.fulfill({ json: { id: String(++issued), image, audio: "" } });
+        }
+        sent.push(req.postDataJSON());
+        return route.fulfill({ status: [422, 503, 204][sent.length - 1] });
+      });
+      await page.goto("/");
+      if (!guest) await page.locator(".app-bar .menu-toggle").click();
+      const name = guest ? "Обратная связь" : "Feedback";
+      await page.locator(guest ? "footer" : "aside").getByRole("button", { name }).click();
+      const dialog = page.getByRole("dialog", { name });
+      const send = dialog.locator("button[type=submit]");
+      const code = dialog.locator("input");
+      const message = "Вопрос о Budget\nMy idea 💬";
+      await expect(code).toBeEnabled();
+      await code.fill("12345");
+      await expect(send).toBeDisabled();
+      await dialog.locator("textarea").fill(message);
+      await dialog.getByRole("button", { name: guest ? "Обновить код" : "Get a new code" }).click();
+      for (const error of [/Код неверный|incorrect/, /подтвердить отправку|confirm delivery/, null]) {
+        await expect(code).toBeEnabled();
+        await expect(code).toHaveValue("");
+        await expect(dialog.locator("textarea")).toHaveValue(message);
+        await expect(send).toBeDisabled();
+        await code.fill("01234");
+        await send.click();
+        if (error) await expect(dialog.getByRole("alert")).toHaveText(error);
+      }
+      await expect(dialog).toBeHidden();
+      await expect(page.getByRole("status")).toContainText(/отправлено|sent/);
+      expect(sent).toEqual(["2", "3", "4"].map(id => ({ id, message, answer: "01234" })));
+      await expect(page.locator("body")).toHaveCSS("overflow", "visible");
+    });
+
     test("bot registration and login links override an earlier browser locale", async ({ page }) => {
       const language = locale === "ru" ? "en" : "ru";
       await page.route("https://accounts.google.com/gsi/client", r => r.fulfill({ body: "" }));

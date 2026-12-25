@@ -1,4 +1,21 @@
 {
+  "feedback": {
+    "title": "Feedback",
+    "hint": "Your message goes to the creator of Budget on Telegram. Include your contact details if you’d like a reply.",
+    "message": "Message",
+    "placeholder": "What could we improve? Is anything going wrong?",
+    "code": "Enter the 5 digits in the image",
+    "image": "Five-digit verification code",
+    "refresh": "Get a new code",
+    "listen": "Listen to the code",
+    "stop": "Stop audio",
+    "send": "Send",
+    "sent": "Thank you! Your message has been sent.",
+    "wrong": "The code was incorrect or expired. Enter the new code.",
+    "limit": "Too many requests. Please try again in a minute.",
+    "unavailable": "Couldn’t load the code. Try getting a new one.",
+    "failed": "Couldn’t confirm delivery. Please try again later."
+  },
   "welcome": {
     "login": "Sign in",
     "register": "Start tracking",

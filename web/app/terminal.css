@@ -29,7 +29,7 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
 .app-content table tbody tr:hover { background-color: hsl(var(--secondary) / .5); }
 .auth-screen { min-height: calc(100dvh - 2 * var(--bar-height)); display: grid; justify-items: center; align-items: center; padding: 24px; }
 .app-bar, .brand, .bar-title, .bar-tools, .bar-date, .account-switch, .segment,
-.app-side nav a, .app-side summary, .profile-link, .menu-toggle { display: flex; align-items: center; }
+.app-side nav :is(a, button), .app-side summary, .profile-link, .menu-toggle { display: flex; align-items: center; }
 .app-bar { min-height: var(--bar-height); padding: 0 var(--page-edge); gap: 12px; }
 .bar-title { gap: 18px; }
 .bar-date { color: hsl(var(--muted-foreground)); font-size: 12px; gap: 6px; white-space: nowrap; }
@@ -65,7 +65,7 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
 .app-side nav { display: grid; gap: 4px; padding-bottom: 24px; }
 .app-side nav h2 { font: 500 10.5px/1.2 var(--numbers); text-transform: uppercase; color: hsl(var(--muted-foreground)); padding: 24px 10px 6px; letter-spacing: .105em; }
 .app-side nav h2:first-child { padding-top: 14px; }
-.app-side nav a, .app-side summary, .profile-link {
+.app-side nav :is(a, button), .app-side summary, .profile-link {
   min-height: 38px; padding: 6px 10px; gap: 10px;
   color: hsl(var(--muted-foreground)); border-radius: 7px;
 }
@@ -73,7 +73,7 @@ input[type=checkbox], input[type=radio] { accent-color: hsl(var(--primary)); }
 .app-side details[open] summary svg:last-child { transform: rotate(180deg); }
 .app-side details div { margin: 4px 0 4px 9px; border-left: 1px solid hsl(var(--border)); padding-left: 4px; font-size: 13px; }
 .app-side svg { flex: none; stroke-width: 1.8; }
-.app-side nav a:hover, .app-side summary:hover, .profile-link:hover { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
+.app-side nav :is(a, button):hover, .app-side summary:hover, .profile-link:hover { background: hsl(var(--secondary)); color: hsl(var(--foreground)); }
 .app-side nav a[aria-current], .app-side summary.active, .profile-link[aria-current] { background: hsl(var(--selected)); color: hsl(var(--primary)); font-weight: 600; }
 .profile-link { margin-top: auto; color: hsl(var(--foreground)); padding: 12px 6px 6px; border-top: 1px solid hsl(var(--border)); border-radius: 0; }
 .avatar { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: hsl(var(--secondary)); font-weight: 650; }

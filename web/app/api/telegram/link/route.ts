@@ -1,4 +1,5 @@
-// Only proxy the two link operations. Never forward cookies or browser credentials.
+import { callBot } from "../bot";
+
 export async function POST(request: Request) {
   const headers = { "Cache-Control": "no-store" };
   const empty = (status: number) => new Response(null, { status, headers });
@@ -13,13 +14,8 @@ export async function POST(request: Request) {
   if (complete && (typeof token !== "string" || !/^[a-f0-9]{64}$/.test(token) ||
       typeof code !== "string" || !/^\d{6}$/.test(code))) return empty(400);
 
-  const bot = process.env.BUDGET_BOT_URL || (process.env.KUBERNETES_SERVICE_HOST
-    ? "http://budget-bot.budget-bot.svc.cluster.local:8088" : "http://127.0.0.1:8088");
   try {
-    const response = await fetch(new URL("/internal/telegram/link", bot), {
-      method: "POST", cache: "no-store", redirect: "error", signal: AbortSignal.timeout(10000),
-      headers: { "Content-Type": "application/json" }, body: JSON.stringify({ key, token, code }),
-    });
+    const response = await callBot("link", { key, token, code });
     if (response.status === 410 || response.status === 403) return empty(response.status);
     if (complete) return empty(response.status === 204 ? 204 : 503);
     if (!response.ok) return empty(503);

@@ -41,6 +41,9 @@
 .tour-chat p { padding: 16px 21px; font-size: 18px; border-radius: 20px 20px 20px 3px; background: hsl(var(--secondary)); justify-self: start; }
 .tour-chat p:first-child { background: hsl(var(--lime)); color: #19250d; border-radius: 20px 20px 3px 20px; justify-self: end; }
 .tour footer { padding-block: 48px; justify-content: space-between; font-size: 21px; letter-spacing: -.04em; }
+.tour footer > div { display: flex; align-items: center; gap: 24px; }
+.tour footer .feedback-button { display: flex; align-items: center; gap: 7px; color: hsl(var(--muted-foreground)); font-size: 14px; letter-spacing: normal; min-height: 38px; }
+.tour footer .feedback-button:hover { color: hsl(var(--primary)); }
 .tour footer a { letter-spacing: normal; }
 .tour-dialog { position: fixed; inset: 0; margin: auto; width: min(96vw, 1360px); max-height: 96dvh; padding: 0; background: transparent; color: white; }
 .tour-dialog::backdrop { background: #080a10de; }
@@ -74,5 +77,7 @@ body:has(.tour-dialog[open]) { overflow: hidden; }
   .tour-gallery p { min-height: 38px; }
   .tour-dialog img { min-width: 890px; max-height: none; }
   .tour-dialog > div { max-height: calc(96dvh - 54px); }
+  .tour footer { flex-wrap: wrap; }
+  .tour footer > div { flex-direction: column; align-items: flex-start; gap: 2px; }
   .tour footer a { padding-inline: 14px; font-size: 14px; }
 }

@@ -6,6 +6,7 @@ import Link from "next/link";
 import { useLocale, useTranslations } from "next-intl";
 import { ArrowRight, ArrowRightLeft, CalendarDays, ChartNoAxesCombined, Expand, Play, ReceiptText, Send, Users, Wallet, X } from "lucide-react";
 import { botURL } from "./GettingStarted";
+import FeedbackButton from "./FeedbackButton";
 import "./landing.css";
 
 const screens = ["overview", "journal", "report", "assets"] as const;
@@ -71,7 +72,7 @@ export default function Landing() {
           <p><strong>{t("saved")}</strong><br/>{t("cafe")}</p>
         </div>
       </section>
-      <footer><strong>Budget</strong>{register}</footer>
+      <footer><div><strong>Budget</strong><FeedbackButton /></div>{register}</footer>
       <dialog ref={modal} className="tour-dialog" aria-label={media === "video" ? t("watch") : t("example")}
         onClick={event => { if (event.target === event.currentTarget) modal.current?.close(); }}
         onClose={() => setMedia(undefined)}>
