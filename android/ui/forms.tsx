@@ -7,17 +7,13 @@ import {
   ChevronDown,
   Check,
 } from "lucide-react";
-import type { AssetAccount } from "../../web/proto/budget/v1/asset_pb";
+import type {
+  AssetAccount,
+  TransactionAccountOption,
+} from "../../web/proto/budget/v1/asset_pb";
 import type { Category } from "../../web/proto/budget/v1/category_pb";
 import type { Transaction } from "../../web/proto/budget/v1/transaction_pb";
-import {
-  Badge,
-  KindSwitch,
-  Note,
-  Sheet,
-  currencySwitch,
-  useLoad,
-} from "./common";
+import { Badge, KindSwitch, Note, Sheet, currencySwitch } from "./common";
 import { problem, type Api } from "./api";
 import {
   type Choice,
@@ -43,7 +39,7 @@ export type FormProps = {
   done: (message: string, date?: Date) => void;
 };
 
-function useSave({ lock, busy, done }: FormProps) {
+export function useSave({ lock, busy, done }: FormProps) {
   const [error, setError] = useState("");
   const ref = useRef(false);
   return {
@@ -65,7 +61,7 @@ function useSave({ lock, busy, done }: FormProps) {
     },
   };
 }
-function Amount({
+export function Amount({
   currency,
   change,
   value,
@@ -91,7 +87,7 @@ function Amount({
     </div>
   );
 }
-function useRequest() {
+export function useRequest() {
   // Preserve the timestamp and key when a successful server response was lost.
   const current = useRef<{ data: string; id: string; time: Date }>(undefined);
   return (...fields: unknown[]) => {
@@ -105,6 +101,7 @@ function useRequest() {
 export function Entry(
   props: FormProps & {
     initial: Kind;
+    accounts: TransactionAccountOption[];
     categories: Category[];
     date: Date;
     original?: Transaction;
@@ -123,7 +120,7 @@ export function Entry(
       : "",
   );
   const [name, select] = useState(
-    choices(type, categories).find(
+    choices(type, categories, true).find(
       (c) => c.id === original?.categoryId && !!original,
     )?.name || "",
   );
@@ -131,11 +128,18 @@ export function Entry(
   const [more, expand] = useState(false);
   const [comment, note] = useState(original?.comment || "");
   const [date, when] = useState(day(props.date));
-  const [account, setAccount] = useState(original?.assetAccountId || "");
-  const options = useLoad(() => api.assets.listTransactionAccounts({}), [api]);
-  const accounts =
-    options.data?.accounts.filter((a) => a.currencyCode === currency) || [];
-  const items = choices(type, categories);
+  const [selected, setAccount] = useState<string | undefined>(
+    original?.assetAccountId,
+  );
+  const accounts = props.accounts.filter((a) => a.currencyCode === currency);
+  const account =
+    selected ?? accounts.find((a) => a.isDefault)?.accountId ?? "";
+  const items = choices(type, categories, true).filter(
+    (c) =>
+      !c.id ||
+      c.id === original?.categoryId ||
+      categories.find((a) => a.id === c.id)?.isActive,
+  );
   const request = useRequest();
   const { error, submit } = useSave(props);
   const [confirm, remove] = useState(false);
@@ -145,7 +149,9 @@ export function Entry(
       return ["Операция удалена"];
     }
     const value = minor(amount);
-    const chosen = matchChoice(type, name.trim(), categories);
+    const chosen =
+      items.find((c) => c.name === name.trim()) ||
+      matchChoice(type, name.trim(), categories);
     if (!chosen.name) throw Error("Выберите категорию");
     const chosenDate = localDate(date);
     const key = request(
@@ -157,6 +163,38 @@ export function Entry(
       account,
       comment,
     );
+    if (!original) {
+      if (
+        !chosen.id &&
+        choices(type, categories, true).some(
+          (c) => c.id && c.name.toLowerCase() === chosen.name.toLowerCase(),
+        )
+      )
+        throw Error("Верните скрытую категорию в разделе «Ещё».");
+      api.local.add({
+        requestKey: key.id,
+        type,
+        choice: chosen,
+        units: value.toString(),
+        currency,
+        time: (date === day(key.time) ? key.time : chosenDate).getTime(),
+        account,
+        comment: comment.trim(),
+      });
+      if (!api.local.get().offlineSince) await api.sync(categories);
+      const pending = api.local
+        .get()
+        .queue.find((row) => row.requestKey === key.id);
+      if (pending)
+        return [
+          pending.error ? "Запись требует проверки" : "Сохранено на телефоне",
+          chosenDate,
+        ];
+      return [
+        type === Kind.EXPENSE ? "Расход добавлен" : "Доход добавлен",
+        chosenDate,
+      ];
+    }
     const categoryId = await api.categoryId(type, chosen, [...categories]);
     const occurredAt =
       original && date === day(props.date)
@@ -169,37 +207,22 @@ export function Entry(
       comment: comment.trim(),
       assetAccountId: account,
     };
-    if (original) {
-      await api.transactions.updateTransaction({
-        id: original.id,
-        transaction: { ...data, type },
-        expectedSplitVersion: original.splitVersion,
-        expectedAssetAccountId: original.assetAccountId,
-        updateMask: {
-          paths: [
-            "category_id",
-            "amount",
-            "occurred_at",
-            "comment",
-            "asset_account_id",
-          ],
-        },
-      });
-    } else {
-      await api.transactions.createTransaction({
-        ...data,
-        type,
-        requestKey: key.id,
-      });
-    }
-    return [
-      original
-        ? "Изменения сохранены"
-        : type === Kind.EXPENSE
-          ? "Расход добавлен"
-          : "Доход добавлен",
-      chosenDate,
-    ];
+    await api.transactions.updateTransaction({
+      id: original.id,
+      transaction: { ...data, type },
+      expectedSplitVersion: original.splitVersion,
+      expectedAssetAccountId: original.assetAccountId,
+      updateMask: {
+        paths: [
+          "category_id",
+          "amount",
+          "occurred_at",
+          "comment",
+          "asset_account_id",
+        ],
+      },
+    });
+    return ["Изменения сохранены", chosenDate];
   });
   return (
     <Sheet
@@ -242,7 +265,14 @@ export function Entry(
                 update={update}
                 change={(c) => {
                   setCurrency(c);
-                  if (c !== currency) setAccount("");
+                  if (c !== currency)
+                    setAccount(
+                      original
+                        ? c === original.amount?.currencyCode
+                          ? original.assetAccountId
+                          : ""
+                        : undefined,
+                    );
                 }}
               />
               <div className="row">
@@ -283,7 +313,9 @@ export function Entry(
                         aria-pressed={name === c.name}
                         onClick={() => select(c.name)}
                       >
-                        <Badge code={c.code} />
+                        <Badge
+                          code={(c.id && api.local.icons[c.id]) || c.code}
+                        />
                         {c.name}
                       </button>
                     ))}
@@ -334,14 +366,13 @@ export function Entry(
                     {accounts.map((a) => (
                       <option key={a.accountId} value={a.accountId}>
                         {a.name}
+                        {a.isDefault ? " ★" : ""}
                       </option>
                     ))}
                   </select>
                 </label>
               </div>
-              {options.error && (
-                <small>Счета недоступны. Можно записать без счёта.</small>
-              )}
+
               <input
                 placeholder="Комментарий"
                 aria-label="Комментарий"

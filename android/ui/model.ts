@@ -95,22 +95,59 @@ function matches(c: Choice, name: string) {
     (n) => keyName(n) === keyName(name),
   );
 }
-export function choices(type: Kind, categories: Category[]) {
-  const active = categories.filter(
-    (c) => c.isActive && Number(c.kind) === type,
+// Remember 1.0 categories whose generated code survives a later rename.
+export async function identifyTemplates(categories: Category[]) {
+  const historical = new Map<string, string>();
+  await Promise.all(
+    Object.entries(usual).flatMap(([type, list]) =>
+      list.flatMap((c) =>
+        [c.name, ...(c.aliases || [])].map(async (name) => {
+          historical.set(
+            "pocket_" + (await hash(type + "-" + keyName(name))).slice(0, 20),
+            c.code,
+          );
+        }),
+      ),
+    ),
   );
-  const basic = usual[type].map((c) => {
+  return categories.map((c) => ({
+    ...c,
+    templateCode: historical.get(c.code) || c.code,
+  }));
+}
+export function choices(
+  type: Kind,
+  categories: Category[],
+  includeHidden = false,
+): Choice[] {
+  const all = categories.filter((c) => Number(c.kind) === type);
+  const used = new Set<string>();
+  const items: Choice[] = [];
+  for (const template of usual[type]) {
     const found =
-      active.find((a) => keyName(categoryName(a)) === keyName(c.name)) ||
-      active.find((a) => matches(c, categoryName(a)));
-    return { ...c, id: found?.id };
-  });
-  return [
-    ...basic,
-    ...active
-      .filter((a) => !basic.some((c) => c.id === a.id))
-      .map((a) => ({ name: categoryName(a), code: a.code, id: a.id })),
-  ];
+      all.find(
+        (a: Category & { templateCode?: string }) =>
+          (a.templateCode || a.code) === template.code,
+      ) ||
+      all.find((a) => !used.has(a.id) && matches(template, categoryName(a)));
+    if (!found) {
+      items.push(template);
+      continue;
+    }
+    if (used.has(found.id)) continue;
+    used.add(found.id);
+    if (found.isActive || includeHidden)
+      items.push({
+        ...template,
+        name: categoryName(found),
+        id: found.id,
+        aliases: [template.name, ...(template.aliases || [])],
+      });
+  }
+  for (const c of all)
+    if (!used.has(c.id) && (includeHidden || c.isActive))
+      items.push({ name: categoryName(c), code: c.code, id: c.id });
+  return items;
 }
 export function matchChoice(
   type: Kind,

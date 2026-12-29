@@ -1,5 +1,7 @@
 import { useState } from "react";
 import {
+  ArrowRightLeft,
+  Star,
   ArrowDownLeft,
   ArrowUpRight,
   ChevronRight,
@@ -63,7 +65,9 @@ export function Journal({
   add,
   edit,
   categories,
+  showQueue,
 }: PageProps & {
+  showQueue: () => void;
   add: (kind: Kind) => void;
   edit: (t: Transaction) => void;
   categories: Category[];
@@ -78,6 +82,16 @@ export function Journal({
   const [busy, lock] = useState(false);
   const [error, setError] = useState("");
   const names = new Map(categories.map((c) => [c.id, categoryName(c)]));
+  const waiting = api.local
+    .get()
+    .queue.filter((r) => {
+      const d = new Date(r.time);
+      return (
+        d.getFullYear() === date.getFullYear() &&
+        d.getMonth() === date.getMonth()
+      );
+    })
+    .reverse();
   const rows = list.data ? [...list.data.transactions, ...extra] : [];
   const income = summary.data?.totalIncome?.minorUnits ?? 0n,
     expense = summary.data?.totalExpense?.minorUnits ?? 0n;
@@ -128,9 +142,36 @@ export function Journal({
           <RefreshCw size={17} />
         </button>
       </div>
+      {waiting.map((row) => (
+        <button
+          key={row.requestKey}
+          className="transaction"
+          disabled={api.local.get().syncing}
+          onClick={showQueue}
+        >
+          <Badge
+            code={
+              (row.choice.id && api.local.icons[row.choice.id]) ||
+              row.choice.code
+            }
+          />
+          <span className="desc">
+            {row.choice.name}
+            <small>
+              {row.error ? "Проверьте очередь" : "На телефоне"} ·{" "}
+              {new Date(row.time).toLocaleDateString("ru-RU")}
+              {row.comment && " · " + row.comment}
+            </small>
+          </span>
+          <strong>
+            {row.type === Kind.INCOME ? "+" : "−"}
+            {money(BigInt(row.units), row.currency)}
+          </strong>
+        </button>
+      ))}
       {!list.data ? (
         <Pending error={list.error} retry={reload} />
-      ) : !rows.length ? (
+      ) : !rows.length && !waiting.length ? (
         <Empty />
       ) : (
         rows.map((t, i) => {
@@ -168,7 +209,9 @@ export function Journal({
                 disabled={!editable}
                 onClick={() => edit(t)}
               >
-                <Badge code={iconCode(name, t.type)} />
+                <Badge
+                  code={api.local.icons[t.categoryId] || iconCode(name, t.type)}
+                />
                 <span className="desc">
                   {name}
                   {detail && <small>{detail}</small>}
@@ -328,7 +371,12 @@ export function Charts({
               total > 0n ? (Number(c.amount) * 100) / Number(total) : 0;
             return (
               <div className="transaction chartRow" key={c.categoryId}>
-                <Badge code={iconCode(c.categoryName, type)} />
+                <Badge
+                  code={
+                    api.local.icons[c.categoryId] ||
+                    iconCode(c.categoryName, type)
+                  }
+                />
                 <div className="desc">
                   <div className="row">
                     {c.categoryName}
@@ -369,9 +417,15 @@ export function Accounts({
   reload,
   pet,
   open,
-}: PageProps & { open: (account?: AssetAccount, c?: Currency) => void }) {
+  defaults,
+  transfer,
+}: PageProps & {
+  defaults: () => void;
+  transfer: (accounts: AssetAccount[]) => void;
+  open: (account?: AssetAccount, c?: Currency) => void;
+}) {
   const { data, error } = useLoad(
-    () => api.assets.getOverview({ targetCurrencyCode: currency }),
+    () => api.overview(currency),
     [api, currency, revision],
   );
   const kindNames: Record<string, string> = {
@@ -395,6 +449,16 @@ export function Accounts({
             <strong>{money(data.total?.minorUnits ?? 0n, currency)}</strong>
             <button className="paw" aria-label="Лапка" onClick={pet}>
               <PawPrint size={51} fill="currentColor" />
+            </button>
+          </div>
+          <div className="accountActions">
+            <button className="soft" onClick={() => transfer(data.accounts)}>
+              <ArrowRightLeft size={18} />
+              Перевести
+            </button>
+            <button className="soft" onClick={defaults}>
+              <Star size={18} />
+              По умолчанию
             </button>
           </div>
           {data.incomplete && (

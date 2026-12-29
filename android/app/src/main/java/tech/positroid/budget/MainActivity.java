@@ -25,10 +25,12 @@ public final class MainActivity extends Activity {
     private WebView web;
     private SessionVault vault;
     private Updates updates;
+    private volatile String incoming = "";
     private ValueCallback<Uri[]> picker;
 
     @Override public void onCreate(Bundle state) {
         super.onCreate(state);
+        acceptLink(getIntent());
         vault = new SessionVault(this);
         updates = new Updates(this);
         web = new WebView(this);
@@ -59,7 +61,8 @@ public final class MainActivity extends Activity {
                 }
                 // Only the packaged document may use the native bridge. No remote HTML or scripts.
                 if (!request.isForMainFrame() && request.getMethod().equals("POST") &&
-                        url.startsWith(ORIGIN + "/grpc/budget.v1.")) return null;
+                        (url.startsWith(ORIGIN + "/grpc/budget.v1.") ||
+                         url.equals(ORIGIN + "/api/telegram/link"))) return null;
                 return new WebResourceResponse("text/plain", "UTF-8", 403, "Blocked",
                         Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
             }
@@ -95,9 +98,51 @@ public final class MainActivity extends Activity {
         }
     }
 
+    // Never navigate the WebView to an incoming URL. UI validates it again before preview.
+    private void acceptLink(Intent intent) {
+        if (!Intent.ACTION_VIEW.equals(intent.getAction())) return;
+        String link = intent.getDataString();
+        if (link != null && link.length() < 200 && link.startsWith(ORIGIN + "/oauth/auth")) incoming = link;
+        intent.setData(null);
+    }
+
+    @Override protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        acceptLink(intent);
+        if (!incoming.isEmpty()) send("linkReceived", "");
+    }
+
     final class Bridge {
-        @JavascriptInterface public String read() { return vault.read(); }
-        @JavascriptInterface public boolean write(String session) { return vault.write(session); }
+        @JavascriptInterface public String readData(String name) { return vault.read("data:" + name); }
+        @JavascriptInterface public boolean writeData(String name, String value) {
+            return vault.write("data:" + name, value);
+        }
+        @JavascriptInterface public String takeLink() {
+            String link = incoming;
+            incoming = "";
+            return link;
+        }
+        @JavascriptInterface public void telegram() {
+            runOnUiThread(() -> {
+                try {
+                    startActivity(new Intent(Intent.ACTION_VIEW,
+                            Uri.parse("https://t.me/PositroidBudgetBot?start=pocket")));
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    send("linkReceived", "unavailable");
+                }
+            });
+        }
+        @JavascriptInterface public void pasteLink() {
+            runOnUiThread(() -> {
+                android.content.ClipboardManager clipboard = getSystemService(android.content.ClipboardManager.class);
+                android.content.ClipData clip = clipboard.getPrimaryClip();
+                CharSequence text = clip == null || clip.getItemCount() == 0 ? null : clip.getItemAt(0).getText();
+                String link = text != null && text.length() < 200 ? text.toString().trim() : "";
+                send("pasted", link.startsWith(ORIGIN + "/oauth/auth") ? link : "");
+            });
+        }
+        @JavascriptInterface public String read() { return vault.read("session"); }
+        @JavascriptInterface public boolean write(String session) { return vault.write("session", session); }
         @JavascriptInterface public String version() { return BuildConfig.VERSION_NAME; }
         @JavascriptInterface public void login() { runOnUiThread(MainActivity.this::login); }
         @JavascriptInterface public void check() { updates.check(); }

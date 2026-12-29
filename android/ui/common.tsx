@@ -24,7 +24,8 @@ import {
 import { type Currency, Kind, period, usual } from "./model";
 import { problem } from "./api";
 
-const icons: Record<string, [LucideIcon, string, string]> = {
+export const icons: Record<string, [LucideIcon, string, string]> = {
+  other: [CircleEllipsis, "#596561", "#edf0ee"],
   groceries: [ShoppingBasket, "#217553", "#ddf3e5"],
   cafes: [Coffee, "#994e27", "#ffebd4"],
   delivery: [Bike, "#235a87", "#e2f2ff"],
@@ -42,11 +43,9 @@ const icons: Record<string, [LucideIcon, string, string]> = {
   other_income: [HandCoins, "#9b6821", "#ffeed6"],
 };
 export function Badge({ code }: { code: string }) {
-  const [Icon, color, background] = icons[code] || [
-    CircleEllipsis,
-    "#596561",
-    "#edf0ee",
-  ];
+  const [Icon, color, background] = Object.hasOwn(icons, code)
+    ? icons[code]
+    : [CircleEllipsis, "#596561", "#edf0ee"];
   return (
     <span className="badge" style={{ background, color }}>
       <Icon size={23} strokeWidth={2} />

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -13,8 +13,12 @@ import {
   Heart,
   RefreshCw,
   PawPrint,
+  Tags,
+  Send,
+  CloudUpload,
+  CloudOff,
 } from "lucide-react";
-import { CategoryKind } from "../../web/proto/budget/v1/common_pb";
+import { Telegram, Defaults, Transfer, Categories, Queue } from "./manage";
 import type { AssetAccount } from "../../web/proto/budget/v1/asset_pb";
 import type { Transaction } from "../../web/proto/budget/v1/transaction_pb";
 import { currencySwitch, Pending, Note, Sheet, useLoad } from "./common";
@@ -34,7 +38,9 @@ import "./style.css";
 type Modal =
   | { page: "entry"; kind: Kind; original?: Transaction }
   | { page: "balance"; account?: AssetAccount; currency: Currency }
-  | { page: "import" | "pet" | "logout" };
+  | { page: "transfer"; accounts: AssetAccount[] }
+  | { page: "telegram"; link?: string }
+  | { page: "import" | "pet" | "logout" | "defaults" | "categories" | "queue" };
 const menu = [
   { label: "Главная", icon: House },
   { label: "Графики", icon: ChartPie },
@@ -203,28 +209,83 @@ function Budget({
   const [hearts, pet] = useState(0);
   const api = useMemo(() => connect(session, logout), [session]);
   const reload = () => refresh((n) => n + 1);
-  const base = useLoad(async () => {
-    const list = (kind: CategoryKind) =>
-      api.categories.listCategories({
-        kind,
-        locale: "ru",
-        includeInactive: true,
-      });
-    const [income, expense, tenants] = await Promise.all([
-      list(CategoryKind.INCOME),
-      list(CategoryKind.EXPENSE),
-      api.tenants.listMyTenants({}),
-    ]);
-    const current = tenants.memberships.find(
-      (m) => m.tenant?.id === session.tenant,
-    )?.tenant;
-    if (!current) throw Error("Этот бюджет недоступен. Войдите заново.");
-    return {
-      categories: [...income.categories, ...expense.categories],
-      tenants: tenants.memberships,
-      current,
+  const state = useSyncExternalStore(api.local.subscribe, api.local.get);
+  const base = useLoad(api.base, [api, revision]);
+  const data = base.data;
+  const [synced, setSynced] = useState(false);
+  const [online, network] = useState(navigator.onLine);
+  const offline = !online || !!state.offlineSince;
+  useEffect(() => {
+    function status() {
+      network(navigator.onLine);
+      if (navigator.onLine && !busy && !modal) reload();
+    }
+    window.addEventListener("online", status);
+    window.addEventListener("offline", status);
+    const timer = setInterval(() => {
+      if (
+        !modal &&
+        !busy &&
+        !document.hidden &&
+        navigator.onLine &&
+        (api.local.get().offlineSince ||
+          api.local.get().queue.some((q) => !q.error))
+      )
+        reload();
+    }, 30000);
+    return () => {
+      clearInterval(timer);
+      window.removeEventListener("online", status);
+      window.removeEventListener("offline", status);
     };
-  }, [api, revision]);
+  }, [api, busy, modal]);
+  useEffect(() => {
+    if (
+      !data ||
+      api.local.get().offlineSince ||
+      !api.local.get().queue.some((q) => !q.error)
+    )
+      return;
+    void api.sync(data.categories).then((sent) => {
+      if (sent) setSynced(true);
+    });
+  }, [data, api]);
+  useEffect(() => {
+    // A background retry must not unmount a form the user has just opened.
+    if (synced && !modal && !busy) {
+      setSynced(false);
+      message("Записи отправлены в Budget");
+      reload();
+    }
+  }, [synced, modal, busy]);
+  useEffect(() => {
+    window.linkReceived = (status) => {
+      if (status === "unavailable") {
+        message("Откройте @PositroidBudgetBot в Telegram");
+        return;
+      }
+      if (
+        !data ||
+        busy ||
+        state.syncing ||
+        (modal && modal.page !== "telegram")
+      )
+        return;
+      const link = window.Pocket.takeLink();
+      if (link) open({ page: "telegram", link });
+    };
+    window.linkReceived("");
+    return () => {
+      delete window.linkReceived;
+    };
+  }, [data, modal, busy, state.syncing]);
+  function connected(next: Modal) {
+    if (offline) {
+      message("Для этого действия нужен интернет");
+      return;
+    }
+    open(next);
+  }
   function close() {
     if (!busy) {
       open(null);
@@ -261,7 +322,7 @@ function Budget({
       return false;
     };
     window.resumeApp = () => {
-      if (!modal && !busy) reload();
+      if (!modal && !busy && !state.syncing) reload();
     };
     return () => {
       delete window.goBack;
@@ -281,7 +342,6 @@ function Budget({
     pet: () => open({ page: "pet" }),
   };
   const form = { api, close, busy, lock, done };
-  const data = base.data;
   const entryDate =
     period(new Date()).getTime() === date.getTime() ? new Date() : date;
   return (
@@ -296,6 +356,46 @@ function Budget({
           display(c);
         })}
       </header>
+      {state.warning && <Note>{state.warning}</Note>}
+      {offline && (
+        <button className="network" disabled={state.syncing} onClick={reload}>
+          <CloudOff size={20} />
+          <span>
+            Нет связи с Budget
+            <small>
+              {state.offlineSince
+                ? "Копия от " +
+                  new Date(state.offlineSince).toLocaleString("ru-RU", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })
+                : "Записи сохранятся на телефоне"}
+            </small>
+          </span>
+          <RefreshCw size={17} />
+        </button>
+      )}
+      {data && !!state.queue.length && (
+        <button
+          className="network pending"
+          disabled={state.syncing}
+          onClick={() => open({ page: "queue" })}
+        >
+          <CloudUpload size={20} />
+          <span>
+            {state.syncing
+              ? "Отправляем…"
+              : state.queue.some((r) => r.error)
+                ? "Проверьте очередь"
+                : "Ждут отправки"}{" "}
+            · {state.queue.length}
+            <small>Итоги показаны по данным Budget</small>
+          </span>
+          <ChevronRight size={17} />
+        </button>
+      )}
       {!data ? (
         <>
           <Pending error={base.error} retry={reload} />
@@ -312,9 +412,10 @@ function Budget({
               key={date.getTime() + "-" + revision}
               {...props}
               add={add}
+              showQueue={() => open({ page: "queue" })}
               categories={data.categories}
               edit={(original) =>
-                open({ page: "entry", kind: original.type, original })
+                connected({ page: "entry", kind: original.type, original })
               }
             />
           )}
@@ -322,8 +423,10 @@ function Budget({
           {tab === 3 && (
             <Accounts
               {...props}
+              defaults={() => connected({ page: "defaults" })}
+              transfer={(accounts) => connected({ page: "transfer", accounts })}
               open={(account, c) =>
-                open({ page: "balance", account, currency: c || currency })
+                connected({ page: "balance", account, currency: c || currency })
               }
             />
           )}
@@ -341,6 +444,7 @@ function Budget({
                 <label>
                   Выбрать бюджет
                   <select
+                    disabled={state.syncing || offline}
                     value={session.tenant}
                     onChange={(e) =>
                       logged({ ...session, tenant: e.target.value })
@@ -356,7 +460,27 @@ function Budget({
               )}
               <button
                 className="transaction"
-                onClick={() => open({ page: "import" })}
+                onClick={() => connected({ page: "telegram" })}
+              >
+                <Send />
+                <span className="desc">
+                  Подключить Telegram<small>@PositroidBudgetBot</small>
+                </span>
+                <ChevronRight size={17} />
+              </button>
+              <button
+                className="transaction"
+                onClick={() => connected({ page: "categories" })}
+              >
+                <Tags />
+                <span className="desc">
+                  Категории<small>Названия, значки и видимость</small>
+                </span>
+                <ChevronRight size={17} />
+              </button>
+              <button
+                className="transaction"
+                onClick={() => connected({ page: "import" })}
               >
                 <FileJson />
                 <span className="desc">
@@ -373,10 +497,26 @@ function Budget({
               </button>
             </>
           )}
+          {modal?.page === "telegram" && (
+            <Telegram {...form} link={modal.link} />
+          )}
+          {modal?.page === "transfer" && (
+            <Transfer {...form} accounts={modal.accounts} />
+          )}
+          {modal?.page === "defaults" && (
+            <Defaults {...form} accounts={data.accounts} currency={currency} />
+          )}
+          {modal?.page === "categories" && (
+            <Categories {...form} categories={data.categories} />
+          )}
+          {modal?.page === "queue" && (
+            <Queue {...form} categories={data.categories} />
+          )}
           {modal?.page === "entry" && (
             <Entry
               {...form}
               original={modal.original}
+              accounts={data.accounts}
               date={modal.original ? occurred(modal.original) : entryDate}
               categories={data.categories}
               initial={modal.kind}
@@ -429,8 +569,20 @@ function Budget({
       )}
       {modal?.page === "logout" && (
         <Sheet title="Выйти из Копилки?" close={close}>
-          <p>Данные останутся в Budget.</p>
-          <button className="primary" onClick={logout}>
+          <p>
+            Загруженные данные останутся в Budget.{" "}
+            {state.queue.length
+              ? "Записи в очереди сохранятся на телефоне до следующего входа в этот аккаунт и бюджет."
+              : ""}
+          </p>
+          <button
+            className="primary"
+            disabled={state.syncing}
+            onClick={() => {
+              api.local.close();
+              logout();
+            }}
+          >
             Выйти
           </button>
         </Sheet>

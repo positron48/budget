@@ -751,3 +751,70 @@ label select {
 [hidden] {
   display: none !important;
 }
+.accountActions {
+  display: grid;
+  grid-template-columns: 1fr 1.15fr;
+  gap: 9px;
+  margin: 14px 0 0;
+}
+.accountActions .soft {
+  font-size: 14px;
+  padding: 10px 4px;
+  gap: 5px;
+}
+.pickIcons {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+.pickIcons button {
+  border-radius: 17px;
+  padding: 6px;
+  display: flex;
+  justify-content: center;
+}
+.pickIcons button[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.network,
+.pair,
+.draft {
+  background: #fff0d6;
+  border-radius: 18px;
+  padding: 13px 15px;
+  display: flex;
+  text-align: left;
+  align-items: center;
+  width: 100%;
+  gap: 10px;
+  margin: 8px 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.network span {
+  flex: 1;
+}
+.network small,
+.pair small {
+  font-weight: 450;
+}
+.network.pending,
+.pair {
+  background: var(--light);
+  color: var(--accent);
+}
+.pair,
+.draft {
+  flex-direction: column;
+  align-items: flex-start;
+}
+.draft {
+  background: var(--paper);
+  font-weight: 450;
+}
+.draft .row {
+  width: 100%;
+}
+.draft strong {
+  white-space: nowrap;
+}
