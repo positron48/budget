@@ -20,6 +20,7 @@ import {
   Sheet,
   currencySwitch,
 } from "./common";
+import { editAmount, groupAmount } from "./amountInput";
 import { problem, type Api } from "./api";
 import {
   type Choice,
@@ -68,6 +69,53 @@ export function useSave({ lock, busy, done }: FormProps) {
     },
   };
 }
+export function AmountInput({
+  label,
+  value,
+  update,
+}: {
+  label: string;
+  value: string;
+  update: (value: string) => void;
+}) {
+  const shown = groupAmount(value);
+  function accept(input: HTMLInputElement, inputType: string) {
+    const next = editAmount(
+      shown,
+      input.value,
+      input.selectionStart ?? input.value.length,
+      inputType,
+    );
+    if (input.value !== next.value) {
+      input.value = next.value;
+      input.setSelectionRange(next.caret, next.caret);
+    }
+    update(next.value);
+  }
+  const [composing, compose] = useState<string | null>(null);
+  return (
+    <input
+      required
+      inputMode="decimal"
+      aria-label={label}
+      placeholder="0,00"
+      className={
+        shown.length > 14 ? "long" : shown.length > 10 ? "medium" : undefined
+      }
+      value={composing ?? shown}
+      onChange={(event) => {
+        const native = event.nativeEvent as InputEvent;
+        if (native.isComposing) compose(event.target.value);
+        else accept(event.currentTarget, native.inputType);
+      }}
+      onCompositionEnd={(event) => {
+        compose(null);
+        accept(event.currentTarget, "insertCompositionText");
+      }}
+    />
+  );
+}
+
 export function Amount({
   currency,
   change,
@@ -81,15 +129,7 @@ export function Amount({
 }) {
   return (
     <div className="amount">
-      <input
-        required
-        inputMode="decimal"
-        maxLength={21}
-        aria-label="Сумма"
-        placeholder="0,00"
-        value={value}
-        onChange={(e) => update(e.target.value)}
-      />
+      <AmountInput label="Сумма" value={value} update={update} />
       {change ? currencySwitch(currency, change) : <b>{currency}</b>}
     </div>
   );

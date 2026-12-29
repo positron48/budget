@@ -1,4 +1,10 @@
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from "react";
 import { createRoot } from "react-dom/client";
 import {
   House,
@@ -34,13 +40,15 @@ import { period, Kind, type Currency } from "./model";
 import { Accounts, Charts, Journal, occurred } from "./pages";
 import { Balance, Entry, ImportSheet } from "./forms";
 import "./style.css";
+import { UpdatePopup } from "./UpdatePopup";
 
 type Modal =
   | { page: "entry"; kind: Kind; original?: Transaction }
   | { page: "balance"; account?: AssetAccount; currency: Currency }
   | { page: "transfer"; accounts: AssetAccount[] }
   | { page: "telegram"; link?: string }
-  | { page: "import" | "pet" | "logout" | "defaults" | "categories" | "queue" };
+  | { page: "categories"; picking?: boolean }
+  | { page: "import" | "pet" | "logout" | "defaults" | "queue" };
 const menu = [
   { label: "Главная", icon: House },
   { label: "Графики", icon: ChartPie },
@@ -58,6 +66,12 @@ function SignIn({
 }) {
   const [busy, lock] = useState(false);
   const [error, fail] = useState("");
+  useEffect(() => {
+    window.goBack = () => !busy && updates.dismissPopup();
+    return () => {
+      delete window.goBack;
+    };
+  });
   useEffect(() => {
     window.google = async (token) => {
       try {
@@ -127,6 +141,7 @@ function SignIn({
         </small>
         {updates.version && updates.control}
       </div>
+      {!busy && updates.popup}
     </section>
   );
 }
@@ -134,15 +149,22 @@ function SignIn({
 function useUpdates() {
   const [version, found] = useState("");
   const [status, set] = useState("");
+  const [deferred, defer] = useState(() =>
+    window.Pocket.readData("deferredUpdate"),
+  );
+  const installing = useRef("");
   useEffect(() => {
     window.updateStatus = (value) => {
       if (/^\d+\.\d+\.\d+$/.test(value)) {
+        // The installer also reports the version after it hands off to Android.
+        if (installing.current === value) defer(value);
         found(value);
         set("");
       } else {
         if (value === "current") found("");
         set(value);
       }
+      installing.current = "";
     };
     window.Pocket.check();
     return () => {
@@ -156,28 +178,45 @@ function useUpdates() {
     current: "Установлена последняя версия",
     failed: "Не удалось проверить обновление. Попробуйте ещё раз.",
   };
+  const available = !!version && status !== "failed";
+  const busy = status === "checking" || status === "loading";
+  const show = !!version && version !== deferred;
+  function action() {
+    if (busy) return;
+    if (available) {
+      installing.current = version;
+      set("loading");
+      window.Pocket.install();
+    } else {
+      set("checking");
+      window.Pocket.check();
+    }
+  }
+  function dismissPopup() {
+    if (!show) return false;
+    defer(version);
+    if (!busy) window.Pocket.writeData("deferredUpdate", version);
+    return true;
+  }
   return {
     version,
+    dismissPopup,
+    popup: show && (
+      <UpdatePopup
+        version={version}
+        message={labels[status]}
+        busy={busy}
+        retry={!available}
+        action={action}
+        later={dismissPopup}
+      />
+    ),
     control: (
       <>
-        <button
-          className="transaction"
-          disabled={["checking", "loading"].includes(status)}
-          onClick={() => {
-            if (version && status !== "failed") {
-              set("loading");
-              window.Pocket.install();
-            } else {
-              set("checking");
-              window.Pocket.check();
-            }
-          }}
-        >
-          {version ? <Download /> : <RefreshCw />}
+        <button className="transaction" disabled={busy} onClick={action}>
+          {available ? <Download /> : <RefreshCw />}
           <span className="desc">
-            {version && status !== "failed"
-              ? "Обновить до " + version
-              : "Проверить обновления"}
+            {available ? "Обновить до " + version : "Проверить обновления"}
             <small>Копилка · {window.Pocket.version()}</small>
           </span>
           <ChevronRight size={17} />
@@ -287,6 +326,10 @@ function Budget({
     open(next);
   }
   function close() {
+    if (modal?.page === "categories" && modal.picking) {
+      open({ page: "categories" });
+      return;
+    }
     if (!busy) {
       open(null);
       if (modal?.page === "import") reload();
@@ -315,6 +358,7 @@ function Budget({
         close();
         return true;
       }
+      if (!busy && updates.dismissPopup()) return true;
       if (tab !== 0) {
         go(0);
         return true;
@@ -507,7 +551,12 @@ function Budget({
             <Defaults {...form} accounts={data.accounts} currency={currency} />
           )}
           {modal?.page === "categories" && (
-            <Categories {...form} categories={data.categories} />
+            <Categories
+              {...form}
+              categories={data.categories}
+              picking={!!modal.picking}
+              pickIcon={() => open({ page: "categories", picking: true })}
+            />
           )}
           {modal?.page === "queue" && (
             <Queue {...form} categories={data.categories} />
@@ -587,6 +636,7 @@ function Budget({
           </button>
         </Sheet>
       )}
+      {!modal && !busy && updates.popup}
       {toast && (
         <div className="toast" role="status">
           {toast}

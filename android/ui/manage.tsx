@@ -13,11 +13,11 @@ import type {
 } from "../../web/proto/budget/v1/asset_pb";
 import type { Category } from "../../web/proto/budget/v1/category_pb";
 import { CategoryKind } from "../../web/proto/budget/v1/common_pb";
+import { icons } from "./iconCatalog";
+import { IconPicker } from "./IconPicker";
 import { problem } from "./api";
 import {
-  Badge,
   CategoryBadge,
-  icons,
   KindSwitch,
   Note,
   Sheet,
@@ -35,7 +35,13 @@ import {
   stamp,
   keyName,
 } from "./model";
-import { type FormProps, Amount, useRequest, useSave } from "./forms";
+import {
+  type FormProps,
+  Amount,
+  AmountInput,
+  useRequest,
+  useSave,
+} from "./forms";
 import { previewLink, confirmLink, type Target } from "./telegram";
 
 export function Telegram(props: FormProps & { link?: string }) {
@@ -306,15 +312,7 @@ export function Transfer(props: FormProps & { accounts: AssetAccount[] }) {
             {exchange && (
               <label>
                 Получено, {b.currency}
-                <input
-                  required
-                  aria-label="Получено"
-                  inputMode="decimal"
-                  maxLength={21}
-                  placeholder="0,00"
-                  value={receive}
-                  onChange={(e) => credit(e.target.value)}
-                />
+                <AmountInput label="Получено" value={receive} update={credit} />
               </label>
             )}
             <label>
@@ -350,7 +348,13 @@ export function Transfer(props: FormProps & { accounts: AssetAccount[] }) {
   );
 }
 
-export function Categories(props: FormProps & { categories: Category[] }) {
+export function Categories(
+  props: FormProps & {
+    categories: Category[];
+    picking: boolean;
+    pickIcon: () => void;
+  },
+) {
   const { api, busy, close, categories } = props;
   const [type, select] = useState(Kind.EXPENSE);
   const [choice, edit] = useState<Choice>();
@@ -407,6 +411,19 @@ export function Categories(props: FormProps & { categories: Category[] }) {
     api.local.icon(id, icon);
     return ["Категория сохранена"];
   });
+  if (props.picking && choice)
+    return (
+      <IconPicker
+        name={name.trim()}
+        type={type}
+        selected={icon}
+        back={close}
+        choose={(code) => {
+          pick(code);
+          close();
+        }}
+      />
+    );
   return (
     <Sheet title={choice ? "Категория" : "Категории"} close={close} busy={busy}>
       {choice ? (
@@ -438,29 +455,31 @@ export function Categories(props: FormProps & { categories: Category[] }) {
                 Скрыть
               </button>
             </div>
-            <b>Значок на этом телефоне</b>
-            <button
-              type="button"
-              className="autoIcon"
-              aria-pressed={!icon}
-              onClick={() => pick("")}
-            >
-              <CategoryBadge name={name.trim()} type={type} />
-              Автоматически по названию
-            </button>
-            <div className="pickIcons">
-              {Object.keys(icons).map((code) => (
+            <div className="row">
+              <b>Значок на этом телефоне</b>
+              {icon && (
                 <button
                   type="button"
-                  key={code}
-                  aria-label={icons[code][3]}
-                  aria-pressed={icon === code}
-                  onClick={() => pick(code)}
+                  className="textbtn"
+                  onClick={() => pick("")}
                 >
-                  <Badge code={code} />
+                  Сбросить
                 </button>
-              ))}
+              )}
             </div>
+            <button
+              type="button"
+              className="iconEntry"
+              aria-label="Выбрать значок"
+              onClick={props.pickIcon}
+            >
+              <CategoryBadge name={name.trim()} type={type} override={icon} />
+              <span>
+                {icons[icon]?.label || "Автоматически по названию"}
+                <small>Выбрать значок</small>
+              </span>
+              <ChevronRight size={18} />
+            </button>
             <small>
               Название и видимость изменятся для всех участников бюджета.
               Скрытые категории останутся в истории.

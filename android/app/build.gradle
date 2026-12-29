@@ -2,7 +2,7 @@ plugins {
     id 'com.android.application' version '8.2.2'
 }
 
-def releaseName = providers.gradleProperty('releaseName').getOrElse('1.1.1')
+def releaseName = providers.gradleProperty('releaseName').getOrElse('1.1.2')
 if (!(releaseName ==~ /[1-9]\d?\.(0|[1-9]\d{0,2})\.(0|[1-9]\d{0,2})/)) {
     throw new GradleException('Expected MAJOR.MINOR.PATCH with components below 100, 1000, 1000')
 }

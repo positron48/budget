@@ -1,0 +1,357 @@
+.updateDialog {
+  background: transparent;
+  border: none;
+  padding: 0;
+  color: #193d32;
+  max-height: 100%;
+  max-width: 100%;
+  width: 100%;
+  height: 100%;
+  overscroll-behavior: contain;
+}
+.updateDialog[open] {
+  display: flex;
+}
+.updateDialog::backdrop {
+  background: #102f29b8;
+}
+.updateWrap {
+  position: relative;
+  margin: auto;
+  width: min(338px, calc(100vw - 32px));
+  padding: 151px 0 0;
+  isolation: isolate;
+}
+.updateCard button:disabled {
+  opacity: 0.64;
+}
+@media (max-width: 355px) {
+  .updateDialog .updateCard h2 {
+    font-size: 21px;
+  }
+}
+@media (max-height: 430px) {
+  .updateWrap {
+    padding-top: 96px;
+  }
+  .updateWrap .peek {
+    transform: translateX(-50%) scale(0.635);
+    transform-origin: top;
+  }
+  .updateWrap .updateCard {
+    padding: 18px 16px 3px;
+  }
+  .updateWrap .updateCard p {
+    margin: 4px 0 9px;
+  }
+}
+.updateCard {
+  background: #fffcf6;
+  border-radius: 28px;
+  padding: 33px 21px 14px;
+  box-shadow: 0 12px 48px #132a2436;
+  text-align: center;
+  animation: cat-openCard 0.36s ease-out both;
+}
+.updateCard h2 {
+  margin: 0;
+  font-size: 23px;
+  letter-spacing: -0.03em;
+  font-weight: 730;
+}
+.updateCard p {
+  color: #5d7068;
+  font-size: 15px;
+  line-height: 1.45;
+  margin: 8px 8px 19px;
+}
+.updateCard button {
+  font-weight: 630;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  border-radius: 16px;
+  min-height: 48px;
+  width: 100%;
+  background: #146b55;
+  color: white;
+}
+.updateCard button + button {
+  background: transparent;
+  color: #4f6b61;
+  margin-top: 3px;
+}
+.peek {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  pointer-events: none;
+  z-index: 1;
+  overflow: visible;
+}
+.peek .pop {
+  animation: cat-appear 0.84s 0.12s cubic-bezier(0.27, 0.03, 0.24, 1) both;
+}
+.peek .head {
+  transform-origin: 140px 144px;
+  animation: cat-lean 5.2s ease-in-out both;
+}
+.peek .rightEar {
+  transform-origin: 183px 72px;
+  animation: cat-ear 5.2s ease-in-out both;
+}
+.peek .eyes {
+  transform-origin: 140px 104px;
+  animation: cat-blink 5.2s ease-in-out both;
+}
+.peek .smile {
+  opacity: 0;
+  animation: cat-grin 5.2s ease-in-out both;
+}
+.peek .pawLeft {
+  transform-origin: 90px 152px;
+  animation: cat-catch 0.37s 0.43s both;
+}
+.peek .pawRight {
+  transform-origin: 190px 152px;
+  animation: cat-rest 5.2s both;
+}
+.peek .wave {
+  opacity: 0;
+  animation: cat-hello 5.2s cubic-bezier(0.42, 0, 0.58, 1) both;
+}
+.peek .stars {
+  transform-origin: 140px 94px;
+  animation: cat-glow 5.2s both;
+}
+@keyframes cat-openCard {
+  from {
+    transform: translateY(12px);
+    opacity: 0;
+  }
+}
+@keyframes cat-appear {
+  0% {
+    transform: translateY(152px);
+  }
+  65% {
+    transform: translateY(-8px);
+  }
+  86% {
+    transform: translateY(3px);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cat-lean {
+  0%,
+  19%,
+  84%,
+  100% {
+    transform: none;
+  }
+  36% {
+    transform: rotate(-7deg) translateX(-6px);
+  }
+  46% {
+    transform: rotate(-10deg) translateX(-7px);
+  }
+  55% {
+    transform: rotate(-7deg) translateX(-6px);
+  }
+  62% {
+    transform: rotate(-9deg) translateX(-6px);
+  }
+  76% {
+    transform: rotate(2deg);
+  }
+}
+@keyframes cat-ear {
+  0%,
+  21%,
+  31%,
+  71%,
+  81%,
+  100% {
+    transform: rotate(0);
+  }
+  26%,
+  76% {
+    transform: rotate(13deg);
+  }
+}
+@keyframes cat-blink {
+  0%,
+  22%,
+  27%,
+  35%,
+  68%,
+  83%,
+  88%,
+  100% {
+    transform: scaleY(1);
+  }
+  24%,
+  85% {
+    transform: scaleY(0.13);
+  }
+  36.7%,
+  66.8% {
+    transform: scaleY(0);
+  }
+}
+@keyframes cat-grin {
+  0%,
+  35.5%,
+  68%,
+  100% {
+    opacity: 0;
+  }
+  36.5%,
+  67% {
+    opacity: 1;
+  }
+}
+@keyframes cat-catch {
+  0% {
+    opacity: 0;
+    transform: translateY(-6px) scale(0.5);
+  }
+  70% {
+    opacity: 1;
+    transform: scale(1.09);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes cat-rest {
+  0%,
+  10% {
+    transform: translateY(-8px) scale(0.5);
+    opacity: 0;
+  }
+  15%,
+  23% {
+    transform: none;
+    opacity: 1;
+  }
+  26% {
+    transform: translate(1px, -1px) scale(0.98);
+    opacity: 1;
+  }
+  27.5%,
+  70.6% {
+    transform: translate(2px, -4px) scale(0.89, 0.7);
+    opacity: 0;
+  }
+  72% {
+    transform: translateY(-1px) scale(0.98);
+    opacity: 1;
+  }
+  75% {
+    transform: translateY(1px) scale(1.02);
+  }
+  78%,
+  100% {
+    transform: none;
+    opacity: 1;
+  }
+}
+/* The wrist follows the lift with a slight delay. Only the toes tilt. */
+.peek .mitten {
+  animation: cat-wiggle 5.2s ease-in-out both;
+}
+@keyframes cat-hello {
+  0%,
+  24.6% {
+    transform: translate(189px, 191px);
+    opacity: 0;
+  }
+  27% {
+    transform: translate(192px, 162px);
+    opacity: 1;
+    animation-timing-function: cubic-bezier(0.15, 0.55, 0.3, 1);
+  }
+  35% {
+    transform: translate(220px, 105px);
+    opacity: 1;
+  }
+  42% {
+    transform: translate(213px, 112px);
+  }
+  49% {
+    transform: translate(225px, 106px);
+  }
+  56% {
+    transform: translate(214px, 112px);
+  }
+  62.5% {
+    transform: translate(224px, 106px);
+  }
+  66% {
+    transform: translate(221px, 111px);
+    animation-timing-function: cubic-bezier(0.6, 0.05, 0.85, 0.85);
+  }
+  71% {
+    transform: translate(191px, 162px);
+    opacity: 1;
+  }
+  73.4%,
+  100% {
+    transform: translate(189px, 195px);
+    opacity: 0;
+  }
+}
+@keyframes cat-wiggle {
+  0%,
+  27% {
+    transform: rotate(-8deg) scale(1, 0.76);
+  }
+  36% {
+    transform: rotate(22deg);
+  }
+  43% {
+    transform: rotate(-20deg);
+  }
+  50% {
+    transform: rotate(32deg);
+  }
+  57% {
+    transform: rotate(-18deg);
+  }
+  64% {
+    transform: rotate(26deg);
+  }
+  71%,
+  100% {
+    transform: rotate(-8deg) scale(1, 0.76);
+  }
+}
+@keyframes cat-glow {
+  0%,
+  16% {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+  24%,
+  49% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  39%,
+  62%,
+  100% {
+    opacity: 0.9;
+    transform: scale(0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .updateCard,
+  .peek * {
+    animation: none !important;
+  }
+}

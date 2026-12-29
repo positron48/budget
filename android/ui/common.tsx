@@ -1,38 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
-import {
-  KeyRound,
-  Lightbulb,
-  CupSoda,
-  Building2,
-  Plane,
-  Hammer,
-  Paintbrush,
-  Fuel,
-  BookOpen,
-  PawPrint,
-  Dumbbell,
-  Laptop,
-  ShoppingBasket,
-  Coffee,
-  Bike,
-  Gift,
-  House,
-  Shirt,
-  BusFront,
-  Smartphone,
-  Flower2,
-  GraduationCap,
-  HeartPulse,
-  Popcorn,
-  CircleEllipsis,
-  Banknote,
-  Landmark,
-  HandCoins,
-  ChevronLeft,
-  ChevronRight,
-  X,
-  type LucideIcon,
-} from "lucide-react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { icons } from "./iconCatalog";
 import { type Currency, Kind, period } from "./model";
 import {
   categorySymbol,
@@ -40,36 +8,6 @@ import {
 } from "../../web/lib/categorySymbols";
 import { problem } from "./api";
 
-export const icons: Record<string, [LucideIcon, string, string, string]> = {
-  other: [CircleEllipsis, "#596561", "#edf0ee", "Другое"],
-  groceries: [ShoppingBasket, "#217553", "#ddf3e5", "Продукты"],
-  cafes: [Coffee, "#994e27", "#ffebd4", "Кафе"],
-  delivery: [Bike, "#235a87", "#e2f2ff", "Велосипед"],
-  gifts: [Gift, "#b43e61", "#ffe2e7", "Подарок"],
-  home: [House, "#34738b", "#d8f3f5", "Дом"],
-  clothes: [Shirt, "#8b4e9a", "#f6e5ff", "Одежда"],
-  transport: [BusFront, "#4166a8", "#e5edfe", "Автобус"],
-  phone: [Smartphone, "#216977", "#ddf4fb", "Телефон"],
-  beauty: [Flower2, "#b14588", "#ffe3f4", "Цветок"],
-  education: [GraduationCap, "#6744a6", "#ede6ff", "Учёба"],
-  health: [HeartPulse, "#ba4134", "#ffe5da", "Здоровье"],
-  leisure: [Popcorn, "#915d17", "#fff0ca", "Кино"],
-  salary: [Banknote, "#147058", "#d5f3e6", "Купюра"],
-  interest: [Landmark, "#4f6b2e", "#e8f3d9", "Банк"],
-  other_income: [HandCoins, "#9b6821", "#ffeed6", "Монеты"],
-  rent: [KeyRound, "#9b6821", "#ffeed6", "Ключ"],
-  utilities: [Lightbulb, "#915d17", "#fff0ca", "Лампочка"],
-  coffee: [CupSoda, "#b43e61", "#ffe2e7", "Напитки"],
-  housing: [Building2, "#4166a8", "#e5edfe", "Жильё"],
-  travel: [Plane, "#235a87", "#e2f2ff", "Самолёт"],
-  repairs: [Hammer, "#216977", "#ddf4fb", "Ремонт"],
-  hobbies: [Paintbrush, "#8b4e9a", "#f6e5ff", "Творчество"],
-  fuel: [Fuel, "#ba4134", "#ffe5da", "Топливо"],
-  books: [BookOpen, "#6744a6", "#ede6ff", "Книги"],
-  pets: [PawPrint, "#994e27", "#ffebd4", "Питомцы"],
-  sport: [Dumbbell, "#217553", "#ddf3e5", "Спорт"],
-  freelance: [Laptop, "#34738b", "#d8f3f5", "Ноутбук"],
-};
 // Keep existing manual identifiers stable when upgrading from 1.1.0.
 const automatic: Partial<Record<CategorySymbol, string>> = {
   dining: "cafes",
@@ -95,9 +33,11 @@ export function CategoryBadge({
   return <Badge code={badgeCode(name, type, override)} />;
 }
 export function Badge({ code }: { code: string }) {
-  const [Icon, color, background] = Object.hasOwn(icons, code)
-    ? icons[code]
-    : [CircleEllipsis, "#596561", "#edf0ee"];
+  const {
+    glyph: Icon,
+    color,
+    background,
+  } = Object.hasOwn(icons, code) ? icons[code] : icons.other;
   return (
     <span className="badge" style={{ background, color }}>
       <Icon size={23} strokeWidth={2} />
@@ -185,11 +125,13 @@ export function Sheet({
   children,
   close,
   busy = false,
+  className = "",
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   busy?: boolean;
+  className?: string;
 }) {
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -204,7 +146,12 @@ export function Sheet({
         if (e.target === e.currentTarget && !busy) close();
       }}
     >
-      <section className="sheet" role="dialog" aria-modal aria-label={title}>
+      <section
+        className={"sheet " + className}
+        role="dialog"
+        aria-modal
+        aria-label={title}
+      >
         <div className="row sheetHead">
           <h2>{title}</h2>
           <button disabled={busy} aria-label="Закрыть" onClick={close}>
