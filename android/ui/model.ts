@@ -1,0 +1,230 @@
+import type { Category } from "../../web/proto/budget/v1/category_pb";
+import { TransactionType as Kind } from "../../web/proto/budget/v1/common_pb";
+export { Kind };
+export type Currency = "RUB" | "EUR";
+export const currencySymbol = (c: string) =>
+  c === "RUB" ? "₽" : c === "EUR" ? "€" : c;
+export function money(value: bigint, currency: string) {
+  const num = value < 0n ? -value : value;
+  const fraction = num % 100n;
+  return (
+    (value < 0n ? "−" : "") +
+    (num / 100n).toLocaleString("ru-RU") +
+    (fraction ? "," + String(fraction).padStart(2, "0") : "") +
+    " " +
+    currencySymbol(currency)
+  );
+}
+
+export function minor(raw: string, balance = false) {
+  const s = raw.trim();
+  if (!/^(?:\d+|\d{1,3}(?:[ \u00a0\u202f]\d{3})+)(?:[,.]\d{1,2})?$/.test(s)) {
+    throw Error("Укажите сумму, например 1 200,50");
+  }
+  const [whole, cents = ""] = s.replace(/[ \u00a0\u202f]/g, "").split(/[,.]/);
+  const value = BigInt(whole + cents.padEnd(2, "0"));
+  if ((!balance && !value) || value > 9999999999999999n)
+    throw Error("Проверьте сумму");
+  return value;
+}
+
+export function day(d = new Date()) {
+  return [
+    d.getFullYear(),
+    String(d.getMonth() + 1).padStart(2, "0"),
+    String(d.getDate()).padStart(2, "0"),
+  ].join("-");
+}
+export function localDate(value: string) {
+  const date = new Date(value + "T12:00:00");
+  if (!/^\d{4}-\d\d-\d\d$/.test(value) || day(date) !== value)
+    throw Error("Проверьте дату");
+  return date;
+}
+export function period(d: Date, delta = 0) {
+  return new Date(d.getFullYear(), d.getMonth() + delta, 1);
+}
+export const stamp = (d: Date) => ({
+  seconds: BigInt(Math.floor(d.getTime() / 1000)),
+  nanos: d.getMilliseconds() * 1000000,
+});
+export function categoryName(c: Category) {
+  return (
+    c.translations.find((t) => t.locale === "ru")?.name ||
+    c.translations[0]?.name ||
+    c.code
+  );
+}
+export const keyName = (s: string) =>
+  s.toLowerCase().trim().replace(/ё/g, "е").replace(/\s+/g, " ");
+export type Choice = {
+  name: string;
+  code: string;
+  id?: string;
+  aliases?: string[];
+};
+export const usual: Record<number, Choice[]> = {
+  [Kind.EXPENSE]: [
+    { code: "groceries", name: "Продукты", aliases: ["Еда", "Супермаркет"] },
+    { code: "cafes", name: "Кафе", aliases: ["Кафе и рестораны", "Рестораны"] },
+    { code: "delivery", name: "Доставка", aliases: ["Доставка еды"] },
+    { code: "gifts", name: "Подарки" },
+    { code: "home", name: "Дом", aliases: ["Для дома"] },
+    { code: "clothes", name: "Одежда" },
+    { code: "transport", name: "Транспорт" },
+    { code: "phone", name: "Телефон", aliases: ["Связь"] },
+    { code: "beauty", name: "Красота", aliases: ["Косметика"] },
+    { code: "education", name: "Образование", aliases: ["Учёба"] },
+    { code: "health", name: "Здоровье" },
+    { code: "leisure", name: "Досуг", aliases: ["Развлечения"] },
+    { code: "other", name: "Другое", aliases: ["Прочие расходы"] },
+  ],
+  [Kind.INCOME]: [
+    { code: "salary", name: "Зарплата", aliases: ["ЗП"] },
+    {
+      code: "interest",
+      name: "Проценты по вкладам",
+      aliases: ["Проценты", "Проценты со вкладов"],
+    },
+    { code: "other_income", name: "Другое", aliases: ["Прочие доходы"] },
+  ],
+};
+
+function matches(c: Choice, name: string) {
+  return [c.name, ...(c.aliases || [])].some(
+    (n) => keyName(n) === keyName(name),
+  );
+}
+export function choices(type: Kind, categories: Category[]) {
+  const active = categories.filter(
+    (c) => c.isActive && Number(c.kind) === type,
+  );
+  const basic = usual[type].map((c) => {
+    const found =
+      active.find((a) => keyName(categoryName(a)) === keyName(c.name)) ||
+      active.find((a) => matches(c, categoryName(a)));
+    return { ...c, id: found?.id };
+  });
+  return [
+    ...basic,
+    ...active
+      .filter((a) => !basic.some((c) => c.id === a.id))
+      .map((a) => ({ name: categoryName(a), code: a.code, id: a.id })),
+  ];
+}
+export function matchChoice(
+  type: Kind,
+  name: string,
+  categories: Category[],
+): Choice {
+  const options = choices(type, categories);
+  return (
+    options.find((c) => keyName(c.name) === keyName(name)) ||
+    options.find((c) => matches(c, name)) || { name, code: "custom" }
+  );
+}
+
+export type Imported = {
+  date: string;
+  type: Kind;
+  category: string;
+  amount: bigint;
+  currency: Currency;
+  comment: string;
+  account: string;
+  key: string;
+};
+export async function hash(text: string) {
+  const bytes = await crypto.subtle.digest(
+    "SHA-256",
+    new TextEncoder().encode(text),
+  );
+  return Array.from(new Uint8Array(bytes), (b) =>
+    b.toString(16).padStart(2, "0"),
+  ).join("");
+}
+export async function parseExport(text: string) {
+  let data: unknown;
+  try {
+    data = JSON.parse(text.replace(/^\uFEFF/, ""));
+  } catch {
+    throw Error("Не удалось прочитать JSON. Выберите экспорт Money Manager.");
+  }
+  if (!Array.isArray(data) || !data.length || data.length > 10000)
+    throw Error("Ожидается от 1 до 10 000 операций Money Manager");
+  const counts = new Map<string, number>();
+  const rows: Imported[] = [];
+  for (const [i, row] of data.entries()) {
+    try {
+      if (
+        !row ||
+        typeof row.category !== "string" ||
+        !row.category.trim() ||
+        row.category.length > 100
+      )
+        throw Error("проверьте категорию");
+      if (
+        typeof (row.remark ?? "") !== "string" ||
+        typeof (row.account ?? "") !== "string"
+      )
+        throw Error("проверьте комментарий и счёт");
+      if (row.currency !== "RUB" && row.currency !== "EUR")
+        throw Error("поддерживаются только RUB и EUR");
+      const type =
+        row.type === "Расходы"
+          ? Kind.EXPENSE
+          : row.type === "Доходы"
+            ? Kind.INCOME
+            : null;
+      if (!type) throw Error("поддерживаются только доходы и расходы");
+      if (typeof row.amount !== "string" && typeof row.amount !== "number")
+        throw Error("проверьте сумму");
+      localDate(row.date);
+      const amount = minor(String(row.amount));
+      const category = row.category.trim(),
+        account = (row.account ?? "").trim(),
+        comment = (row.remark ?? "").trim();
+      const canonical = JSON.stringify([
+        row.date,
+        type,
+        keyName(category),
+        String(amount),
+        row.currency,
+        comment,
+        account,
+      ]);
+      // No source IDs in Money Manager. Count only identical rows, independent of file order/range.
+      const copy = (counts.get(canonical) ?? 0) + 1;
+      counts.set(canonical, copy);
+      const key = "mm1-" + (await hash(canonical)) + "-" + copy;
+      rows.push({
+        date: row.date,
+        type,
+        category,
+        amount,
+        currency: row.currency,
+        account,
+        comment,
+        key,
+      });
+    } catch (e) {
+      throw Error("Строка " + (i + 1) + " · " + (e as Error).message);
+    }
+  }
+  return rows;
+}
+
+export function totals(rows: Imported[]) {
+  return (["RUB", "EUR"] as const)
+    .map((currency) => {
+      let income = 0n,
+        expense = 0n;
+      for (const r of rows)
+        if (r.currency === currency) {
+          if (r.type === Kind.INCOME) income += r.amount;
+          else expense += r.amount;
+        }
+      return { currency, income, expense };
+    })
+    .filter((t) => t.income || t.expense);
+}
