@@ -16,6 +16,7 @@ import { CategoryKind } from "../../web/proto/budget/v1/common_pb";
 import { problem } from "./api";
 import {
   Badge,
+  CategoryBadge,
   icons,
   KindSwitch,
   Note,
@@ -349,24 +350,6 @@ export function Transfer(props: FormProps & { accounts: AssetAccount[] }) {
   );
 }
 
-const labels = [
-  "Другое",
-  "Продукты",
-  "Кафе",
-  "Велосипед",
-  "Подарок",
-  "Дом",
-  "Одежда",
-  "Автобус",
-  "Телефон",
-  "Цветок",
-  "Учёба",
-  "Здоровье",
-  "Кино",
-  "Купюра",
-  "Банк",
-  "Монеты",
-];
 export function Categories(props: FormProps & { categories: Category[] }) {
   const { api, busy, close, categories } = props;
   const [type, select] = useState(Kind.EXPENSE);
@@ -377,7 +360,7 @@ export function Categories(props: FormProps & { categories: Category[] }) {
   const { error, submit } = useSave(props);
   const list = choices(type, categories, true);
   const current = (c: Choice) => categories.find((a) => a.id === c.id);
-  const badge = (c: Choice) => (c.id && api.local.icons[c.id]) || c.code;
+  const custom = (c: Choice) => (c.id && api.local.icons[c.id]) || "";
   const hidden = (c: Choice) => current(c)?.isActive === false;
   const save = submit(async () => {
     if (!choice || !name.trim()) throw Error("Укажите название");
@@ -456,12 +439,21 @@ export function Categories(props: FormProps & { categories: Category[] }) {
               </button>
             </div>
             <b>Значок на этом телефоне</b>
+            <button
+              type="button"
+              className="autoIcon"
+              aria-pressed={!icon}
+              onClick={() => pick("")}
+            >
+              <CategoryBadge name={name.trim()} type={type} />
+              Автоматически по названию
+            </button>
             <div className="pickIcons">
-              {Object.keys(icons).map((code, index) => (
+              {Object.keys(icons).map((code) => (
                 <button
                   type="button"
                   key={code}
-                  aria-label={labels[index]}
+                  aria-label={icons[code][3]}
                   aria-pressed={icon === code}
                   onClick={() => pick(code)}
                 >
@@ -498,10 +490,10 @@ export function Categories(props: FormProps & { categories: Category[] }) {
                   edit(c);
                   rename(c.name);
                   toggle(!hidden(c));
-                  pick(Object.hasOwn(icons, badge(c)) ? badge(c) : "other");
+                  pick(custom(c));
                 }}
               >
-                <Badge code={badge(c)} />
+                <CategoryBadge name={c.name} type={type} override={custom(c)} />
                 <span className="desc">
                   {c.name}
                   {hidden(c) && <small>Скрыта</small>}

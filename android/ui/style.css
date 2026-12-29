@@ -818,3 +818,39 @@ label select {
 .draft strong {
   white-space: nowrap;
 }
+.autoIcon {
+  border: 1px solid var(--line);
+  display: flex;
+  text-align: left;
+  align-items: center;
+  gap: 12px;
+  font-size: 15px;
+  padding: 6px 10px;
+  border-radius: 17px;
+}
+.autoIcon[aria-pressed="true"] {
+  box-shadow: inset 0 0 0 2px var(--accent);
+}
+.mapping summary {
+  cursor: pointer;
+  font-weight: 650;
+  padding: 5px 0;
+}
+.mapping .transaction {
+  font-size: 14px;
+  min-height: 56px;
+  padding: 7px 0;
+}
+.preview .lineInfo {
+  min-width: 0;
+  flex: 1;
+}
+.preview .badge {
+  width: 34px;
+  height: 34px;
+  border-radius: 12px;
+}
+.preview .badge svg {
+  width: 19px;
+  height: 19px;
+}

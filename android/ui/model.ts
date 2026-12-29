@@ -149,16 +149,58 @@ export function choices(
       items.push({ name: categoryName(c), code: c.code, id: c.id });
   return items;
 }
+function resolveChoice(name: string, options: Choice[]): Choice {
+  return (
+    options.find((c) => keyName(c.name) === keyName(name)) ||
+    options.find((c) => matches(c, name)) || { name, code: "custom" }
+  );
+}
 export function matchChoice(
   type: Kind,
   name: string,
   categories: Category[],
 ): Choice {
-  const options = choices(type, categories);
-  return (
-    options.find((c) => keyName(c.name) === keyName(name)) ||
-    options.find((c) => matches(c, name)) || { name, code: "custom" }
+  return resolveChoice(name, choices(type, categories));
+}
+
+// Use the same choices for the preview and the confirmed import. An inactive
+// category must not be re-created under an alias or silently unhidden.
+export function planImport(rows: Imported[], categories: Category[]) {
+  const hidden = new Set(
+    categories.filter((c) => !c.isActive).map((c) => c.id),
   );
+  const options = new Map<Kind, Choice[]>();
+  const entries = new Map<
+    string,
+    {
+      source: string;
+      type: Kind;
+      choice: Choice;
+      hidden: boolean;
+      count: number;
+    }
+  >();
+  const targets = rows.map((row) => {
+    const key = row.type + "-" + keyName(row.category);
+    let entry = entries.get(key);
+    if (!entry) {
+      if (!options.has(row.type))
+        options.set(row.type, choices(row.type, categories, true));
+      const choice = resolveChoice(row.category, options.get(row.type)!);
+      entry = {
+        source: row.category,
+        type: row.type,
+        choice,
+        hidden: !!choice.id && hidden.has(choice.id),
+        count: 0,
+      };
+      entries.set(key, entry);
+    }
+    entry.count++;
+    return entry.choice;
+  });
+  const mappings = Array.from(entries.values());
+  return { targets, mappings, blocked: mappings.some((m) => m.hidden) };
 }
 
 export type Imported = {

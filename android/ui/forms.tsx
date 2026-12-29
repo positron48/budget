@@ -1,4 +1,4 @@
-import { useRef, useState, type FormEvent } from "react";
+import { useRef, useState, useMemo, type FormEvent } from "react";
 import {
   CalendarDays,
   FileJson,
@@ -13,7 +13,13 @@ import type {
 } from "../../web/proto/budget/v1/asset_pb";
 import type { Category } from "../../web/proto/budget/v1/category_pb";
 import type { Transaction } from "../../web/proto/budget/v1/transaction_pb";
-import { Badge, KindSwitch, Note, Sheet, currencySwitch } from "./common";
+import {
+  CategoryBadge,
+  KindSwitch,
+  Note,
+  Sheet,
+  currencySwitch,
+} from "./common";
 import { problem, type Api } from "./api";
 import {
   type Choice,
@@ -27,6 +33,7 @@ import {
   stamp,
   matchChoice,
   parseExport,
+  planImport,
   totals,
   type Imported,
 } from "./model";
@@ -313,8 +320,10 @@ export function Entry(
                         aria-pressed={name === c.name}
                         onClick={() => select(c.name)}
                       >
-                        <Badge
-                          code={(c.id && api.local.icons[c.id]) || c.code}
+                        <CategoryBadge
+                          name={c.name}
+                          type={type}
+                          override={c.id && api.local.icons[c.id]}
                         />
                         {c.name}
                       </button>
@@ -505,6 +514,7 @@ export function ImportSheet(
   const [failure, fail] = useState("");
   const [processed, progress] = useState(0);
   const [limit, show] = useState(12);
+  const plan = useMemo(() => planImport(rows, categories), [rows, categories]);
   async function pick(file?: File) {
     if (!file) return;
     preview([]);
@@ -522,14 +532,14 @@ export function ImportSheet(
     }
   }
   async function start() {
-    if (busy) return;
+    if (busy || plan.blocked) return;
     lock(true);
     fail("");
     const known = [...categories];
     let index = processed;
     try {
       for (; index < rows.length; index++) {
-        await api.importRow(rows[index], known);
+        await api.importRow(rows[index], known, plan.targets[index]);
         progress(index + 1);
       }
       const latest = rows.reduce((a, b) => (a.date > b.date ? a : b));
@@ -546,14 +556,6 @@ export function ImportSheet(
       lock(false);
     }
   }
-  const names = [
-    ...new Set(
-      rows
-        .map((r) => matchChoice(r.type, r.category, categories))
-        .filter((c) => !c.id)
-        .map((c) => c.name),
-    ),
-  ];
   return (
     <Sheet title="Импорт из Money Manager" busy={busy} close={close}>
       <div className="stack">
@@ -602,11 +604,41 @@ export function ImportSheet(
               экспорта не задвоятся. Проверьте, нет ли покупок, внесённых
               вручную.
             </small>
-            {names.length > 0 && (
-              <small>Новые категории — {names.join(", ")}.</small>
+            <details className="mapping" open={plan.mappings.length <= 6}>
+              <summary>Категории · {plan.mappings.length}</summary>
+              {plan.mappings.map(({ source, type, choice, hidden, count }) => (
+                <div className="transaction" key={type + "-" + source}>
+                  <CategoryBadge
+                    name={choice.name}
+                    type={type}
+                    override={choice.id && api.local.icons[choice.id]}
+                  />
+                  <span className="desc">
+                    {source === choice.name
+                      ? choice.name
+                      : source + " → " + choice.name}
+                    <small>
+                      {type === Kind.EXPENSE ? "Расходы" : "Доходы"} · {count}
+                    </small>
+                  </span>
+                  <span className={hidden ? "red" : choice.id ? "" : "green"}>
+                    {hidden ? "Скрыта" : choice.id ? "Уже есть" : "Создадим"}
+                  </span>
+                </div>
+              ))}
+            </details>
+            {plan.blocked && (
+              <Note>
+                Сначала верните скрытые категории в «Ещё» → «Категории». Затем
+                выберите файл заново.
+              </Note>
             )}
             <Note>{failure}</Note>
-            <button disabled={busy} className="primary" onClick={start}>
+            <button
+              disabled={busy || plan.blocked}
+              className="primary"
+              onClick={start}
+            >
               <Check size={18} />
               {busy
                 ? processed + " из " + rows.length
@@ -614,10 +646,15 @@ export function ImportSheet(
                   ? "Продолжить импорт"
                   : "Подтвердить импорт"}
             </button>
-            {rows.slice(0, limit).map((r) => (
+            {rows.slice(0, limit).map((r, i) => (
               <div className="row preview" key={r.key}>
-                <span>
-                  {matchChoice(r.type, r.category, categories).name}
+                <CategoryBadge
+                  name={plan.targets[i].name}
+                  type={r.type}
+                  override={api.local.icons[plan.targets[i].id || ""]}
+                />
+                <span className="lineInfo">
+                  {plan.targets[i].name}
                   <small>
                     {r.date} {r.comment} {r.account}
                   </small>

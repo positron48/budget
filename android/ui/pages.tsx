@@ -17,9 +17,8 @@ import type { AssetAccount } from "../../web/proto/budget/v1/asset_pb";
 import type { Category } from "../../web/proto/budget/v1/category_pb";
 import type { Transaction } from "../../web/proto/budget/v1/transaction_pb";
 import {
-  Badge,
+  CategoryBadge,
   DateNav,
-  iconCode,
   KindSwitch,
   months,
   Note,
@@ -149,11 +148,10 @@ export function Journal({
           disabled={api.local.get().syncing}
           onClick={showQueue}
         >
-          <Badge
-            code={
-              (row.choice.id && api.local.icons[row.choice.id]) ||
-              row.choice.code
-            }
+          <CategoryBadge
+            name={row.choice.name}
+            type={row.type}
+            override={row.choice.id && api.local.icons[row.choice.id]}
           />
           <span className="desc">
             {row.choice.name}
@@ -209,8 +207,10 @@ export function Journal({
                 disabled={!editable}
                 onClick={() => edit(t)}
               >
-                <Badge
-                  code={api.local.icons[t.categoryId] || iconCode(name, t.type)}
+                <CategoryBadge
+                  name={name}
+                  type={t.type}
+                  override={api.local.icons[t.categoryId]}
                 />
                 <span className="desc">
                   {name}
@@ -371,11 +371,10 @@ export function Charts({
               total > 0n ? (Number(c.amount) * 100) / Number(total) : 0;
             return (
               <div className="transaction chartRow" key={c.categoryId}>
-                <Badge
-                  code={
-                    api.local.icons[c.categoryId] ||
-                    iconCode(c.categoryName, type)
-                  }
+                <CategoryBadge
+                  name={c.categoryName}
+                  type={type}
+                  override={api.local.icons[c.categoryId]}
                 />
                 <div className="desc">
                   <div className="row">

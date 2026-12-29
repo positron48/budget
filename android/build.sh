@@ -8,4 +8,4 @@ fi
 if [[ ! -e node_modules ]]; then ln -s ../web/node_modules node_modules; fi
 node_modules/.bin/tsc
 node_modules/.bin/vitest run tests
-gradle --console=plain --max-workers=3 :app:assembleRelease -PreleaseName="${1:-1.1.0}"
+gradle --console=plain --max-workers=3 :app:assembleRelease -PreleaseName="${1:-1.1.1}"

@@ -307,12 +307,8 @@ export function connect(session: Session, expired: () => void) {
       retry,
     );
   }
-  async function importRow(row: Imported, known: Category[]) {
-    const categoryIdValue = await categoryId(
-      row.type,
-      matchChoice(row.type, row.category, known),
-      known,
-    );
+  async function importRow(row: Imported, known: Category[], choice: Choice) {
+    const categoryIdValue = await categoryId(row.type, choice, known);
     const comment = [
       row.comment,
       row.account && "Счёт в Money Manager — " + row.account,

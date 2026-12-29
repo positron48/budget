@@ -1,5 +1,17 @@
 import { useEffect, useState, type ReactNode } from "react";
 import {
+  KeyRound,
+  Lightbulb,
+  CupSoda,
+  Building2,
+  Plane,
+  Hammer,
+  Paintbrush,
+  Fuel,
+  BookOpen,
+  PawPrint,
+  Dumbbell,
+  Laptop,
   ShoppingBasket,
   Coffee,
   Bike,
@@ -21,27 +33,67 @@ import {
   X,
   type LucideIcon,
 } from "lucide-react";
-import { type Currency, Kind, period, usual } from "./model";
+import { type Currency, Kind, period } from "./model";
+import {
+  categorySymbol,
+  type CategorySymbol,
+} from "../../web/lib/categorySymbols";
 import { problem } from "./api";
 
-export const icons: Record<string, [LucideIcon, string, string]> = {
-  other: [CircleEllipsis, "#596561", "#edf0ee"],
-  groceries: [ShoppingBasket, "#217553", "#ddf3e5"],
-  cafes: [Coffee, "#994e27", "#ffebd4"],
-  delivery: [Bike, "#235a87", "#e2f2ff"],
-  gifts: [Gift, "#b43e61", "#ffe2e7"],
-  home: [House, "#34738b", "#d8f3f5"],
-  clothes: [Shirt, "#8b4e9a", "#f6e5ff"],
-  transport: [BusFront, "#4166a8", "#e5edfe"],
-  phone: [Smartphone, "#216977", "#ddf4fb"],
-  beauty: [Flower2, "#b14588", "#ffe3f4"],
-  education: [GraduationCap, "#6744a6", "#ede6ff"],
-  health: [HeartPulse, "#ba4134", "#ffe5da"],
-  leisure: [Popcorn, "#915d17", "#fff0ca"],
-  salary: [Banknote, "#147058", "#d5f3e6"],
-  interest: [Landmark, "#4f6b2e", "#e8f3d9"],
-  other_income: [HandCoins, "#9b6821", "#ffeed6"],
+export const icons: Record<string, [LucideIcon, string, string, string]> = {
+  other: [CircleEllipsis, "#596561", "#edf0ee", "Другое"],
+  groceries: [ShoppingBasket, "#217553", "#ddf3e5", "Продукты"],
+  cafes: [Coffee, "#994e27", "#ffebd4", "Кафе"],
+  delivery: [Bike, "#235a87", "#e2f2ff", "Велосипед"],
+  gifts: [Gift, "#b43e61", "#ffe2e7", "Подарок"],
+  home: [House, "#34738b", "#d8f3f5", "Дом"],
+  clothes: [Shirt, "#8b4e9a", "#f6e5ff", "Одежда"],
+  transport: [BusFront, "#4166a8", "#e5edfe", "Автобус"],
+  phone: [Smartphone, "#216977", "#ddf4fb", "Телефон"],
+  beauty: [Flower2, "#b14588", "#ffe3f4", "Цветок"],
+  education: [GraduationCap, "#6744a6", "#ede6ff", "Учёба"],
+  health: [HeartPulse, "#ba4134", "#ffe5da", "Здоровье"],
+  leisure: [Popcorn, "#915d17", "#fff0ca", "Кино"],
+  salary: [Banknote, "#147058", "#d5f3e6", "Купюра"],
+  interest: [Landmark, "#4f6b2e", "#e8f3d9", "Банк"],
+  other_income: [HandCoins, "#9b6821", "#ffeed6", "Монеты"],
+  rent: [KeyRound, "#9b6821", "#ffeed6", "Ключ"],
+  utilities: [Lightbulb, "#915d17", "#fff0ca", "Лампочка"],
+  coffee: [CupSoda, "#b43e61", "#ffe2e7", "Напитки"],
+  housing: [Building2, "#4166a8", "#e5edfe", "Жильё"],
+  travel: [Plane, "#235a87", "#e2f2ff", "Самолёт"],
+  repairs: [Hammer, "#216977", "#ddf4fb", "Ремонт"],
+  hobbies: [Paintbrush, "#8b4e9a", "#f6e5ff", "Творчество"],
+  fuel: [Fuel, "#ba4134", "#ffe5da", "Топливо"],
+  books: [BookOpen, "#6744a6", "#ede6ff", "Книги"],
+  pets: [PawPrint, "#994e27", "#ffebd4", "Питомцы"],
+  sport: [Dumbbell, "#217553", "#ddf3e5", "Спорт"],
+  freelance: [Laptop, "#34738b", "#d8f3f5", "Ноутбук"],
 };
+// Keep existing manual identifiers stable when upgrading from 1.1.0.
+const automatic: Partial<Record<CategorySymbol, string>> = {
+  dining: "cafes",
+  coffee: "cafes",
+  household: "home",
+  bank: "interest",
+  income: "other_income",
+};
+export function badgeCode(name: string, type: Kind, override?: string) {
+  if (override && Object.hasOwn(icons, override)) return override;
+  const symbol = categorySymbol(name, type === Kind.INCOME);
+  return automatic[symbol] || symbol;
+}
+export function CategoryBadge({
+  name,
+  type,
+  override,
+}: {
+  name: string;
+  type: Kind;
+  override?: string;
+}) {
+  return <Badge code={badgeCode(name, type, override)} />;
+}
 export function Badge({ code }: { code: string }) {
   const [Icon, color, background] = Object.hasOwn(icons, code)
     ? icons[code]
@@ -212,10 +264,4 @@ export function Note({ children }: { children: ReactNode }) {
       {children}
     </p>
   ) : null;
-}
-export function iconCode(name: string, type: Kind) {
-  return (
-    usual[type]?.find((c) => [c.name, ...(c.aliases || [])].includes(name))
-      ?.code || "other"
-  );
 }
