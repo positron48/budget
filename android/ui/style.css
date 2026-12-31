@@ -718,19 +718,6 @@ label select {
 .preview b {
   flex-shrink: 0;
 }
-.pet {
-  text-align: center;
-  padding: 14px;
-}
-.pet img {
-  width: 178px;
-}
-.pet p {
-  display: flex;
-  gap: 7px;
-  justify-content: center;
-  color: #b24d58;
-}
 @media (max-width: 355px) {
   .shell,
   .sheet {

@@ -126,12 +126,16 @@ export function Sheet({
   close,
   busy = false,
   className = "",
+  back,
+  actions,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   busy?: boolean;
   className?: string;
+  back?: () => void;
+  actions?: ReactNode;
 }) {
   useEffect(() => {
     document.body.style.overflow = "hidden";
@@ -153,7 +157,13 @@ export function Sheet({
         aria-label={title}
       >
         <div className="row sheetHead">
+          {back && (
+            <button aria-label="Назад" onClick={back}>
+              <ChevronLeft />
+            </button>
+          )}
           <h2>{title}</h2>
+          {actions}
           <button disabled={busy} aria-label="Закрыть" onClick={close}>
             <X size={21} />
           </button>

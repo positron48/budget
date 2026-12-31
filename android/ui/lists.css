@@ -1,0 +1,374 @@
+.listShortcut {
+  margin-left: auto;
+  margin-right: 12px;
+  height: 40px;
+  gap: 6px;
+  border-radius: 20px;
+  color: var(--accent);
+  background: var(--light);
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 650;
+}
+@media (max-width: 355px) {
+  .listShortcut {
+    margin-right: 5px;
+    padding: 0 9px;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .shell .brand {
+    font-size: 18px;
+    gap: 4px;
+  }
+}
+@media (max-width: 309px) {
+  .listShortcut span {
+    display: none;
+  }
+}
+.sheet.listsSheet {
+  height: 95%;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 16px;
+  overflow: hidden;
+}
+.listsSheet .sheetHead {
+  flex-shrink: 0;
+  gap: 7px;
+  padding: 13px 0;
+}
+.listsSheet .sheetHead h2 {
+  flex: 1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+.listsSheet .sheetHead button {
+  flex-shrink: 0;
+}
+.sheet.listsEdit {
+  height: auto;
+  overflow: auto;
+}
+.listsEdit p {
+  overflow-wrap: anywhere;
+}
+.listsSheet .sheetHead button:first-child {
+  margin-left: -5px;
+  background: var(--light);
+  color: var(--accent);
+}
+.listsSheet .binLink {
+  position: relative;
+}
+.binLink i {
+  position: absolute;
+  background: #ed9057;
+  width: 10px;
+  height: 10px;
+  border: 2px solid white;
+  box-sizing: content-box;
+  border-radius: 100%;
+  top: -1px;
+  right: -1px;
+}
+.listBody {
+  min-height: 0;
+  flex: 1;
+  overflow: auto;
+  overscroll-behavior: contain;
+  overflow-anchor: none;
+  padding: 0 0 15px;
+  margin-bottom: 9px;
+}
+.listEmpty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 20px 10px;
+}
+.listEmpty > svg {
+  box-sizing: content-box;
+  color: var(--accent);
+  background: #e2f4eb;
+  border-radius: 27px;
+  padding: 20px;
+  width: 40px;
+  height: 40px;
+  transform: rotate(-8deg);
+  margin: 0 0 22px;
+}
+.listEmpty p {
+  max-width: 250px;
+  margin: 7px 0 20px;
+}
+.deviceHint {
+  text-align: center;
+  margin-top: 11px;
+  font-size: 13px;
+}
+.listCard,
+.taskRow,
+.binItem {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  border-bottom: 1px solid var(--line);
+}
+.listCard {
+  padding: 2px 0;
+}
+.listOpen,
+.taskCheck {
+  flex: 1;
+  justify-content: flex-start;
+  text-align: left;
+  overflow-wrap: anywhere;
+  gap: 12px;
+  font-weight: 500;
+  line-height: 1.35;
+  padding: 13px 0;
+}
+.listOpen > svg {
+  color: #87978f;
+}
+.listLabel {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+.listLabel b {
+  display: block;
+  font-size: 17px;
+  font-weight: 640;
+  letter-spacing: -0.02em;
+}
+.listLabel small {
+  margin-top: 3px;
+  font-size: 13px;
+}
+.listStamp {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 16px;
+  background: #dff3ea;
+  color: #146b55;
+}
+.listCard:nth-child(4n + 2) .listStamp {
+  background: #ffead6;
+  color: #ac5e2e;
+}
+.listCard:nth-child(4n + 3) .listStamp {
+  background: #eee9ff;
+  color: #775097;
+}
+.listCard:nth-child(4n + 4) .listStamp {
+  background: #ffe5ec;
+  color: #ad4662;
+}
+.listMore,
+.binItem button,
+.listDelete {
+  min-width: 44px;
+  min-height: 46px;
+}
+.listMore {
+  color: #6a8179;
+  margin-right: -7px;
+}
+.listProgress {
+  padding: 2px 0 12px;
+  color: var(--accent);
+  font-size: 14px;
+}
+.listProgress progress {
+  display: block;
+  appearance: none;
+  border: none;
+  width: 100%;
+  height: 7px;
+  border-radius: 8px;
+  overflow: hidden;
+  margin-top: 9px;
+}
+.listProgress progress::-webkit-progress-bar {
+  background: #e8f1eb;
+}
+.listProgress progress::-webkit-progress-value {
+  background: #269673;
+  border-radius: 8px;
+  transition: width 0.24s;
+}
+.taskCheck {
+  padding: 14px 0;
+  min-height: 54px;
+  font-size: 17px;
+}
+.taskCheck span {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border: 2px solid #aebfb7;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+}
+.taskCheck[aria-checked="true"] {
+  color: #6b7b72;
+  text-decoration: line-through;
+  text-decoration-color: #94ab9e;
+}
+.taskCheck[aria-checked="true"] span {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: white;
+  animation: tickTask 0.28s ease-out;
+}
+.foldDone {
+  color: var(--sub);
+  padding: 19px 0 6px;
+  font-size: 14px;
+  min-height: 48px;
+}
+.foldDone[aria-expanded="false"] svg {
+  transform: rotate(-90deg);
+}
+.binItem {
+  padding: 10px 0;
+}
+.binItem button:first-of-type {
+  color: var(--accent);
+}
+.listsSheet .primary {
+  flex-shrink: 0;
+}
+.listsSheet .primary:disabled {
+  opacity: 0.55;
+}
+.addTask {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  padding: 5px 5px 5px 14px;
+  border-radius: 21px;
+  background: #f3f6f2;
+  border: 1px solid #e4eee6;
+}
+.addTask:focus-within {
+  border-color: #82bfa8;
+}
+.addTask textarea {
+  font: inherit;
+  line-height: 24px;
+  min-width: 0;
+  flex: 1;
+  resize: none;
+  outline: 0;
+  color: inherit;
+  border: 0;
+  background: transparent;
+  padding: 10px 0;
+}
+.addTask button {
+  background: var(--accent);
+  color: white;
+  border-radius: 16px;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 9px;
+}
+.addTask button:disabled {
+  background: #d9eae1;
+  color: #387460;
+}
+.listUndo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 14px;
+  padding: 0 13px;
+  color: white;
+  background: #193d32;
+  border-radius: 15px;
+  margin-bottom: 10px;
+}
+.listUndo button {
+  color: #b6f8cd;
+  min-height: 44px;
+}
+.allDone {
+  width: 100%;
+  position: relative;
+  padding: 9px 14px;
+  border-radius: 22px;
+  background: #fff3dc;
+  color: #7f4227;
+  text-align: left;
+  justify-content: space-between;
+  margin: 4px 0;
+}
+.allDone small {
+  color: #9a5a35;
+  margin-top: 3px;
+}
+.allDone .snooze {
+  transform-origin: 50px 50px;
+  animation: snooze 2.5s ease-in-out infinite;
+}
+.allDone .catDream {
+  animation: catDream 2.5s ease-in-out infinite;
+}
+.allDone .dreamHeart {
+  position: absolute;
+  right: 80px;
+  top: 24px;
+  color: #ed6b71;
+  animation: catBubble 1.4s ease-out both;
+}
+@keyframes tickTask {
+  0% {
+    transform: scale(0.75);
+  }
+  60% {
+    transform: scale(1.13);
+  }
+}
+@keyframes snooze {
+  50% {
+    transform: scaleY(0.9);
+  }
+}
+@keyframes catDream {
+  50% {
+    transform: translate(3px, -3px);
+    opacity: 0.2;
+  }
+}
+@keyframes catBubble {
+  0% {
+    transform: scale(0.4);
+  }
+  30% {
+    transform: translateY(-7px) scale(1.15);
+  }
+  100% {
+    transform: translate(7px, -24px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .listsSheet * {
+    animation: none !important;
+    transition: none !important;
+  }
+}

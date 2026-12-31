@@ -1,0 +1,330 @@
+.petSheet {
+  background: linear-gradient(180deg, #ffffff, #fffcf5);
+}
+.petSheet .sheetHead {
+  padding-bottom: 8px;
+}
+.pet {
+  text-align: center;
+  padding: 0 6px 6px;
+}
+.petStage {
+  position: relative;
+  display: block;
+  width: min(100%, 328px, 53vh);
+  margin: 0 auto 9px;
+  user-select: none;
+  isolation: isolate;
+  border-radius: 48%;
+  -webkit-touch-callout: none;
+}
+.petStage:before {
+  content: "";
+  position: absolute;
+  inset: 10% 6% 3%;
+  background: radial-gradient(ellipse, #ffe2bb, #fff2d6 65%, transparent 66%);
+  z-index: -1;
+}
+.petCat {
+  width: 100%;
+  display: block;
+  overflow: visible;
+}
+.petCat .smile {
+  opacity: 0;
+}
+.petCat .eyes {
+  transform-origin: 140px 104px;
+}
+.petCat .petHead {
+  transform-origin: 140px 147px;
+}
+.petCat .petBody {
+  transform-origin: 140px 235px;
+}
+.petCat .petTail {
+  transform-origin: 198px 223px;
+  animation: swish 2.8s ease-in-out infinite;
+}
+.petCat.waiting .eyes {
+  animation: petBlink 4.5s ease-in-out infinite;
+}
+.petCat.waiting .petHead {
+  animation: petCurious 5s ease-in-out infinite;
+}
+.petStage:active .waiting .smile {
+  opacity: 1;
+}
+.petStage:active .waiting .eyes {
+  opacity: 0;
+}
+.petStage:active .waiting .petBody {
+  transform: translateY(4px) scale(1.02, 0.96);
+}
+.patHeart {
+  position: absolute;
+  top: 29%;
+  color: #f1597d;
+  pointer-events: none;
+  animation: patUp 0.82s ease-out both;
+}
+.pet h2 {
+  font-size: clamp(20px, 5.7vw, 24px);
+  text-wrap: balance;
+}
+.pet p {
+  margin: 6px auto 9px;
+  max-width: 295px;
+  min-height: 22px;
+  font-size: 15px;
+  line-height: 1.45;
+  text-wrap: balance;
+}
+.heartCount {
+  color: #ae3d5a;
+  font-size: 15px;
+  font-weight: 650;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.petSheet .sheetHead h2 {
+  flex: 1;
+  font-size: clamp(17px, 5.25vw, 21px);
+}
+.petSheet .sheetHead .replay {
+  background: var(--light);
+  color: var(--accent);
+}
+.petCat:not(.waiting) .eyes {
+  opacity: 0;
+}
+.petCat:not(.waiting) .smile {
+  opacity: 1;
+}
+.petCat .hugArm {
+  transform-origin: 81px 170px;
+}
+.petCat:not(.waiting) .hugArm {
+  animation: petHug 2.8s ease-in-out both;
+}
+.petCat.flowers .hugArm {
+  animation-delay: 0.64s;
+}
+.petCat:not(.waiting) .petHead {
+  animation: petLean 2.8s ease-in-out both;
+}
+.petCat .bigHeart {
+  transform-origin: 140px 188px;
+  animation: beat 3s ease-in-out both;
+}
+.petCat .petSpark {
+  opacity: 0;
+  animation: sprinkles 1.65s var(--delay) cubic-bezier(0.15, 0.55, 0.3, 1) both;
+}
+.petCat .bouquet {
+  transform-origin: 140px 222px;
+  animation: petGrow 0.58s cubic-bezier(0.22, 0.74, 0.36, 1.38) both;
+}
+.petBloom {
+  animation: petGrow 0.44s 0.28s ease-out both;
+}
+.bouquet > g:nth-of-type(2) .petBloom {
+  animation-delay: 0.45s;
+}
+.bouquet > g:nth-of-type(3) .petBloom {
+  animation-delay: 0.63s;
+}
+.bouquet > g:nth-of-type(4) .petBloom {
+  animation-delay: 0.8s;
+}
+.partyHat {
+  transform-origin: 140px 49px;
+  animation: partyHat 0.84s 0.22s ease-out both;
+}
+.partyStar {
+  transform-origin: 140px 185px;
+  animation: partyStar 1.25s ease-out both;
+}
+.party .petBody {
+  animation: petBounce 2.2s ease-in-out both;
+}
+@keyframes petBlink {
+  0%,
+  44%,
+  50%,
+  100% {
+    transform: scaleY(1);
+  }
+  47% {
+    transform: scaleY(0.07);
+  }
+}
+@keyframes petCurious {
+  0%,
+  25%,
+  100% {
+    transform: none;
+  }
+  38%,
+  60% {
+    transform: rotate(-5deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes patUp {
+  0% {
+    transform: rotate(-10deg) scale(0.46);
+    opacity: 0.2;
+  }
+  22% {
+    opacity: 1;
+    transform: translateY(-13px) rotate(9deg) scale(1.16);
+  }
+  100% {
+    transform: translate(6px, -75px) rotate(-13deg);
+    opacity: 0;
+  }
+}
+@keyframes swish {
+  50% {
+    transform: rotate(-13deg);
+  }
+}
+@keyframes beat {
+  0% {
+    transform: scale(0.38);
+  }
+  15%,
+  53% {
+    transform: scale(1.07);
+  }
+  24%,
+  64% {
+    transform: scale(0.89);
+  }
+  32%,
+  71% {
+    transform: scale(1.04);
+  }
+  40%,
+  80%,
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes petHug {
+  0% {
+    transform: rotate(18deg);
+  }
+  21%,
+  57% {
+    transform: rotate(-18deg) translateX(5px);
+  }
+  37%,
+  74% {
+    transform: rotate(-6deg);
+  }
+  100% {
+    transform: rotate(-10deg);
+  }
+}
+@keyframes petLean {
+  0%,
+  100% {
+    transform: none;
+  }
+  23% {
+    transform: translateY(6px) rotate(-9deg);
+  }
+  39% {
+    transform: rotate(-4deg);
+  }
+  62% {
+    transform: translateY(6px) rotate(8deg);
+  }
+  80% {
+    transform: rotate(3deg);
+  }
+}
+@keyframes sprinkles {
+  0% {
+    transform: translate(140px, 172px) scale(0.15);
+    opacity: 0;
+  }
+  18% {
+    opacity: 0.98;
+  }
+  58% {
+    transform: translate(calc(140px + var(--fly-x)), calc(172px + var(--fly-y)))
+      rotate(var(--spin)) scale(0.95);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(calc(140px + var(--fly-x)), calc(146px + var(--fly-y)))
+      scale(0.45);
+    opacity: 0;
+  }
+}
+@keyframes petGrow {
+  0% {
+    transform: scale(0) rotate(-32deg);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes partyStar {
+  0% {
+    transform: rotate(-200deg) scale(0.2);
+  }
+  65% {
+    transform: rotate(10deg) scale(1.08);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes partyHat {
+  0% {
+    transform: translateY(-25px) rotate(-16deg);
+    opacity: 0;
+  }
+  55% {
+    transform: translateY(5px) rotate(10deg);
+    opacity: 1;
+  }
+  78% {
+    transform: translateY(-3px) rotate(-3deg);
+  }
+  100% {
+    transform: none;
+  }
+}
+@keyframes petBounce {
+  0%,
+  33%,
+  70%,
+  100% {
+    transform: none;
+  }
+  12%,
+  50% {
+    transform: translateY(-13px) rotate(-4deg);
+  }
+  26%,
+  63% {
+    transform: scale(1.05, 0.94);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .petSheet * {
+    transition: none !important;
+    animation: none !important;
+  }
+  .patHeart {
+    display: none;
+  }
+}

@@ -16,7 +16,7 @@ import {
   ChevronRight,
   LogOut,
   Download,
-  Heart,
+  ListChecks,
   RefreshCw,
   PawPrint,
   Tags,
@@ -41,6 +41,9 @@ import { Accounts, Charts, Journal, occurred } from "./pages";
 import { Balance, Entry, ImportSheet } from "./forms";
 import "./style.css";
 import { UpdatePopup } from "./UpdatePopup";
+import { Lists, type ListsHandle } from "./Lists";
+import { namespace, userNamespace } from "./offline";
+import { Pet } from "./Pet";
 
 type Modal =
   | { page: "entry"; kind: Kind; original?: Transaction }
@@ -48,7 +51,7 @@ type Modal =
   | { page: "transfer"; accounts: AssetAccount[] }
   | { page: "telegram"; link?: string }
   | { page: "categories"; picking?: boolean }
-  | { page: "import" | "pet" | "logout" | "defaults" | "queue" };
+  | { page: "import" | "pet" | "lists" | "logout" | "defaults" | "queue" };
 const menu = [
   { label: "Главная", icon: House },
   { label: "Графики", icon: ChartPie },
@@ -245,7 +248,7 @@ function Budget({
   const [currency, display] = useState(session.currency);
   const [revision, refresh] = useState(0);
   const [toast, message] = useState("");
-  const [hearts, pet] = useState(0);
+  const lists = useRef<ListsHandle>(null);
   const api = useMemo(() => connect(session, logout), [session]);
   const reload = () => refresh((n) => n + 1);
   const state = useSyncExternalStore(api.local.subscribe, api.local.get);
@@ -355,7 +358,8 @@ function Budget({
   useEffect(() => {
     window.goBack = () => {
       if (modal) {
-        close();
+        if (modal.page === "lists" && lists.current) lists.current.back();
+        else close();
         return true;
       }
       if (!busy && updates.dismissPopup()) return true;
@@ -393,6 +397,14 @@ function Budget({
       <header className="row">
         <button className="brand" onClick={props.pet}>
           <PawPrint fill="currentColor" size={21} /> Копилка
+        </button>
+        <button
+          className="listShortcut"
+          aria-label="Списки"
+          onClick={() => open({ page: "lists" })}
+        >
+          <ListChecks size={19} />
+          <span>Списки</span>
         </button>
         {currencySwitch(currency, (c) => {
           session.currency = c;
@@ -587,34 +599,15 @@ function Budget({
           )}
         </>
       )}
+      {modal?.page === "lists" && (
+        <Lists
+          ref={lists}
+          storageKey={namespace(session.access, session.tenant) + "lists"}
+          close={close}
+        />
+      )}
       {modal?.page === "pet" && (
-        <Sheet title="Секретный хранитель" close={close}>
-          <div className="pet">
-            <button onClick={() => pet((n) => n + 1)}>
-              <img src="kitten.png" alt="Погладить кота" />
-            </button>
-            <h2>
-              {
-                [
-                  "Мур! Ты меня нашла",
-                  "Мур-р-р…",
-                  "Лапки кверху!",
-                  "Ещё за ушком",
-                  "Люблю тебя!",
-                ][Math.min(hearts, 4)]
-              }
-            </h2>
-            <p>
-              {!hearts ? (
-                "Погладь меня за ушком"
-              ) : (
-                <>
-                  <Heart size={20} fill="currentColor" /> {hearts}
-                </>
-              )}
-            </p>
-          </div>
-        </Sheet>
+        <Pet storageKey={userNamespace(session.access) + "pet"} close={close} />
       )}
       {modal?.page === "logout" && (
         <Sheet title="Выйти из Копилки?" close={close}>

@@ -35,13 +35,17 @@ export function transient(e: unknown) {
   );
 }
 
-export function namespace(access: string, tenant: string) {
+export function userNamespace(access: string) {
   // The token came from Budget. sub is only a local storage namespace, never authorization.
   const body = access.split(".")[1].replace(/-/g, "+").replace(/_/g, "/");
   const { sub } = JSON.parse(atob(body));
-  if (typeof sub !== "string" || !sub || !tenant)
-    throw Error("Войдите в Budget ещё раз");
-  return "v1/" + sub + "/" + tenant + "/";
+  if (typeof sub !== "string" || !sub) throw Error("Войдите в Budget ещё раз");
+  return "v1/" + sub + "/";
+}
+
+export function namespace(access: string, tenant: string) {
+  if (!tenant) throw Error("Войдите в Budget ещё раз");
+  return userNamespace(access) + tenant + "/";
 }
 
 function encode(value: unknown) {
